@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cheese Plus — local chess</title><link rel="stylesheet" href="popup.css"><script defer src="popup.js"></script></head>
+<body>
+<header><h1><span class="knight" aria-hidden="true">♞</span> Cheese Plus</h1><div class="header-actions"><span id="signal">Loading</span><button id="openSettings" class="secondary" aria-expanded="false" aria-controls="settingsView">Settings</button></div></header>
+<main id="mainView" aria-label="Game">
+<div class="pair play-actions"><button id="start" disabled>Start vs engine</button><button class="secondary" id="stop">Stop</button></div>
+<p class="sub" id="practiceStatus" role="status">Reading board…</p>
+<section class="compact controls" aria-labelledby="engineName">
+<div id="engineName" class="section-title">Choose a playing engine in Settings</div>
+<div class="slider-header"><label id="strengthLabel" for="strength">Engine strength</label><output id="strengthValue" for="strength">Detect engine</output></div>
+<input id="strength" aria-describedby="engineName" type="range" min="1" max="21" step="1" disabled>
+<div class="slider-header"><label for="think">Target response time</label><output id="thinkValue" for="think">750 ms</output></div>
+<input id="think" type="range" min="100" max="15000" step="50" value="750">
+<div class="slider-ticks" aria-hidden="true"><span>0.1 s</span><span>15 s</span></div>
+<div class="engine-reply">Engine reply <strong id="engineReply" aria-live="polite">—</strong></div>
+<div class="sub" id="moveDelivery"></div>
+</section>
+<section class="compact evaluation" aria-labelledby="evalHeading">
+<div class="eval-focus">
+<div class="eval-column"><span class="eval-side">Black</span><div class="eval-bar off" id="evalBar" role="meter" aria-label="White advantage in pawns" aria-valuemin="-15" aria-valuemax="15" aria-valuenow="0"><div id="whiteFill" class="eval-white"></div><div class="eval-midline"></div></div><span class="eval-side">White</span></div>
+<div class="eval-panel"><h2 id="evalHeading">Position evaluation</h2><div id="evalScore" class="eval-score" aria-live="polite">—</div><div id="evalWinner"></div><div id="evalDepth"></div><div id="evalInfo" class="sub"></div></div>
+</div></section>
+<div id="boardInfo" class="sub"></div>
+</main>
+<main id="settingsView" aria-label="Settings" hidden>
+<div class="pair settings-back"><button class="secondary" id="backToGame">← Back to game</button><strong>Settings</strong></div>
+<section><h2>Playing engine</h2>
+<label for="profile">Opponent</label><select id="profile" aria-describedby="engineHint"><option value="maia">Maia · 1100–1900 training ratings</option><option value="reckless">Reckless 0.9.0 · 3811 Elo* · 8 CPU</option><option value="stockfish">Stockfish 19 · 3805 Elo · 8 CPU</option><option value="rodent">Rodent V 1.2 · 3544 Elo · 1 CPU</option><option value="patricia">Patricia 5.0 · 3541 Elo · 1 CPU</option><option value="zahak">Zahak 10.0 · 3442 Elo · 8 CPU</option><option value="uci">Custom UCI executable</option></select><p class="sub" id="engineHint"></p><p class="sub">Five engine ratings · <a target="_blank" rel="noopener noreferrer" href="https://computerchess.org.uk/404/rating_list_all.html">CCRL Blitz 2+1</a> · 25 Dec 2026. * Provisional. Ratings vary with hardware, time and settings. Maia shows its training group.</p>
+<label for="engine">UCI executable (.exe)</label><input id="engine" type="text" autocomplete="off" spellcheck="false" placeholder="C:\Engines\engine.exe">
+<button id="test">Test playing engine</button><div class="sub" id="strengthInfo" role="status">Detect the engine to enable its strength control.</div></section>
+<section><h2>My side of the board</h2>
+<label class="checkline"><input type="checkbox" id="autoDetectColor">I play the pieces at the bottom</label>
+<label class="checkline"><input type="checkbox" id="autoDetectTop">I play the pieces at the top</label>
+<div class="sub" id="colorInfo"></div><label for="engineColor">Engine plays</label>
+<select id="engineColor"><option value="black">Black — I play White</option><option value="white">White — I play Black</option></select></section>
+<section><h2>Move submission</h2>
+<label class="checkline"><input type="checkbox" id="preferHandler">Try Lila’s native move handler first</label>
+<p class="sub">Requires an exposed controller and the right to move. A refusal stops the attempt.</p>
+<label class="checkline"><input type="checkbox" id="autoKeyboard">Allow Windows keyboard entry</label>
+<p class="sub">Keep the game tab focused and its move field visible and empty. When both options are on, keyboard entry is used only if the handler is unavailable. Leave both off for arrows only.</p></section>
+<section><h2>Independent evaluation</h2><label for="stockfish">Evaluation engine executable (.exe)</label>
+<input id="stockfish" type="text" autocomplete="off" spellcheck="false"><div class="pair verify"><button id="testStockfish">Verify evaluator</button><button type="button" class="secondary" id="useSF">Use Stockfish 19</button></div><div class="sub" id="stockfishInfo" role="status"></div>
+<label class="checkline"><input id="evalEnabled" type="checkbox">Run full-strength UCI evaluation</label>
+<p class="sub">The bar shows a material estimate until a matching engine score is ready. This engine never selects moves.</p></section>
+<section><h2>Join a game in progress</h2><label for="manualFen">Full FEN for the next Start</label><input id="manualFen" type="text" placeholder="Paste a complete six-field FEN" autocomplete="off" spellcheck="false">
+<p class="sub">Used if the page and notation cannot identify the exact position. Cleared on Start or when you close the popup.</p></section>
+<footer>Cheese Plus 1.6.8 · Local engines</footer>
+</main>
+<div class="sub" id="status" role="status" tabindex="0"></div>
+</body></html>

@@ -15,7 +15,8 @@ def edit(text,old,new):
     return text.replace(old,new,1)
 
 def assemble():
-    for name in ('popup.css','content.js'):
+    shutil.copyfile(parts/'popup.css',target/'popup.css')
+    for name in ('content.js',):
         shutil.copyfile(source/name,target/name)
     shutil.copyfile(parts/'local.js',target/'local.js')
     from compact import pack
@@ -56,7 +57,7 @@ def assemble():
     popup=edit(popup,"At reduced levels, expect tempting captures and occasional oversights.","Seven neural networks with three search budgets each.")
     popup=edit(popup,"live.connected?'Connected':'Offline'","live.connected?'Ready':'Local'")
     (target/'popup.js').write_text(popup)
-    html=(source/'popup.html').read_text()
+    html=(parts/'popup.html').read_text()
     html=edit(html,'Cheese Plus 1.6.8','Cheese Plus '+version)
     html=edit(html,'UCI executable (.exe)','Custom UCI executable (Windows companion)')
     html=edit(html,'Allow Windows keyboard entry','Windows keyboard entry (companion required)')

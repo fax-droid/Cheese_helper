@@ -35,6 +35,7 @@ driver = r"""
     if((await browser.permissions.getAll()).permissions.includes('nativeMessaging'))throw Error('Unexpected native permission');
     await browser.storage.local.set({moveMs:200,autoKeyboard:false,preferHandler:false,engineColor:'black'});
     const frame=document.createElement('iframe');
+    frame.style.cssText='display:block;width:520px;height:592px;border:0;margin:0;padding:0';
     frame.src=browser.runtime.getURL('popup.html');
     const loaded=new Promise(r=>frame.onload=r);
     (document.body||document.documentElement).appendChild(frame);
@@ -46,15 +47,104 @@ driver = r"""
       el(id).dispatchEvent(new frame.contentWindow.Event('input'));
       el(id).dispatchEvent(new frame.contentWindow.Event('change'));
     };
-    for(let i=0;i<80&&(!el('start')||el('start').disabled||!read('boardInfo').includes('Chessground detected'));i++)await wait(125);
-    if(el('profile').value!=='maia')throw Error('Maia not selected by default');
+    const check=(ok,message)=>{if(!ok)throw Error('Popup: '+message);};
+    const ready=async()=>{
+      for(let i=0;i<100;i++){
+        if(el('start')&&!el('start').disabled&&read('boardInfo')?.includes('Chessground detected'))return;
+        await wait(100);
+      }
+      throw Error('Popup not ready: '+read('status')+' '+read('boardInfo'));
+    };
+    await ready();
+    check(el('profile').value==='maia','Maia not selected by default');
+    const box=id=>el(id).getBoundingClientRect();
+    const inside=id=>{
+      const r=box(id);
+      return r.width>0&&r.height>0&&r.left>=-1&&r.right<=frame.contentWindow.innerWidth+1&&
+        r.top>=-1&&r.bottom<=frame.contentWindow.innerHeight+1;
+    };
+    const layout=(view)=>{
+      const doc=frame.contentDocument, w=doc.body.getBoundingClientRect().width;
+      check(w>=480&&w<=521,'expected wide desktop popup, got '+w+'px');
+      check(doc.documentElement.scrollWidth<=frame.contentWindow.innerWidth+1,'horizontal document overflow');
+      const main=el(view);
+      check(main.clientWidth>=440&&main.scrollWidth<=main.clientWidth+1,
+        view+' overflow '+main.scrollWidth+'/'+main.clientWidth);
+      return w;
+    };
+    const width=layout('mainView');
+    check(inside('start')&&inside('stop')&&inside('openSettings'),'inaccessible primary controls');
+    check(box('evalBar').height>=90,'evaluation bar too small');
+    for(const id of ['strength','think']){
+      const slider=el(id);
+      check(slider.type==='range'&&!slider.disabled&&box(id).width>=220,id+' slider unavailable or narrow');
+      check(slider.labels?.length>0,id+' missing label');
+    }
+    const showSettings=show=>{
+      el(show?'openSettings':'backToGame').click();
+      check(el('mainView').hidden===show&&el('settingsView').hidden!==show,'view toggle failed');
+      check(el('openSettings').getAttribute('aria-expanded')===String(show),'wrong settings state');
+    };
+    showSettings(true);
+    layout('settingsView');
+    const settings=el('settingsView');
+    check(inside('backToGame')&&inside('profile'),'inaccessible settings header');
+    settings.scrollTop=settings.scrollHeight;
+    await wait(80);
+    check(settings.scrollHeight<=settings.clientHeight+1||settings.scrollTop>0,'settings cannot scroll');
+    check(inside('backToGame'),'back button lost while scrolling');
+    settings.scrollTop=0;
+    showSettings(false);
+    const assertLevel=(key,level)=>{
+      const s=el('strength'),maia=key==='maia',max=maia?9:21;
+      const label=maia?String(1000+100*level):level+' / '+max;
+      check(!s.disabled&&+s.min===1&&+s.max===max&&+s.step===1,key+' wrong strength limits');
+      check(+s.value===level&&read('strengthValue')===label,
+        key+' level '+s.value+' label '+read('strengthValue')+' expected '+label);
+      check(read('engineName').toLowerCase().includes(key),key+' stale engine name');
+      if(maia)check(s.getAttribute('aria-valuetext')?.includes(label),'Maia accessible label');
+    };
+    const engines=['maia','patricia','rodent','zahak','reckless','stockfish'];
+    for(const key of engines){
+      choose('profile',key);
+      for(const level of [1,key==='maia'?9:21]){
+        choose('strength',level);
+        assertLevel(key,level);
+      }
+      layout('mainView');
+    }
+    choose('profile','maia');assertLevel('maia',9);
+    choose('profile','patricia');assertLevel('patricia',21);
+    choose('profile','maia');choose('strength',5);
+    const timing=el('think');
+    check(+timing.min===100&&+timing.max===15000&&+timing.step===50,'response time limits');
+    for(const [ms,label] of [[100,'100 ms'],[1050,'1.05 s'],[15000,'15 s'],[200,'200 ms']]){
+      choose('think',ms);
+      check(+timing.value===ms&&read('thinkValue')===label,'response time '+ms+' displayed '+read('thinkValue'));
+    }
+    let saved=false;
+    for(let i=0;i<40&&!saved;i++){
+      await wait(50);
+      const v=await browser.storage.local.get(['moveMs','strengthByEngine','cheeseProfile']);
+      saved=v.moveMs===200&&v.cheeseProfile==='maia'&&v.strengthByEngine?.['cheese:maia']===5&&
+        v.strengthByEngine['cheese:patricia']===21;
+    }
+    check(saved,'settings failed to persist');
+    const reopened=new Promise(resolve=>frame.onload=resolve);
+    frame.src=browser.runtime.getURL('popup.html')+'?reopen=1';
+    await reopened;await ready();
+    check(el('profile').value==='maia'&&+el('think').value===200,'reopen lost engine or time');
+    assertLevel('maia',5);
+    choose('profile','patricia');assertLevel('patricia',21);
+    choose('profile','maia');assertLevel('maia',5);
+    await reportTest({step:'gui',width,meter:box('evalBar').height,profiles:engines.length});
+    await wait(300);
     const cases=Array.from({length:9},(_,i)=>['maia',i+1]);
     for(const key of ['patricia','rodent','zahak','reckless','stockfish'])cases.push([key,11]);
     for(const [key,level] of cases){
       choose('profile',key);
       choose('strength',level);
-      const label=key==='maia'?String(1000+100*level):level+' / 21';
-      if(read('strengthValue')!==label)throw Error('Slider label '+read('strengthValue')+' expected '+label);
+      assertLevel(key,level);
       await reportTest({step:'start',key,level});
       el('start').click();
       let completed=false;
@@ -64,6 +154,8 @@ driver = r"""
           msg:read('practiceStatus'),delivery:read('moveDelivery'),status:read('status'),bar:el('whiteFill').style.height};
         if(j%25===15)await reportTest({step:'waiting',...info});
         if(info.reply?.includes('(')&&info.depth?.includes('Stockfish 19')&&Number(info.depth.split(' ')[1])>=2&&info.bar&&info.delivery?.includes('arrow')){
+          assertLevel(key,level);
+          layout('mainView');
           await reportTest({step:'result',...info});
           completed=true;
           if(key==='stockfish'){
