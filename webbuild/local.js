@@ -23,7 +23,15 @@ function resolveBoard(m) {
   }
   if(full){
     if(full.split(/\s+/).length!==6||pieceLayout(full)!==layout)throw Error('Full FEN must match the visible board.');
-    return new Chess(full);
+    const position=new Chess(full);
+    // FEN after White's very first move can unambiguously recover the
+    // preceding position. Maia needs that position as one of its input planes.
+    if(position.moveNumber()===1&&position.turn()==='b'){
+      const origin=new Chess();
+      const first=origin.moves({verbose:true}).filter(x=>x.after===position.fen());
+      if(first.length===1){origin.move(first[0].san);return origin;}
+    }
+    return position;
   }
   const board=new Chess();
   if(pieceLayout(board.fen())===layout&&!h?.moves?.length)return board;

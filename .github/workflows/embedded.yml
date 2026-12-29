@@ -63,9 +63,10 @@ jobs:
       - run: python webbuild/firefox_test.py
         env:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+      - run: python webbuild/sources.py
       - uses: actions/upload-artifact@v4
         with:
           name: Firefox-offline
-          path: dist/Cheese_Plus_1.7.0_Firefox.*
+          path: dist/Cheese_Plus_1.7.0_*
           compression-level: 0
           if-no-files-found: error

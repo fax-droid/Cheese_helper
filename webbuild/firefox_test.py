@@ -63,7 +63,7 @@ driver = r"""
         const info={key,level,reply:read('engineReply'),score:read('evalScore'),depth:read('evalDepth'),
           msg:read('practiceStatus'),delivery:read('moveDelivery'),status:read('status'),bar:el('whiteFill').style.height};
         if(j%25===15)await reportTest({step:'waiting',...info});
-        if(info.reply?.includes('(')&&info.depth?.includes('Stockfish 19')&&info.bar&&info.delivery?.includes('arrow')){
+        if(info.reply?.includes('(')&&info.depth?.includes('Stockfish 19')&&Number(info.depth.split(' ')[1])>=2&&info.bar&&info.delivery?.includes('arrow')){
           await reportTest({step:'result',...info});
           completed=true;
           if(key==='stockfish'){

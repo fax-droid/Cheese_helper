@@ -50,6 +50,8 @@ def assemble():
     popup=(source/'popup.js').read_text()
     popup=edit(popup,' Install the Plus engines once. Opponent changes apply on Start.',' Included in Firefox. Opponent changes apply on Start.')
     popup=edit(popup,"(v.enginePath?'uci':'rodent')","(v.enginePath?'uci':'maia')")
+    popup=edit(popup,"Personality engine. At reduced levels Cheese occasionally picks a natural developing move.","Personality engine with adjustable playing strength.")
+    popup=edit(popup,"At reduced levels, expect tempting captures and occasional oversights.","Seven neural networks with three search budgets each.")
     popup=edit(popup,"live.connected?'Connected':'Offline'","live.connected?'Ready':'Local'")
     (target/'popup.js').write_text(popup)
     html=(source/'popup.html').read_text()
