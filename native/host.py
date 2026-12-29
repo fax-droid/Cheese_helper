@@ -249,11 +249,12 @@ class StockfishEvaluation:
             self.pending = self.latest = None
             self.cv.notify_all()
             engine = self.engine
-        if engine is not None:
-            try: engine.close()
-            except Exception: pass
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=1.5)
+            if self.thread.is_alive() and engine is not None:
+                try: engine.close()
+                except Exception: pass
+                self.thread.join(timeout=.5)
 
     def _send_score(self, engine, game_id, board, values):
         # Caller holds the condition lock and checked the job generation.
@@ -334,6 +335,10 @@ class StockfishEvaluation:
                                     if now >= next_update and latest != sent:
                                         self._send_score(engine, game_id, board, latest)
                                         sent, next_update = latest, now + .15
+                            # Finish the UCI stop/bestmove exchange before closing or
+                            # reusing this process. No lock is held while waiting.
+                            stream.stop()
+                            stream.wait()
                             with self.cv:
                                 if self.stopping or self.generation != revision:
                                     continue

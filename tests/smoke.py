@@ -29,13 +29,19 @@ from unittest.mock import patch
 
 messages=[]
 changed=threading.Event()
+stale=[]
 def record(message):
-    messages.append((time.monotonic(),message))
+    if message.get('state')=='ready':
+        current=worker.latest
+        if (not worker.enabled or worker.revision!=message['revision'] or not current
+                or (current[0],current[1].fen())!=(message['gameId'],message['fen'])):
+            stale.append(message)
+    messages.append((time.perf_counter(),message))
     changed.set()
 
 def await_score(revision,fen,start):
     end=start+8
-    while time.monotonic()<end:
+    while time.perf_counter()<end:
         changed.clear()
         for when,m in list(messages):
             if when>=start and m.get('revision')==revision and m.get('fen')==fen and m.get('state')=='ready':
@@ -49,24 +55,31 @@ with patch('host.emit',side_effect=record):
     try:
         board=chess.Board()
         worker.configure(True,'cheese:stockfish',1)
-        start=time.monotonic()
+        start=time.perf_counter()
         worker.submit('fixture',board)
         await_score(1,board.fen(),start)
         for move in 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6'.split():
             board.push_san(move)
-            start=time.monotonic()
+            start=time.perf_counter()
             worker.submit('fixture',board)
             time.sleep(.045)
         await_score(1,board.fen(),start)
         for rev,key in enumerate(('patricia','rodent','reckless','zahak','stockfish'),2):
-            start=time.monotonic()
-            worker.configure(True,'cheese:'+key,rev)
+            # Windows monotonic timestamps can be identical across a switch.
+            # Capture the event index atomically with the settings revision.
+            with worker.cv:
+                first=len(messages)
+                start=time.perf_counter()
+                worker.configure(True,'cheese:'+key,rev)
             await_score(rev,board.fen(),start)
-            assert all(m.get('revision')==rev and m.get('fen')==board.fen()
-                       for when,m in list(messages) if when>=start and m.get('state')=='ready')
+            scores=[m for _,m in messages[first:] if m.get('state')=='ready']
+            assert scores and all(m.get('revision')==rev and m.get('fen')==board.fen()
+                                  for m in scores),ascii(scores)
         worker.configure(False,'',7)
         stop=len(messages)
         time.sleep(.4)
         assert not any(m.get('state')=='ready' for _,m in messages[stop:])
+        assert not stale,ascii(stale)
+        print('Every score matched the current engine revision, game and position',flush=True)
     finally:
         worker.shutdown()
