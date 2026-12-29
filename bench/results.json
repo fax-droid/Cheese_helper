@@ -1,0 +1,1274 @@
+{
+  "date": "2026-12-30",
+  "time_zone": "Europe/Berlin",
+  "runner": "GitHub Actions windows-latest",
+  "milliseconds_per_move": 100,
+  "hash_MiB_if_supported": 32,
+  "threads_if_supported": 1,
+  "max_further_plies": 160,
+  "opening_lines": [
+    "e4 e5 Nf3 Nc6 Bb5 a6",
+    "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+    "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+    "d4 d5 c4 e6 Nc3 Nf6",
+    "e4 e6 d4 d5 Nc3 Bb4",
+    "c4 e5 Nc3 Nf6 g3 d5"
+  ],
+  "engines": {
+    "reckless": {
+      "release": "Reckless 0.9.0",
+      "source_revision": "0e92358f5acd66e5ac77b1bf558202e47c515435",
+      "table": {
+        "x86-64": {
+          "win": 0,
+          "loss": 6,
+          "draw": 18,
+          "capped": 7,
+          "seconds": 142.16399999999976,
+          "median_nps": 198071,
+          "points": 9
+        },
+        "x86-64-v2": {
+          "win": 2,
+          "loss": 5,
+          "draw": 17,
+          "capped": 6,
+          "seconds": 136.79899999999998,
+          "median_nps": 297758,
+          "points": 10.5
+        },
+        "x86-64-v3": {
+          "win": 9,
+          "loss": 0,
+          "draw": 15,
+          "capped": 1,
+          "seconds": 124.79500000000064,
+          "median_nps": 502936,
+          "points": 16.5
+        }
+      },
+      "games": [
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "x86-64",
+          "black": "x86-64-v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "x86-64-v2",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "x86-64",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "x86-64-v3",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "x86-64-v2",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "x86-64-v3",
+          "black": "x86-64-v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "x86-64",
+          "black": "x86-64-v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "x86-64-v2",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "x86-64",
+          "black": "x86-64-v3",
+          "result": "0-1"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "x86-64-v3",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "x86-64-v2",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "x86-64-v3",
+          "black": "x86-64-v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "x86-64",
+          "black": "x86-64-v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "x86-64-v2",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "x86-64",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "x86-64-v3",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "x86-64-v2",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "x86-64-v3",
+          "black": "x86-64-v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "x86-64",
+          "black": "x86-64-v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "x86-64-v2",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "x86-64",
+          "black": "x86-64-v3",
+          "result": "0-1"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "x86-64-v3",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "x86-64-v2",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "x86-64-v3",
+          "black": "x86-64-v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "x86-64",
+          "black": "x86-64-v2",
+          "result": "0-1"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "x86-64-v2",
+          "black": "x86-64",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "x86-64",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "x86-64-v3",
+          "black": "x86-64",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "x86-64-v2",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "x86-64-v3",
+          "black": "x86-64-v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "x86-64",
+          "black": "x86-64-v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "x86-64-v2",
+          "black": "x86-64",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "x86-64",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "x86-64-v3",
+          "black": "x86-64",
+          "result": "1-0"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "x86-64-v2",
+          "black": "x86-64-v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "x86-64-v3",
+          "black": "x86-64-v2",
+          "result": "1/2-1/2"
+        }
+      ]
+    },
+    "stockfish": {
+      "release": "Stockfish 19",
+      "source_revision": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+      "table": {
+        "sse41": {
+          "win": 2,
+          "loss": 0,
+          "draw": 22,
+          "capped": 3,
+          "seconds": 128.92899999999986,
+          "median_nps": 714220,
+          "points": 13
+        },
+        "avx2": {
+          "win": 0,
+          "loss": 2,
+          "draw": 22,
+          "capped": 5,
+          "seconds": 129.44899999999944,
+          "median_nps": 988978,
+          "points": 11
+        },
+        "bmi2": {
+          "win": 2,
+          "loss": 2,
+          "draw": 20,
+          "capped": 4,
+          "seconds": 128.24700000000098,
+          "median_nps": 947612,
+          "points": 12
+        }
+      },
+      "games": [
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "sse41",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "avx2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "sse41",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "bmi2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "avx2",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "bmi2",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "sse41",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "avx2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "sse41",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "bmi2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "avx2",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "bmi2",
+          "black": "avx2",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "sse41",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "avx2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "sse41",
+          "black": "bmi2",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "bmi2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "avx2",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "bmi2",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "sse41",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "avx2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "sse41",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "bmi2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "avx2",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "bmi2",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "sse41",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "avx2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "sse41",
+          "black": "bmi2",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "bmi2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "avx2",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "bmi2",
+          "black": "avx2",
+          "result": "1-0"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "sse41",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "avx2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "sse41",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "bmi2",
+          "black": "sse41",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "avx2",
+          "black": "bmi2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "bmi2",
+          "black": "avx2",
+          "result": "1/2-1/2"
+        }
+      ]
+    },
+    "rodent": {
+      "release": "Rodent V 1.2",
+      "source_revision": "b53ffaf670590932957cb63b7b6d871f6f33b7d8",
+      "table": {
+        "v1": {
+          "win": 4,
+          "loss": 0,
+          "draw": 20,
+          "capped": 5,
+          "seconds": 66.59499999999966,
+          "median_nps": 1339614,
+          "points": 14
+        },
+        "v2": {
+          "win": 3,
+          "loss": 3,
+          "draw": 18,
+          "capped": 3,
+          "seconds": 65.83499999999896,
+          "median_nps": 1291959,
+          "points": 12
+        },
+        "v3": {
+          "win": 1,
+          "loss": 5,
+          "draw": 18,
+          "capped": 8,
+          "seconds": 71.07400000000098,
+          "median_nps": 1294960,
+          "points": 10
+        }
+      },
+      "games": [
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3",
+          "black": "v2",
+          "result": "0-1"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v1",
+          "black": "v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        }
+      ]
+    },
+    "patricia": {
+      "release": "Patricia 5.0",
+      "source_revision": "fff43612c6dcb824fc805cdd08c3db4c328a3627",
+      "table": {
+        "v2": {
+          "win": 2,
+          "loss": 4,
+          "draw": 18,
+          "capped": 6,
+          "seconds": 153.6319999999987,
+          "median_nps": 1440057,
+          "points": 11
+        },
+        "v3": {
+          "win": 4,
+          "loss": 2,
+          "draw": 18,
+          "capped": 6,
+          "seconds": 144.6860000000006,
+          "median_nps": 1974821,
+          "points": 13
+        },
+        "v3-lto": {
+          "win": 2,
+          "loss": 2,
+          "draw": 20,
+          "capped": 6,
+          "seconds": 145.91999999999962,
+          "median_nps": 1979360,
+          "points": 12
+        }
+      },
+      "games": [
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v2",
+          "black": "v3",
+          "result": "0-1"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v2",
+          "black": "v3-lto",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3-lto",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3-lto",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v2",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3-lto",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3-lto",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v2",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3-lto",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3-lto",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v2",
+          "black": "v3",
+          "result": "0-1"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3",
+          "black": "v2",
+          "result": "0-1"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v2",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3-lto",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3-lto",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3",
+          "black": "v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v2",
+          "black": "v3-lto",
+          "result": "0-1"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3-lto",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3-lto",
+          "black": "v3",
+          "result": "1-0"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v2",
+          "black": "v3-lto",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3-lto",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3",
+          "black": "v3-lto",
+          "result": "1-0"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3-lto",
+          "black": "v3",
+          "result": "1/2-1/2"
+        }
+      ]
+    },
+    "zahak": {
+      "release": "Zahak 10.0",
+      "source_revision": "72ff8066e2d8348d8d3847fab62c4a6b8344240d",
+      "table": {
+        "v1": {
+          "win": 3,
+          "loss": 3,
+          "draw": 18,
+          "capped": 6,
+          "seconds": 79.45499999999936,
+          "median_nps": 1419250,
+          "points": 12
+        },
+        "v2": {
+          "win": 3,
+          "loss": 1,
+          "draw": 20,
+          "capped": 4,
+          "seconds": 73.42100000000084,
+          "median_nps": 1444583,
+          "points": 13
+        },
+        "v3": {
+          "win": 1,
+          "loss": 3,
+          "draw": 20,
+          "capped": 6,
+          "seconds": 80.32399999999916,
+          "median_nps": 1337549,
+          "points": 11
+        }
+      },
+      "games": [
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e5 Nf3 Nc6 Bb5 a6",
+          "white": "v3",
+          "black": "v2",
+          "result": "0-1"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1-0"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v1",
+          "black": "v3",
+          "result": "1-0"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "d4 d5 c4 e6 Nc3 Nf6",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v1",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "e4 e6 d4 d5 Nc3 Bb4",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v1",
+          "black": "v2",
+          "result": "0-1"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v2",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v1",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3",
+          "black": "v1",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v2",
+          "black": "v3",
+          "result": "1/2-1/2"
+        },
+        {
+          "opening": "c4 e5 Nc3 Nf6 g3 d5",
+          "white": "v3",
+          "black": "v2",
+          "result": "1/2-1/2"
+        }
+      ]
+    }
+  }
+}

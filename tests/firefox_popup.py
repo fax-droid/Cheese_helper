@@ -51,7 +51,6 @@ with Firefox(options=options) as browser:
                 assert rect[0]>80 and rect[2]<=rect[3]+1, rect
                 assert (rect[1]/rect[0]-.5)*cp>0 if cp else abs(rect[1]/rect[0]-.5)<.01, rect
                 browser.save_screenshot(str(shots/(folder+'-'+key+'.png')))
-            print('CHEESE_SCREEN_'+folder+'='+browser.find_element('tag name','body').screenshot_as_base64,flush=True)
             browser.execute_script("document.body.dataset.cp='pending';document.dispatchEvent(new Event('mockUpdate'))")
             wait.until(lambda _:score().startswith('≈'))
             for slider, low, high in [('think','100 ms','15 s')]+([('strength','1 / 21','21 / 21')] if folder=='plus' else []):

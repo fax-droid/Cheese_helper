@@ -32,9 +32,11 @@ Analysis and play run locally. Firefox sends observed pieces, move history, FEN 
 
 ## Verification
 
-Run `node tests/browser.cjs` for the controller, focus, popup, slider and score fixtures. With the companion environment active, run `python native/test_native.py` for the game-state checks, and `python tests/smoke.py` after installing the engines. These scripts do not send Windows keystrokes.
+Run `node tests/browser.cjs` for the controller, focus, popup, slider and score fixtures. With the companion environment active, run `python native/test_native.py` for the game-state checks, and `python tests/smoke.py` after installing the engines. These scripts do not send Windows keystrokes. The Windows workflow checks the exact ZIP contents and installs both unsigned packages in headless Firefox. A deterministic fixture measures the score and fill at negative, equal and positive values. A separate disposable-runner test adds a localhost-only permission and a test driver to a copy of each add-on. It exercises the original popup, background script, board observer, native messaging and two UCI processes together.
 
 ## Compilation comparison
+
+[Read the results for 15 builds and 180 games](bench/RESULTS.md) or inspect [the individual results](bench/results.json).
 
 Run from the repository root with Git, Python and the companion dependencies, Go 1.25+, current stable Rust with Cargo, GNU Make, GCC/G++ with C++20, curl and a POSIX shell. On Windows use the UCRT64 MSYS2 toolchain, plus Windows Python. Use x64 hardware with AVX2 and BMI2. A source build fetches the tagged releases and verifies their pinned commits. No installed engine is replaced.
 

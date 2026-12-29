@@ -38,3 +38,6 @@ jobs:
         run: python native/download_engines.py
       - if: always()
         run: python tests/smoke.py
+
+      - if: always()
+        run: python tests/firefox_native.py
