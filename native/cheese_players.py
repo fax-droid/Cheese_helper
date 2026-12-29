@@ -71,7 +71,7 @@ def open_engine(path, timeout=8):
     exe = resolve(path)
     if not isinstance(exe, str) or not Path(exe).is_absolute() or not Path(exe).is_file():
         raise ValueError('Choose an absolute path to the engine executable.')
-    args = {'cwd': str(Path(exe).parent)} if path in BUILTINS else {}
+    args = {'cwd': str(Path(exe).parent)}
     engine = chess.engine.SimpleEngine.popen_uci(exe, timeout=timeout, **args)
     if path in BUILTINS:
         key = BUILTINS[path]
@@ -134,6 +134,11 @@ def named_search(engine, board, key, strength, seconds, detect, configure):
     # Limit the search budget even when an engine offers no UCI skill option.
     cap = None if level == 21 else round(120 * 1.65 ** (level - 1))
     budget = seconds if level == 21 else max(.02, seconds * (.12 + .88 * (level / 21) ** 2))
+    # Patricia 5 can sleep for days when a node cap and movetime are
+    # combined. Rodent ignores nodes and reserves 50 ms for its own overhead.
+    if key in ('patricia', 'rodent'):
+        budget = max(.07, budget) if key == 'rodent' else budget
+        return engine.play(board, chess.engine.Limit(time=budget)).move
     options = dict(time=budget, nodes=cap)
     if level < 21 and not info.get('supported'):
         options['depth'] = max(1, round(1 + .85 * (level - 1)))

@@ -1,7 +1,7 @@
 """Render the packaged popup in Firefox with a local, deterministic session."""
 from pathlib import Path
 import tempfile
-import json
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver import Firefox, FirefoxOptions
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -26,6 +26,12 @@ with Firefox(options=options) as browser:
             const sess={fen:pos+' b KQkq - 0 1',gameId:'game',running:true,engineColor:'black',message:'Engine is thinking.'};
             const live={analysisSparring:sess,evaluation:{state:'ready',whiteCp:-35,gameId:'game',fen:sess.fen,depth:12,engine:'Stockfish 19'}};
             let listener;
+            document.addEventListener('mockUpdate',()=>{
+              const v=document.body.dataset.cp;
+              if(v==='pending')live.evaluation.state='analyzing';
+              else live.evaluation.whiteCp=Number(v);
+              listener({type:'stateChanged'});
+            });
             window.browser={storage:{local:{get:async()=>({evaluationEnabled:true,moveMs:750}),set:async()=>{},remove:async()=>{}}},
               runtime:{onMessage:{addListener:fn=>listener=fn},sendMessage:async m=>m.type==='getState'?{live,observed:{placement:pos,orientation:'white'},sessionTab:true,hasBoard:true}:{ok:true}}};
             </script>"""
@@ -38,14 +44,21 @@ with Firefox(options=options) as browser:
                 return browser.find_element('id','evalScore').text
             wait.until(lambda _:score()=='−0.35')
             for key, cp, label in [('negative',-35,'−0.35'),('equal',0,'+0.00'),('positive',122,'+1.22')]:
-                browser.execute_script("live.evaluation.whiteCp=arguments[0];listener({type:'stateChanged'})",cp)
+                browser.execute_script("document.body.dataset.cp=arguments[0];document.dispatchEvent(new Event('mockUpdate'))",cp)
                 wait.until(lambda _:score()==label)
+                wait.until(lambda _:browser.execute_script("return document.getElementById('whiteFill').getAnimations().length===0"))
                 rect = browser.execute_script("const e=id=>document.getElementById(id);return [e('evalBar').clientHeight,e('whiteFill').getBoundingClientRect().height,document.body.scrollWidth,document.body.clientWidth]")
                 assert rect[0]>80 and rect[2]<=rect[3]+1, rect
                 assert (rect[1]/rect[0]-.5)*cp>0 if cp else abs(rect[1]/rect[0]-.5)<.01, rect
                 browser.save_screenshot(str(shots/(folder+'-'+key+'.png')))
-            browser.execute_script("live.evaluation.state='analyzing';listener({type:'stateChanged'})")
+            print('CHEESE_SCREEN_'+folder+'='+browser.find_element('tag name','body').screenshot_as_base64,flush=True)
+            browser.execute_script("document.body.dataset.cp='pending';document.dispatchEvent(new Event('mockUpdate'))")
             wait.until(lambda _:score().startswith('≈'))
+            for slider, low, high in [('think','100 ms','15 s')]+([('strength','1 / 21','21 / 21')] if folder=='plus' else []):
+                control=browser.find_element('id',slider)
+                for key, label in [(Keys.HOME,low),(Keys.END,high)]:
+                    control.send_keys(key)
+                    wait.until(lambda _:browser.find_element('id',slider+'Value').text==label)
             browser.find_element('id','openSettings').click()
             browser.save_screenshot(str(shots/(folder+'-settings.png')))
             browser.find_element('id','backToGame').click()

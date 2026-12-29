@@ -164,6 +164,7 @@ async function check(a){
 }
 async function deliver(a){
   if(!current(a)||a.busy||a.issued||a.changed||a.cancelled)return;
+  if(a.manual && !a.session.direct && !a.session.keyboard)return;
   a.busy=true;
   const s=a.session;
   try{
@@ -175,7 +176,7 @@ async function deliver(a){
       if(!ack?.ok||ack.documentId!==s.doc){result(a,false,'Waiting for the chess tab to acknowledge the arrow.');return;}
       a.arrow=true;
     }
-    if(!s.direct&&!s.keyboard){result(a,true,'Follow the arrow to play the engine reply.');return;}
+    if(!s.direct&&!s.keyboard){a.manual=true;result(a,true,'Follow the arrow to play the engine reply.');return;}
     if(!await check(a)||!current(a))return;
     if(s.direct&&!a.noHandler){
       a.issued=true;
@@ -239,6 +240,9 @@ function report(s,m){
     if(!after){live.sessionError='Invalid engine reply.';return;}
     const key=m.attemptId||s.id+'|'+m.fen+'|'+m.engineMove;
     if(a?.key!==key){
+      // A board change during thinking is ignored by the companion. Recheck
+      // the first observed position once the reply can be acknowledged.
+      s.last=null;
       moveDelivery=null;
       attempt={key,session:s,fen:m.fen,before,after,move:m.engineMove,san:m.engineSan};
     }
@@ -266,7 +270,10 @@ function receive(m){
       live.evaluation=m;break;
     case 'engineCapabilities':if(!testPath||m.enginePath===testPath)live.engineCapabilities=m;break;
     case 'evaluationTest':if(!m.stockfishPath||m.stockfishPath===evalPath)live.evaluationTest=m;break;
-    case 'evaluationEngine':live.evaluationEngine=m;break;
+    case 'evaluationEngine':
+      if(m.revision!=null&&m.revision!==evalSettings?.revision)return;
+      if(evalSettings?.enabled)live.evaluationEngine=m;
+      break;
     case 'cheeseNativeInputResult':{
       const a=attempt;
       if(!current(a)||!a.used||m.key!==a.key||a.changed)return;
@@ -351,8 +358,9 @@ async function handle(m,sender){
     case 'attachBoard':return {ok:await attach(await tab())};
     case 'getState':{
       const t=await tab(),b=t?.id?await probe(t.id):null;
-      const isHere=!!(s?.ready&&s===session&&t?.id===s.tab);
+      const isHere=!!(s?.ready&&s===session&&t?.id===s.tab&&route(t.url)===s.route&&(!b||same(s,b)));
       return {live,observed:b,hasBoard:!!b,sessionTab:isHere,moveDelivery,
+        pageContext:[t?.id,route(t?.url),isHere?s.doc:''].join('|'),
         sessionAutoColor:s?.auto||false,sessionAutoTop:s?.top||false,
         orientationWarning:isHere&&(b?flipped(s,b):s.paused)};
     }
@@ -364,6 +372,7 @@ async function handle(m,sender){
       const sameConfig=evalSettings && evalSettings.enabled===m.enabled && evalSettings.stockfishPath===m.stockfishPath;
       if(sameConfig&&port&&live.evaluation.state!=='error')return ok;
       evalSettings={...m,revision:++evalVersion};
+      live.evaluationEngine=null;
       live.evaluation={state:m.enabled?'idle':'off'};say();
       return post(evalSettings);
     }
@@ -373,13 +382,15 @@ async function handle(m,sender){
       if(typeof m.autoKeyboard==='boolean')s.keyboard=m.autoKeyboard;
       if(attempt){
         if(!s.keyboard&&attempt.keyboard&&!attempt.used){
-          attempt.keyboard=false;clearArrow(s);attempt.arrow=false;attempt.issued=false;
-          attempt.cancelled=true;
+          const a=attempt;
+          a.keyboard=false;a.cancelled=true;
+          send(s.tab,{type:'cheeseCancelInput',key:a.key,documentId:s.doc}).catch(()=>{});
+          result(a,true,'Keyboard entry cancelled. Follow the arrow for this move.');
         }
         if(!attempt.cancelled)void deliver(attempt);
       }
-      if(s.path===m.enginePath)s.strength=m.strengthValue;
-      return post({type:m.type,moveMs:m.moveMs,strengthValue:m.enginePath===s.path?m.strengthValue:s.strength,sessionId:s.id});
+      if(s.path===m.enginePath&&Number.isInteger(m.strengthValue))s.strength=m.strengthValue;
+      return post({type:m.type,moveMs:m.moveMs,strengthValue:s.strength,sessionId:s.id});
     default:return fail('Unknown extension message.');
   }
 }

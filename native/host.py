@@ -180,10 +180,10 @@ class StockfishEvaluation:
 
     def configure(self, enabled, path, revision=0):
         if not isinstance(enabled, bool):
-            emit({'type': 'evaluation', 'state': 'error', 'message': 'Invalid evaluation switch.'})
+            emit({'type': 'evaluation', 'revision': self.revision, 'state': 'error', 'message': 'Invalid evaluation switch.'})
             return
         if not isinstance(path, str) or len(path) > 2048:
-            emit({'type': 'evaluation', 'state': 'error', 'message': 'Invalid evaluation-engine path.'})
+            emit({'type': 'evaluation', 'revision': self.revision, 'state': 'error', 'message': 'Invalid evaluation-engine path.'})
             return
         path = path.strip()
         with self.cv:
@@ -206,13 +206,13 @@ class StockfishEvaluation:
                 self.cv.notify_all()
             latest = self.latest
             if not enabled:
-                emit({'type': 'evaluation', 'state': 'off', 'message': 'Evaluation disabled.'})
+                emit({'type': 'evaluation', 'revision': self.revision, 'state': 'off', 'message': 'Evaluation disabled.'})
             elif not path:
-                emit({'type': 'evaluation', 'state': 'error', 'message': 'Select a UCI executable for evaluation.'})
+                emit({'type': 'evaluation', 'revision': self.revision, 'state': 'error', 'message': 'Select a UCI executable for evaluation.'})
             elif latest is None:
-                emit({'type': 'evaluation', 'state': 'idle', 'message': 'Waiting for a chessboard.'})
+                emit({'type': 'evaluation', 'revision': self.revision, 'state': 'idle', 'message': 'Waiting for a chessboard.'})
             elif changed:
-                emit({'type': 'evaluation', 'state': 'analyzing', 'gameId': latest[0],
+                emit({'type': 'evaluation', 'revision': self.revision, 'state': 'analyzing', 'gameId': latest[0],
                       'fen': latest[1].fen(), 'message': 'Analyzing with the selected evaluation engine…'})
 
     def submit(self, game_id, board):
@@ -239,9 +239,9 @@ class StockfishEvaluation:
             self.generation += 1
             self.cv.notify_all()
         if self.enabled and not self.path:
-            emit({'type': 'evaluation', 'state': 'error', 'message': 'Select an evaluation executable.'})
+            emit({'type': 'evaluation', 'revision': self.revision, 'state': 'error', 'message': 'Select an evaluation executable.'})
         else:
-            emit({'type': 'evaluation', 'state': 'idle' if self.enabled else 'off', 'message': 'No active game.'})
+            emit({'type': 'evaluation', 'revision': self.revision, 'state': 'idle' if self.enabled else 'off', 'message': 'No active game.'})
 
     def shutdown(self):
         with self.cv:
@@ -272,7 +272,7 @@ class StockfishEvaluation:
                     self.pending = None
                 # Release engine promptly on disable/path replacement.
                 if engine is not None and engine_path != requested:
-                    try: engine.quit()
+                    try: engine.close()
                     except Exception: pass
                     engine = None
                     engine_path = None
@@ -300,7 +300,10 @@ class StockfishEvaluation:
                         config = evaluator_options(engine.options)
                         if config: engine.configure(config)
                         engine_path = requested
-                        emit({'type': 'evaluationEngine', 'engineName': name,
+                    with self.cv:
+                        if self.stopping or not self.enabled or self.path != requested or self.generation != revision:
+                            continue
+                        emit({'type': 'evaluationEngine', 'revision': self.revision, 'engineName': name,
                               'message': name + ' ready (separate analysis process).'})
                     # A bounded search lets the user continue practicing responsively.
                     info = engine.analyse(board, chess.engine.Limit(time=0.8))
@@ -315,7 +318,7 @@ class StockfishEvaluation:
                 except Exception as exc:
                     # A failed engine is closed; do not retry endlessly without a new position/settings change.
                     if engine is not None:
-                        try: engine.quit()
+                        try: engine.close()
                         except Exception: pass
                     engine = None
                     engine_path = None
@@ -328,7 +331,7 @@ class StockfishEvaluation:
                               'message': 'Independent evaluation failed: ' + str(exc)[:150]})
         finally:
             if engine is not None:
-                try: engine.quit()
+                try: engine.close()
                 except Exception: pass
 
 
@@ -337,7 +340,11 @@ def test_stockfish(path):
     try:
         engine = open_engine(path, timeout=10)
         name = verify_evaluation_engine_name(engine.id.get('name', ''))
-        emit({'type': 'evaluationTest', 'stockfishPath': path, 'ok': True, 'engineName': name,
+        options = evaluator_options(engine.options)
+        if options:
+            engine.configure(options)
+        result = get_white_evaluation(engine.analyse(chess.Board(), chess.engine.Limit(time=.35)))
+        emit({'type': 'evaluationTest', 'stockfishPath': path, 'ok': True, 'engineName': name, **result,
               'message': name + ' ready for independent evaluation.'})
     except Exception as exc:
         emit({'type': 'evaluationTest', 'stockfishPath': path, 'ok': False, 'message': str(exc)[:160]})

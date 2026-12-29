@@ -360,6 +360,10 @@
       arrowKey=msg.key;expected=b.placement;currentMove=msg.move;requiredSide=msg.orientation;gameKey=b.gameKey;
       drawArrow();return ack(true);
     }
+    if(msg.type==='cheeseCancelInput'){
+      if(pendingNativeEntry?.key===msg.key)pendingNativeEntry=null;
+      return ack(true);
+    }
     if(msg.type==='cheeseTryKeyboardMove'){
       const b=sample();
       if(!b||msg.key!==arrowKey||!arrowKey||autoAttemptKey===msg.key||pendingNativeEntry||

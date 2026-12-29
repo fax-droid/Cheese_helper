@@ -99,14 +99,14 @@ function scoreText(cp,mate){
   return (cp>=0?'+':'−')+(Math.abs(cp)/100).toFixed(2);
 }
 let refreshId=0,commandId=0,lastScore=null,lastGame='',ready=false;
-function evaluationUpdate(live){
+function evaluationUpdate(live,pageContext){
   const session=live.analysisSparring, value=live.evaluation||{};
   const b=lastObserved,here=lastSessionTab&&session?.running;
   const place=b?.placement;
-  const context=b?.pageToken||b?.url||'';
-  if(context&&context!==lastGame){lastGame=context;lastScore=null;}
-  const agreed=here&&(!place||session.fen?.split(' ')[0]===place);
   const external=$('evalEnabled').checked;
+  const context=JSON.stringify([pageContext,here?session.gameId:null,external,$('stockfish').value.trim()]);
+  if(context!==lastGame){lastGame=context;lastScore=null;}
+  const agreed=here&&place&&session.fen?.split(' ')[0]===place;
   const exact=agreed&&external&&value.state==='ready'&&value.gameId===session.gameId&&value.fen===session.fen&&
     (Number.isFinite(value.whiteCp)||Number.isInteger(value.mate))&&
     (!b?.currentFen||b.currentFen.split(' ').slice(0,3).join(' ')===session.fen.split(' ').slice(0,3).join(' '));
@@ -147,7 +147,7 @@ async function refresh(){
   if(!ready)return;
   const id=++refreshId;
   try {
-    const {live,observed,hasBoard,sessionTab,orientationWarning,sessionAutoColor,sessionAutoTop,moveDelivery}=await browser.runtime.sendMessage({type:'getState'});
+    const {live,observed,hasBoard,sessionTab,pageContext,orientationWarning,sessionAutoColor,sessionAutoTop,moveDelivery}=await browser.runtime.sendMessage({type:'getState'});
     if(id!==refreshId)return;
     $('moveDelivery').textContent=moveDelivery?.reason||'Automatic submission not attempted.';
     const session=live.analysisSparring;
@@ -169,7 +169,7 @@ async function refresh(){
     if(!hasBoard && !session?.running) $('practiceStatus').textContent='Open a live game or analysis board. To join midgame, ensure the full move notation is visible.';
     if(live.sessionError) $('practiceStatus').textContent=live.sessionError;
     else if(localCommandError) $('practiceStatus').textContent=localCommandError;
-    evaluationUpdate(live);
+    evaluationUpdate(live,pageContext);
     const history=observed?.history;
     $('boardInfo').textContent=!observed?.placement?'No Chessground board detected in this tab.':
       history?.complete&&history?.moves?.length ?
@@ -180,7 +180,8 @@ async function refresh(){
 }
 async function command(type){
   if(type==='stopAnalysisSparring'||type==='startAnalysisSparring')clearTimeout(saveTimer);
-  const id=++commandId;
+  const lifecycle=type==='startAnalysisSparring'||type==='stopAnalysisSparring';
+  const id=lifecycle?++commandId:commandId;
   if(type==='startAnalysisSparring')remember().catch(settingsError);
   const payload={type,enginePath:selectedPath(),engineColor:$('engineColor').value,
     autoDetectColor:$('autoDetectColor').checked,autoDetectTop:$('autoDetectTop').checked,preferHandler:$('preferHandler').checked,
@@ -218,9 +219,13 @@ $('engine').addEventListener('input',()=>{
   clearTimeout(saveTimer);browser.storage.local.set({enginePath:$('engine').value}).catch(settingsError);
   $('engineName').textContent='Custom UCI · Detect engine';
   $('strengthInfo').textContent='Detect this engine to enable its skill slider.';
+  capabilityUpdate(storedCapabilities[selectedPath()]);
   refreshLabels();
 });
-$('engine').addEventListener('change',()=>browser.storage.local.set({enginePath:$('engine').value}));
+$('engine').addEventListener('change',()=>{
+  capabilityUpdate(storedCapabilities[selectedPath()]);
+  browser.storage.local.set({enginePath:$('engine').value.trim()}).catch(settingsError);
+});
 $('stockfish').addEventListener('input',()=>{
   browser.storage.local.set({stockfishPath:$('stockfish').value.trim()}).catch(settingsError);
   $('stockfishInfo').textContent='';

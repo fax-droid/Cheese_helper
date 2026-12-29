@@ -42,6 +42,13 @@ else if(c==='right'||c==='wrong'){f.b.placement=c==='right'?Y:X;await f.tick();l
 else if(c==='stopped'){await f.send('stopAnalysisSparring');await f.tick();R[c]=f.called.length===1&&!f.keys.length}
 else if(c==='timeout'){await f.tick();R[c]=f.called.length===1&&!f.keys.length}
 else R[c]=!f.direct.length&&!f.keys.length}
+let early=rig();await early.start();early.b.placement=Y;
+await early.send('observedBoard',{data:early.b},early.sender());await early.reply();
+R.early=early.native.filter(m=>m.type==='observeAnalysisSparring'&&m.placement===Y).length===2&&!early.called.length;
+let interrupted=rig('not-exposed');await interrupted.start({strengthValue:7});await interrupted.reply();
+await interrupted.send('updateAnalysisSparringSettings',{autoKeyboard:false,moveMs:1000,enginePath:'test.exe',strengthValue:null});
+R.keepLevel=interrupted.native.at(-1)?.strengthValue===7;
+R.cancelPending=!(await interrupted.send('cheeseRequestNativeKeyboard',{key:interrupted.keys[0].key,uci:'e7e5',san:'e5',placement:E,documentId:'D'},interrupted.sender()))?.ok && /arrow/.test((await interrupted.send('getState')).moveDelivery.reason);
 let h=rig(),release;h.wait=new Promise(r=>release=r);let p=h.start();await flush();await h.send('stopAnalysisSparring');release();await flush();R.race=!h.native.some(m=>m.type==='startAnalysisSparring');
 let a=rig('not-exposed');await a.start();await a.reply();let key=a.keys[0]?.key;await a.send('stopAnalysisSparring');await a.start();await a.reply();
 const use=k=>a.send('cheeseRequestNativeKeyboard',{key:k,uci:'e7e5',san:'e5',placement:E,documentId:'D'},a.sender());
@@ -82,11 +89,15 @@ $('autoDetectColor').checked=true;$('autoDetectColor').change();await flush();R.
 live.engineCapabilities={enginePath:'test.exe',strength:{supported:true,label:'Skill',default:10,min:0,max:20}};await refresh();R.zero=+$('strength').value===0&&!$('strength').disabled;
 $('manualFen').value='fresh';$('start').click();await flush();$('start').click();await flush();
 R.once=sent.filter(m=>m.type==='startAnalysisSparring').map(m=>m.manualFen||'').join(',')==='fresh,';
+$('engine').value='unknown';$('engine').input();let unavailable=$('strength').disabled;
+$('engine').value='test.exe';$('engine').input();R.restoreEngine=unavailable&&!$('strength').disabled&&+$('strength').value===0;
 $('evalEnabled').checked=true;
 let pos=b.placement+' w - - 0 1';
 live.analysisSparring={running:true,gameId:'G',fen:pos};live.evaluation={state:'ready',whiteCp:-35,gameId:'G',fen:pos,depth:7};await refresh();
 R.black=$('evalScore').textContent==='−0.35'&&parseFloat($('whiteFill').style.height)<50;
-live.evaluation.fen='old';await refresh();R.stale=$('evalScore').textContent==='≈ +1.00';
+const cached=b;b=null;await refresh();
+R.waiting=$('evalDepth').textContent==='Last readable position'&&$('evalScore').textContent==='−0.35';
+b=cached;live.evaluation.fen='old';await refresh();R.stale=$('evalScore').textContent==='≈ +1.00';
 live.evaluation.fen=pos;live.evaluation.whiteCp=0;await refresh();R.draw=$('whiteFill').style.height==='50%'&&$('evalScore').textContent==='+0.00';
 for(let i of [1,-2,0]){live.evaluation.mate=i;await refresh();R['mate'+i]=parseFloat($('whiteFill').style.height)===(50+50*Math.sign(i))&&$('evalScore').textContent===(i===0?'Mate':i>0?'White M1':'Black M2')}
 delete live.evaluation.mate;
