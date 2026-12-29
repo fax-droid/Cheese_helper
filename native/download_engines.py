@@ -32,7 +32,8 @@ FILES = {
     "zahak": [
         "https://github.com/amanjpro/zahak/releases/download/10.0/zahak-windows-amd64-10.0-avx.exe",
         7814381,
-        ""
+        # Observed on three independent downloads of this publisher's release.
+        "sha256:c5a4b3513850573a622616d2adbef654672cd6fed062602b9f49ada4b4bc00d5"
     ]
 }
 

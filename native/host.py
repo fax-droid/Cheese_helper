@@ -255,6 +255,13 @@ class StockfishEvaluation:
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=1.5)
 
+    def _send_score(self, engine, game_id, board, values):
+        # Caller holds the condition lock and checked the job generation.
+        self.failed = False
+        emit({'type': 'evaluation', 'revision': self.revision, 'state': 'ready',
+              'gameId': game_id, 'fen': board.fen(),
+              'engine': engine.id.get('name', 'UCI engine'), **values})
+
     def _loop(self):
         engine = None
         engine_path = None
@@ -305,16 +312,37 @@ class StockfishEvaluation:
                             continue
                         emit({'type': 'evaluationEngine', 'revision': self.revision, 'engineName': name,
                               'message': name + ' ready (separate analysis process).'})
-                    # A bounded search lets the user continue practicing responsively.
-                    info = engine.analyse(board, chess.engine.Limit(time=0.8))
-                    result = get_white_evaluation(info)
-                    with self.cv:
-                        valid = (not self.stopping and self.enabled and self.path == requested
-                                 and self.generation == revision and self.latest is not None
-                                 and self.latest[0] == game_id and self.latest[1].fen() == board.fen())
-                        if valid:
-                            emit({'type': 'evaluation', 'revision': self.revision, 'state': 'ready', 'gameId': game_id,
-                              'fen': board.fen(), 'engine': engine.id.get('name', 'UCI engine'), **result})
+                    # Publish the first score, then improve it at a limited rate.
+                    # Never leave the iterator blocked on a non-responsive UCI.
+                    watchdog = threading.Timer(5.0, engine.close)
+                    watchdog.daemon = True
+                    watchdog.start()
+                    try:
+                        with engine.analysis(board, chess.engine.Limit(time=.8),
+                                             info=chess.engine.INFO_BASIC | chess.engine.INFO_SCORE) as stream:
+                            latest = sent = None
+                            next_update = 0
+                            for info in stream:
+                                with self.cv:
+                                    if self.stopping or self.generation != revision:
+                                        break
+                                    if (info.get('score') is None or info.get('multipv', 1) != 1
+                                            or info.get('lowerbound') or info.get('upperbound')):
+                                        continue
+                                    latest = get_white_evaluation(info)
+                                    now = time.monotonic()
+                                    if now >= next_update and latest != sent:
+                                        self._send_score(engine, game_id, board, latest)
+                                        sent, next_update = latest, now + .15
+                            with self.cv:
+                                if self.stopping or self.generation != revision:
+                                    continue
+                                if latest is None:
+                                    raise ValueError('Evaluation engine did not return a score.')
+                                if latest != sent:
+                                    self._send_score(engine, game_id, board, latest)
+                    finally:
+                        watchdog.cancel()
                 except Exception as exc:
                     # A failed engine is closed; do not retry endlessly without a new position/settings change.
                     if engine is not None:

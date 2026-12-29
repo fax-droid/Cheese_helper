@@ -20,3 +20,53 @@ for path, key in BUILTINS.items():
         result = host.get_white_evaluation(e.analyse(chess.Board(),chess.engine.Limit(time=.5)))
         assert result and (result.get('whiteCp') is not None or result.get('mate') is not None), result
         print('White evaluation',result,flush=True)
+
+# Send a burst of positions while the evaluator is busy, then change engines.
+# Record observations only. The CI runner has no interactive keyboard session.
+import time
+import threading
+from unittest.mock import patch
+
+messages=[]
+changed=threading.Event()
+def record(message):
+    messages.append((time.monotonic(),message))
+    changed.set()
+
+def await_score(revision,fen,start):
+    end=start+8
+    while time.monotonic()<end:
+        changed.clear()
+        for when,m in list(messages):
+            if when>=start and m.get('revision')==revision and m.get('fen')==fen and m.get('state')=='ready':
+                print('First matching score',revision,'after',round((when-start)*1000),'ms',ascii(m),flush=True)
+                return
+        changed.wait(.1)
+    raise AssertionError(ascii(messages[-3:]))
+
+with patch('host.emit',side_effect=record):
+    worker=host.StockfishEvaluation()
+    try:
+        board=chess.Board()
+        worker.configure(True,'cheese:stockfish',1)
+        start=time.monotonic()
+        worker.submit('fixture',board)
+        await_score(1,board.fen(),start)
+        for move in 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6'.split():
+            board.push_san(move)
+            start=time.monotonic()
+            worker.submit('fixture',board)
+            time.sleep(.045)
+        await_score(1,board.fen(),start)
+        for rev,key in enumerate(('patricia','rodent','reckless','zahak','stockfish'),2):
+            start=time.monotonic()
+            worker.configure(True,'cheese:'+key,rev)
+            await_score(rev,board.fen(),start)
+            assert all(m.get('revision')==rev and m.get('fen')==board.fen()
+                       for when,m in list(messages) if when>=start and m.get('state')=='ready')
+        worker.configure(False,'',7)
+        stop=len(messages)
+        time.sleep(.4)
+        assert not any(m.get('state')=='ready' for _,m in messages[stop:])
+    finally:
+        worker.shutdown()

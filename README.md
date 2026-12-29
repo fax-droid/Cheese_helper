@@ -2,13 +2,21 @@
 
 Two unsigned Firefox editions for a local Windows chess practice setup. Both use the same add-on ID and native host, so install one at a time. The existing engine settings survive a switch.
 
+[Download Cheese](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_1.6.7_Firefox.zip) · [Download Cheese Plus](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_Plus_1.6.7.5_Firefox.zip) · [Windows companion for both](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_Windows_Companion_1.6.7.zip)
+
 ## Windows 11 setup
 
 1. Download and extract [the companion](dist/Cheese_Windows_Companion_1.6.7.zip) to a permanent folder. Run `SETUP.cmd` with Python 3.11 or newer installed. This creates a virtual environment, installs python-chess, checks the rules and registers the companion for this Windows user. No administrator account is required. To revert the registration, use `RESTORE_REGISTRATION.cmd` before moving the folder.
-2. Choose [Cheese 1.6.7](dist/Cheese_1.6.7_Firefox.zip) for the existing UCI workflow or [Cheese Plus 1.6.7.5](dist/Cheese_Plus_1.6.7.5_Firefox.zip) for five engine presets. Plus users should run `GET_PLUS_ENGINES.cmd` in the companion folder. This downloads about 206 MB from the publishers’ GitHub releases for Windows x64 with AVX2. All five downloads are checked for length and four have a publisher-provided SHA-256 digest. Zahak has no published digest in the release metadata.
+2. Choose [Cheese 1.6.7](dist/Cheese_1.6.7_Firefox.zip) for the existing UCI workflow or [Cheese Plus 1.6.7.5](dist/Cheese_Plus_1.6.7.5_Firefox.zip) for five engine presets. Plus users should run `GET_PLUS_ENGINES.cmd` in the companion folder. This downloads about 206 MB from the publishers’ GitHub releases for Windows x64 with AVX2. All five downloads are checked for length and SHA-256. Four hashes come from the release metadata. The Zahak hash matched on three separate downloads of the official release.
 3. Restart Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select one Firefox ZIP. Reload any page that was running an older content script. Temporary installations expire on browser restart. See [Mozilla’s instructions](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
 4. Open a Chessground game or analysis board. In **Settings**, choose an opponent or provide a trusted local UCI executable and use **Detect / test engine**. Confirm which side you play. A change of opponent or side takes effect at the next Start. Only use automated entry on boards where it is authorized.
-5. For a live independent evaluation, set the path to a separate UCI evaluator and enable it. Plus defaults to Stockfish 19 on a new profile. Its evaluation process ignores the playing level. Scores favor White when positive. White fills the bottom of the bar. While waiting, the display uses a labeled material balance in pawns, or labels the last readable position during an animation. It cannot evaluate an absent board.
+5. For a live independent evaluation, set the path to a separate UCI evaluator and enable it. Plus defaults to Stockfish 19 on a new profile. The evaluation process ignores the playing level. It reports the first available score and updates it as the search deepens. A newer position cancels the previous search. Scores favor White when positive. White fills the bottom of the bar. While waiting, the display uses a labeled material balance in pawns, or labels the last readable position during an animation. It cannot evaluate an absent board.
+
+## Reading the evaluation
+
+![Cheese Plus in Firefox with a positive sample score and the bottom white portion above halfway](docs/firefox-plus.png)
+
+This Firefox test uses a fixed +1.22 example. The score is in pawns from White's perspective. At zero the fill is halfway up the bar. A minus sign indicates Black is ahead. A leading ≈ identifies the material estimate. During an unreadable animation, **Last readable position** identifies a retained value. Forced mates use M followed by the move count. A finished game shows its result.
 
 ## Engine references
 
