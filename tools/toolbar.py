@@ -16,20 +16,26 @@ with tempfile.TemporaryDirectory() as work, Firefox(options=opts,service=service
         with zipfile.ZipFile(path,'w') as archive:
             for file in Path('plus').glob('*'):
                 if file.is_file():
+                    if file.name=='manifest.json':
+                        import json
+                        manifest=json.loads(file.read_text())
+                        manifest['browser_action']['default_area']='navbar'
+                        archive.writestr(file.name,json.dumps(manifest))
+                        continue
                     archive.write(Path('webbuild')/file.name if file.name in ('popup.css','popup.html') else file,file.name)
     addon=browser.execute('INSTALL_ADDON',{'path':str(path.absolute()),'temporary':True})['value']
     time.sleep(1)
     with browser.context('chrome'):
         widget=browser.execute_script("""
-          const {CustomizableUI:C}=ChromeUtils.importESModule("resource:///modules/CustomizableUI.sys.mjs");
+          const C=window.CustomizableUI;
           const id=arguments[0].toLowerCase().replace(/[^a-z0-9_-]/g,'_')+'-browser-action';
-          C.addWidgetToArea(id,C.AREA_NAVBAR);
+          if(C)C.addWidgetToArea(id,C.AREA_NAVBAR);
           return id;
         """,addon)
         time.sleep(.8)
         print('Pinned',widget,browser.capabilities['browserVersion'],flush=True)
         for i in range(2):
-            btn=browser.find_element('id',widget)
+            btn=browser.find_element('css selector','#'+widget+' .unified-extensions-item-action, toolbarbutton#'+widget)
             btn.click()
             time.sleep(1.2)
             result=browser.execute_script("""
