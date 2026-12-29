@@ -4,9 +4,10 @@ import tempfile, time, sys, os, zipfile
 from selenium.webdriver import Firefox, FirefoxOptions
 opts=FirefoxOptions()
 opts.add_argument('-headless')
-opts.add_argument('-remote-allow-system-access')
+from selenium.webdriver.firefox.service import Service
+service=Service(service_args=['--allow-system-access'])
 if os.environ.get('FIREFOX_PATH'):opts.binary_location=os.environ['FIREFOX_PATH']
-with tempfile.TemporaryDirectory() as work, Firefox(options=opts) as browser:
+with tempfile.TemporaryDirectory() as work, Firefox(options=opts,service=service) as browser:
     browser.set_window_size(1360,960)
     if len(sys.argv)>1:
         path=Path(sys.argv[1])
