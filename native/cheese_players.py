@@ -9,7 +9,7 @@ import chess.engine
 # Reference entries from https://computerchess.org.uk/404/rating_list_all.html
 # CCRL Blitz (2+1), 25 December 2026. CPU counts vary. These aren't slider limits.
 PROFILES = {
-    "maia": ["Maia",null,"CPU","Predicts human moves with nine Maia networks. The response slider sets the delay.","CSSLab/maia-chess","v1.0"],
+    "maia": ["Maia",None,"CPU","Predicts human moves with nine Maia networks. The response slider sets the delay.","CSSLab/maia-chess","v1.0"],
     "reckless": [
         "Reckless 0.9.0",
         3811,
