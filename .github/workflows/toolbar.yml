@@ -1,0 +1,21 @@
+name: Toolbar dimensions
+on:
+  push:
+    paths: ['tools/toolbar.py','.github/workflows/toolbar.yml','webbuild/popup.css','webbuild/popup.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  popup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install selenium
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: python3 tools/toolbar.py
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
