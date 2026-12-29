@@ -1,0 +1,41 @@
+name: Mozilla preflight and model size measurements
+on:
+  push:
+    paths: ['tools/model_sizes.py','.github/workflows/sizecheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.0/Cheese_Plus_1.7.0_Firefox.zip' -o cheese.zip
+          echo '78799c13d9697618bcc029a828ab0eaa198203ad42ee742337488524c5313bd1  cheese.zip' | sha256sum -c
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --ignore-scripts --no-save addons-linter
+          node_modules/.bin/addons-linter --version
+          node_modules/.bin/addons-linter cheese.zip --output=json > lint.json || true
+          python - <<'PY'
+          import json
+          r=json.load(open('lint.json'))
+          print(r.get('summary'))
+          for key in ('errors','warnings','notices'):
+              for e in r.get(key,[])[:30]:
+                  print(key,e.get('code'),e.get('file'),str(e.get('message'))[:180])
+          PY
+      - uses: actions/setup-python@v5
+        if: always()
+        with:
+          python-version: '3.12'
+      - if: always()
+        run: |
+          python -m pip install numpy
+          python tools/model_sizes.py cheese.zip
