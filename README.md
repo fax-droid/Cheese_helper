@@ -1,6 +1,8 @@
 # Cheese Plus for Firefox
 
-**[Cheese_Plus_1.7.0_Firefox.zip](https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.0/Cheese_Plus_1.7.0_Firefox.zip)** contains the engines and models. Keep this ZIP intact. For built-in play and evaluation, Firefox needs no Python installation, native companion or additional engine download.
+**[Cheese_Plus_1.7.1_Firefox.zip](https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.1/Cheese_Plus_1.7.1_Firefox.zip)** contains the engines and models. Keep this ZIP intact. For built-in play and evaluation, Firefox needs no Python installation, native companion or additional engine download.
+
+The popup is 520 × 592 CSS pixels. This release keeps all six engines and nine Maia networks, using lossless compression and startup integrity checks for Stockfish and Reckless. The ZIP is unsigned. For an unlisted Mozilla signature, choose **On your own** in the [Mozilla developer portal](https://addons.mozilla.org/en-US/developers/addon/submit/distribution) and provide the matching Sources ZIP when prompted.
 
 1. Open `about:debugging#/runtime/this-firefox` in Firefox 140 or newer. Choose **Load Temporary Add-on** and select the ZIP. A temporary install expires when you restart Firefox.
 2. Open a local Chessground practice board and click Cheese. A clean profile starts with Maia 1500 and independent Stockfish 19 evaluation. In **Settings → Opponent**, choose Maia, Patricia, Rodent, Zahak, Reckless or Stockfish.
@@ -11,9 +13,9 @@ The release runs unmodified Stockfish 19 single-thread WebAssembly, ports of Pat
 
 The browser version uses no native messaging for built-in opponents, arrows, independent evaluation or an exposed, authorized move handler. An external UCI executable, a custom evaluation program or Windows keyboard entry uses the optional Windows path below. Only use automated move entry where permitted.
 
-[Verified Firefox run](https://github.com/fax-droid/Cheese_helper/actions/runs/52637923732) · [SHA-256 checksum](https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.0/Cheese_Plus_1.7.0_Firefox.sha256)
+[Verified Firefox run](https://github.com/fax-droid/Cheese_helper/actions/runs/52639743036) · [SHA-256 checksum](https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.1/Cheese_Plus_1.7.1_Firefox.sha256)
 
-The [release](https://github.com/fax-droid/Cheese_helper/releases/tag/v1.7.0) includes the matching source, notices and checksum. See the [build workflow](.github/workflows/embedded.yml) and [browser test](webbuild/firefox_test.py). The test installs the complete package, then exercises it on a local board using a copy with native messaging permission removed.
+The [release](https://github.com/fax-droid/Cheese_helper/releases/tag/v1.7.1) includes the matching source, notices and checksum. See the [build workflow](.github/workflows/embedded.yml) and [browser test](webbuild/firefox_test.py). The test installs the complete package, then exercises it on a local board using a copy with native messaging permission removed.
 
 ## Original edition and optional Windows companion
 
@@ -63,7 +65,7 @@ The five engines in this table use 21 steps. Lower levels reduce search resource
 
 Both delivery options default to off on a clean profile. Arrows work independently. Native entry requires an exposed, consenting game controller. Explicit refusals and unconfirmed submissions do not trigger duplicate typing. Keyboard entry requires Firefox in the foreground with a single, visible, empty move input. It never clears a draft. Windows can still change focus after Firefox's last check, so leave keyboard entry off if you switch between windows frequently. Restore board orientation after flipping to resume. Stop cancels outstanding work. Manual FEN is single-use.
 
-Analysis and play run locally. Only the native mode sends observed pieces, move history, FEN and an opaque page token to the local Python program. Preferences and engine paths are stored in the Firefox profile. Setup, optional downloads and compilation need network access. The older Windows bundle downloads engines separately. The offline 1.7.0 ZIP includes the WebAssembly engines. Release licenses are available via the links above.
+Analysis and play run locally. Only the native mode sends observed pieces, move history, FEN and an opaque page token to the local Python program. Preferences and engine paths are stored in the Firefox profile. Setup, optional downloads and compilation need network access. The older Windows bundle downloads engines separately. The offline 1.7.1 ZIP includes the WebAssembly engines. Release licenses are available via the links above.
 
 ## Native edition verification
 

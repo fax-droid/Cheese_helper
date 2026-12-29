@@ -35,11 +35,6 @@ with tempfile.TemporaryDirectory() as work, Firefox(options=opts,service=service
         time.sleep(.8)
         print('Pinned',widget,browser.capabilities['browserVersion'],flush=True)
         for i in range(2):
-            btn=browser.execute_script("""
-                const el=document.getElementById(arguments[0]);
-                return [el?.outerHTML.slice(0,2000),[...document.querySelectorAll('[id*=lichess]')].map(e=>e.id),document.location.href];
-            """,widget)
-            print('Widget',btn,flush=True)
             browser.execute_script("""
                 const el=document.getElementById(arguments[0]);
                 (el.querySelector('toolbarbutton,button')||el).click()
@@ -52,6 +47,6 @@ with tempfile.TemporaryDirectory() as work, Firefox(options=opts,service=service
               }).filter(r=>r[1]>0);
             """)
             print('Actual popup',i,result,flush=True)
-            assert any(r[1]>=490 and r[2]>=480 and 'popup.html' in (r[3] or '') for r in result),result
+            assert any(r[1]==520 and r[2]==592 and 'popup.html' in (r[3] or '') for r in result),result
             browser.execute_script("for(const p of document.querySelectorAll('panel'))if(p.state==='open')p.hidePopup()")
             time.sleep(.5)

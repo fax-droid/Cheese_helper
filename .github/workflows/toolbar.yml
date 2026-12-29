@@ -16,6 +16,11 @@ jobs:
       - run: python3 -m pip install selenium
       - uses: browser-actions/setup-firefox@v1
         id: firefox
-      - run: python3 tools/toolbar.py
+      - name: Verify the shipped archive and open its toolbar panel twice
+        run: |
+          curl -fsSL --retry 3 https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.1/Cheese_Plus_1.7.1_Firefox.zip -o release.zip
+          echo '2c4242b3c020fd6f8b8225de23053a3f017da3d622bdcdbdbc798804d8a9c03c  release.zip' | sha256sum --check
+          python3 tools/toolbar.py release.zip
+          python3 tools/toolbar.py
         env:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
