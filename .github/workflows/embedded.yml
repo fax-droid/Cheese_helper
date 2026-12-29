@@ -1,0 +1,36 @@
+name: Firefox embedded engines
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'webbuild/**'
+      - '.github/workflows/embedded.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [reckless]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: webext/engines
+          key: web-${{ matrix.build }}-${{ hashFiles(format('webbuild/{0}.py', matrix.build)) }}
+      - if: steps.cache.outputs.cache-hit != 'true' && matrix.build == 'reckless'
+        run: rustup target add wasm32-unknown-unknown
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python3 webbuild/${{ matrix.build }}.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.build }}
+          path: webext/engines
+          if-no-files-found: error
