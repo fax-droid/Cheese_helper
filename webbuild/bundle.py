@@ -5,7 +5,7 @@ source=Path('plus')
 parts=Path('webbuild')
 target=Path('webext')
 engines=target/'engines'
-version='1.7.0'
+version='1.7.1'
 out=Path('dist')/f'Cheese_Plus_{version}_Firefox.zip'
 out.parent.mkdir(exist_ok=True)
 target.mkdir(exist_ok=True)
@@ -18,7 +18,9 @@ def assemble():
     for name in ('popup.css','content.js'):
         shutil.copyfile(source/name,target/name)
     shutil.copyfile(parts/'local.js',target/'local.js')
-    for name in ('maia.js','policy-worker.js'):
+    from compact import pack
+    pack(engines)
+    for name in ('maia.js','policy-worker.js','unpack.js','weights-rans.js','stockfish-worker.js'):
         shutil.copyfile(parts/name,engines/name)
     manifest=json.loads((source/'manifest.json').read_text())
     manifest['name']='Cheese Plus'
@@ -70,11 +72,11 @@ def assemble():
         path=engines/name
         assert path.is_file() and path.stat().st_size>0, name
         if name.endswith('.wasm'): assert path.read_bytes()[:4]==b'\0asm',name
-    with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
+    with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for path in sorted(target.rglob('*')):
             if path.is_file():
                 assert path.suffix.lower() not in ('.bat','.cmd','.exe','.py','.dll')
-                z.write(path,path.relative_to(target))
+                z.write(path,path.relative_to(target),compress_type=zipfile.ZIP_STORED if path.suffix in ('.bin','.gz') else zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(out) as z:
         assert z.testzip() is None
         print('Verified offline ZIP',out,out.stat().st_size,'bytes',len(z.namelist()),'files')

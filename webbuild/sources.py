@@ -16,7 +16,7 @@ def fetch(name,url):
     subprocess.run(['curl','-fsSL','--retry','4',url,'-o',str(file)],check=True)
     print(name,file.stat().st_size)
     return file
-output=Path('dist/Cheese_Plus_1.7.0_Sources.zip')
+output=Path('dist/Cheese_Plus_1.7.1_Sources.zip')
 with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=4) as archive:
     for folder in ('webbuild','plus'):
         for f in Path(folder).glob('*'):
@@ -33,11 +33,11 @@ with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=4
     archive.write(net,'upstream/'+net.name)
     js=fetch('chess.js-1.4.0.tgz','https://registry.npmjs.org/chess.js/-/chess.js-1.4.0.tgz')
     archive.write(js,'upstream/'+js.name)
-    archive.writestr('BUILD.txt',"""Cheese Plus 1.7.0
+    archive.writestr('BUILD.txt',"""Cheese Plus 1.7.1
 The release includes original source archives and the modifications in webbuild.
 Run from the root using the toolchains in .github/workflows/embedded.yml.
 Use Python 3.12, Git, curl, Node.js, npm, clang, wasm-ld, Emscripten,
-Go 1.25 and stable Rust with target wasm32-unknown-unknown.
+g++ 13, Go 1.25 and stable Rust with target wasm32-unknown-unknown.
 
 python3 webbuild/assets.py
 python3 webbuild/reckless.py
@@ -50,6 +50,7 @@ python3 webbuild/firefox_test.py
 Build scripts fetch the pinned originals and apply the worker adaptations.
 The engine code and models run locally after packaging.
 Stockfish 19 single-thread uses the unmodified stockfish.js v19.0.2 WASM release.
+The packaging step splits out and losslessly compresses data matrices. The loader verifies the reconstructed SHA-256 before compilation.
 For a source rebuild see its included build.js and README. The corresponding
 Stockfish model is https://github.com/official-stockfish/networks/raw/master/nn-1a298aa575a0.nnue
 See webbuild/NOTICES.txt and each upstream project's license.

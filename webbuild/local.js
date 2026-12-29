@@ -50,7 +50,7 @@ class Player {
   constructor(key){
     this.key=key;
     this.uci=['stockfish','patricia'].includes(key);
-    const file=({stockfish:'stockfish-19-single.js',patricia:'patricia.js',rodent:'go-worker.js',zahak:'go-worker.js'})[key]||'policy-worker.js';
+    const file=({stockfish:'stockfish-worker.js',patricia:'patricia.js',rodent:'go-worker.js',zahak:'go-worker.js'})[key]||'policy-worker.js';
     this.worker=new Worker(browser.runtime.getURL('engines/'+file));
     this.worker.onerror=e=>{this.failure=key+': '+(e.message||'Failed to start engine.');this.done?.(new Error(this.failure));};
   }

@@ -16,7 +16,7 @@ self.onmessage=async({data:d})=>{
       if(name!==file){weights=await checked(file);name=file;}
       move=await self.maiaMove(weights,d.history,d.legal);
     }else if(d.engine==='reckless'){
-      if(!binary)binary=await WebAssembly.compile(await checked('reckless.wasm'));
+      if(!binary){importScripts('unpack.js');binary=await WebAssembly.compile(await self.restoreEngine('reckless'));}
       const {exports:e}=await WebAssembly.instantiate(binary,{env:{monotonic_ms:()=>performance.now()}});
       const pos=new TextEncoder().encode(d.fen);
       if(pos.length>160)throw Error('FEN is too long.');
