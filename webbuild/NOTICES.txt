@@ -1,0 +1,33 @@
+Cheese Plus 1.7.0  |  Offline Firefox edition
+This package contains six local chess engines, including nine original compressed
+Maia networks. The engine sources and licenses come from their publishers.
+License texts are in the engines directory. No model is downloaded at runtime.
+
+Maia-1 by CSSLab. Models trained on human moves from 1100 through 1900.
+https://github.com/CSSLab/maia-chess/tree/749204cf5979ce7f8b0412e804a4ee7c83c49ff8
+Policy inference adapted for local workers. LC0 network and move encoding
+https://github.com/LeelaChessZero/lc0/tree/v0.32.1
+
+Stockfish 19 by the Stockfish developers, single-thread WASM port by Nathan Rugg.
+https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+https://github.com/official-stockfish/Stockfish/tree/sf_19
+
+Reckless 0.9.0 by the Reckless contributors
+https://github.com/codedeliveryservice/Reckless/tree/0e92358f5acd66e5ac77b1bf558202e47c515435
+The Rust build uses a single worker, browser timer, and exported position interface.
+
+Patricia 5 by Adam Kulju
+https://github.com/Adam-Kulju/Patricia/tree/fff43612c6dcb824fc805cdd08c3db4c328a3627
+Compiled for single-thread WebAssembly with embedded neural networks and a UCI interface.
+
+Rodent V 1.2 by Naman Thanki, Pawel Koziol and contributors
+https://github.com/nescitus/Rodent-V/tree/b53ffaf670590932957cb63b7b6d871f6f33b7d8
+Zahak 10.0 by Amanj and contributors
+https://github.com/amanjpro/zahak/tree/72ff8066e2d8348d8d3847fab62c4a6b8344240d
+Both Go builds have a Firefox worker interface for local searches and use the Go WASM runtime.
+
+Chess rules from chess.js 1.4.0, Copyright Jeff Hlywa and contributors.
+https://github.com/jhlywa/chess.js/tree/v1.4.0
+
+Build scripts, modifications, source and distribution information
+https://github.com/fax-droid/Cheese_helper/tree/main/webbuild

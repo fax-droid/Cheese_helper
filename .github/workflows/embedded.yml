@@ -41,3 +41,31 @@ jobs:
           name: ${{ matrix.build }}
           path: webext/engines
           if-no-files-found: error
+  assemble:
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: webext/engines
+          merge-multiple: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install selenium -r native/requirements.txt
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: python webbuild/bundle.py
+      - run: python webbuild/firefox_test.py
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Firefox-offline
+          path: dist/Cheese_Plus_1.7.0_Firefox.*
+          compression-level: 0
+          if-no-files-found: error
