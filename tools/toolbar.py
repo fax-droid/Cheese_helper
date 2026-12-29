@@ -35,8 +35,15 @@ with tempfile.TemporaryDirectory() as work, Firefox(options=opts,service=service
         time.sleep(.8)
         print('Pinned',widget,browser.capabilities['browserVersion'],flush=True)
         for i in range(2):
-            btn=browser.find_element('css selector','#'+widget+' .unified-extensions-item-action, toolbarbutton#'+widget)
-            btn.click()
+            btn=browser.execute_script("""
+                const el=document.getElementById(arguments[0]);
+                return [el?.outerHTML.slice(0,2000),[...document.querySelectorAll('[id*=lichess]')].map(e=>e.id),document.location.href];
+            """,widget)
+            print('Widget',btn,flush=True)
+            browser.execute_script("""
+                const el=document.getElementById(arguments[0]);
+                (el.querySelector('toolbarbutton,button')||el).click()
+            """,widget)
             time.sleep(1.2)
             result=browser.execute_script("""
               return [...document.querySelectorAll('panel browser')].map(e=>{
