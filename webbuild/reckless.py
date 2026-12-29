@@ -40,6 +40,7 @@ s=get('transposition')
 s=s[:s.index('    std::thread::scope(')]+'    ptr.write_bytes(0,len);\n}\n'
 put('transposition',s)
 s=get('time').replace('use std::time::{Duration, Instant};','''use std::time::Duration;
+#[link(wasm_import_module = "env")]
 unsafe extern "C" { fn monotonic_ms() -> f64; }
 #[derive(Clone,Copy)]
 struct Instant(f64);
@@ -74,7 +75,7 @@ pub unsafe extern "C" fn play(n: usize, ms: u32, depth: u32)->usize {
     mv.len()
 }
 ''')
-os.environ["RUSTFLAGS"]="-C link-arg=-zstack-size=33554432 -C strip=symbols"
+os.environ["RUSTFLAGS"]="-C link-arg=-zstack-size=33554432 -C link-arg=--allow-undefined -C strip=symbols"
 cmd("cargo","build","--release","--target","wasm32-unknown-unknown","--locked","--no-default-features")
 shutil.copy2(src/'target/wasm32-unknown-unknown/release/reckless.wasm',out/'reckless.wasm')
 shutil.copy2(src/'LICENSE',out/'reckless-LICENSE.txt')

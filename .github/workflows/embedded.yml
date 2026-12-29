@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [reckless]
+        build: [reckless, assets]
     steps:
       - uses: actions/checkout@v4
         with:
