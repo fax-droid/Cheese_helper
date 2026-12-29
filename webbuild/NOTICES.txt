@@ -5,7 +5,7 @@ License texts are in the engines directory. No model is downloaded at runtime.
 
 Maia-1 by CSSLab. Models trained on human moves from 1100 through 1900.
 https://github.com/CSSLab/maia-chess/tree/749204cf5979ce7f8b0412e804a4ee7c83c49ff8
-Policy inference adapted for local workers. LC0 network and move encoding
+Policy inference adapted for local workers with WebAssembly convolution. LC0 network and move encoding
 https://github.com/LeelaChessZero/lc0/tree/v0.32.1
 
 Stockfish 19 by the Stockfish developers, single-thread WASM port by Nathan Rugg.

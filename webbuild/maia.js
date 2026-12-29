@@ -115,7 +115,16 @@ globalThis.maiaMove = (() => {
     return v;
   }
 
+  let accel;
   function conv(input, k, relu = true) {
+    if(accel){
+      const array=(id,count)=>new Float32Array(accel.memory.buffer,accel.addr(id),count);
+      array(0,11200).set(pad(input));
+      array(1,64*112*9).set(k.w);
+      array(2,64).set(k.bias);
+      if(!accel.run(k.inputs,+relu))fail('invalid convolution');
+      return array(3,4096).slice();
+    }
     const out = new Float32Array(4096), x = pad(input);
     for (let c = 0; c < 64; ++c) {
       for (let s = 0; s < 64; ++s) {
@@ -281,6 +290,10 @@ globalThis.maiaMove = (() => {
   // Hold a single compiled model. A different byte object switches profiles.
   let previous, pending;
   async function prepare(raw) {
+    if(!accel){
+      const response=await fetch(new URL('maia.wasm',self.location.href));
+      accel=(await WebAssembly.instantiate(await response.arrayBuffer())).instance.exports;
+    }
     if (!pending || previous !== raw) {
       previous = raw;
       pending = unpack(raw).then(bytes => {

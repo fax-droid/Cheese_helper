@@ -59,6 +59,13 @@ jobs:
       - run: python -m pip install selenium -r native/requirements.txt
       - uses: browser-actions/setup-firefox@v1
         id: firefox
+      - name: Compile the Maia inference kernel
+        run: |
+          if ! command -v wasm-ld >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends lld
+          fi
+          python webbuild/maia.py
       - run: python webbuild/bundle.py
       - run: python webbuild/firefox_test.py
         env:
@@ -70,3 +77,29 @@ jobs:
           path: dist/Cheese_Plus_1.7.0_*
           compression-level: 0
           if-no-files-found: error
+  publish:
+    needs: assemble
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.7.0]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Firefox-offline
+          path: release
+      - name: Publish only the validated Firefox package and matching source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          cd release
+          sha256sum --check Cheese_Plus_1.7.0_Firefox.sha256
+          if gh release view v1.7.0 >/dev/null 2>&1; then
+            echo "Version 1.7.0 already exists. Its files are unchanged."
+            exit 0
+          fi
+          gh release create v1.7.0 --target "$GITHUB_SHA" --title "Cheese Plus 1.7.0 for Firefox" \
+            --notes "Choose Cheese_Plus_1.7.0_Firefox.zip. Keep it zipped. Load it in Firefox 140 or newer using about:debugging#/runtime/this-firefox and Load Temporary Add-on. Six engines and nine Maia models run inside Firefox without downloads. The Windows companion is optional for external UCI and Windows keyboard entry. Unsigned temporary installs expire when Firefox restarts. Matching source is provided separately." \
+            Cheese_Plus_1.7.0_Firefox.zip Cheese_Plus_1.7.0_Firefox.sha256 Cheese_Plus_1.7.0_Sources.zip
