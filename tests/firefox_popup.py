@@ -12,7 +12,7 @@ options = FirefoxOptions()
 options.add_argument('-headless')
 with Firefox(options=options) as browser:
     browser.set_window_size(440, 780)
-    for folder, filename in [('extension','Cheese_1.6.7_Firefox.zip'),('plus','Cheese_Plus_1.6.7.5_Firefox.zip')]:
+    for folder, filename in [('extension','Cheese_1.6.7_Firefox.zip'),('plus','Cheese_Plus_1.6.8_Firefox.zip')]:
         package = base / 'dist' / filename
         addon = browser.install_addon(str(package), temporary=True)
         assert addon == 'lichess-engine-companion@local.example'
@@ -60,6 +60,15 @@ with Firefox(options=options) as browser:
                     wait.until(lambda _:browser.find_element('id',slider+'Value').text==label)
             browser.find_element('id','openSettings').click()
             browser.save_screenshot(str(shots/(folder+'-settings.png')))
+            if folder=='plus':
+                from selenium.webdriver.support.ui import Select
+                Select(browser.find_element('id','profile')).select_by_value('maia')
             browser.find_element('id','backToGame').click()
             assert browser.find_element('id','mainView').is_displayed()
+            if folder=='plus':
+                strength=browser.find_element('id','strength')
+                for key,expected in [(Keys.HOME,'1100'),(Keys.END,'1900')]:
+                    strength.send_keys(key)
+                    wait.until(lambda _:browser.find_element('id','strengthValue').text==expected)
+                browser.save_screenshot(str(shots/'maia.png'))
             print(folder, 'installed, score, bar fill and settings passed')

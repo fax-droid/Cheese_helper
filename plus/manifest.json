@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Cheese Plus — Private Chess Accessibility",
-  "version": "1.6.7.5",
-  "description": "Local game assistant with UCI engine support, independent evaluation and verified move entry. Five rated engine integrations.",
+  "version": "1.6.8",
+  "description": "Local game assistant with UCI engine support, independent evaluation and verified move entry. Six local engines including Maia.",
   "browser_specific_settings": {
     "gecko": {
       "id": "lichess-engine-companion@local.example",

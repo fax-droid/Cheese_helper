@@ -7,6 +7,7 @@ on:
       - 'native/**'
       - 'tests/**'
       - 'package.py'
+      - 'START_HERE.txt'
       - 'dist/**'
       - '.github/workflows/checks.yml'
   workflow_dispatch:

@@ -36,7 +36,7 @@ function updateColorUI(){
 }
 
 function timeText(n){return n>=1000?(n/1000)+' s':n+' ms';}
-const profiles={"reckless":["Reckless 0.9.0",3811,"8 CPU · 268 games","A strong second opinion. The 8-CPU rating is provisional.","codedeliveryservice/Reckless","v0.9.0"],"stockfish":["Stockfish 19",3805,"8 CPU","Full-strength reference and independent evaluator.","official-stockfish/Stockfish","sf_19"],"rodent":["Rodent V 1.2",3544,"1 CPU","Personality engine. At reduced levels Cheese occasionally picks a natural developing move.","nescitus/Rodent-V","Rodent_v_1.2"],"patricia":["Patricia 5.0",3541,"1 CPU","Aggressive play with attacks and material sacrifices.","Adam-Kulju/Patricia","5"],"zahak":["Zahak 10.0",3442,"8 CPU","At reduced levels, expect tempting captures and occasional oversights.","amanjpro/zahak","10.0"]};
+const profiles={"maia":["Maia",null,"CPU","Predicts human moves with nine Maia networks. The response slider sets the delay.","CSSLab/maia-chess","v1.0"],"reckless":["Reckless 0.9.0",3811,"8 CPU · 268 games","A strong second opinion. The 8-CPU rating is provisional.","codedeliveryservice/Reckless","v0.9.0"],"stockfish":["Stockfish 19",3805,"8 CPU","Full-strength reference and independent evaluator.","official-stockfish/Stockfish","sf_19"],"rodent":["Rodent V 1.2",3544,"1 CPU","Personality engine. At reduced levels Cheese occasionally picks a natural developing move.","nescitus/Rodent-V","Rodent_v_1.2"],"patricia":["Patricia 5.0",3541,"1 CPU","Aggressive play with attacks and material sacrifices.","Adam-Kulju/Patricia","5"],"zahak":["Zahak 10.0",3442,"8 CPU","At reduced levels, expect tempting captures and occasional oversights.","amanjpro/zahak","10.0"]};
 function selectedPath(){return profiles[$('profile').value]?'cheese:'+$('profile').value:$('engine').value.trim();}
 function chooseProfile(){
   clearTimeout(saveTimer);
@@ -47,7 +47,8 @@ function chooseProfile(){
   $('engineHint').textContent=entry?entry[3]+' Install the Plus engines once. Opponent changes apply on Start.':'Supply a local UCI executable. Changes apply on Start.';
   $('engineName').textContent='Custom UCI · Detect engine';
   $('strengthInfo').textContent='Test this engine to enable the strength slider.';
-  if(entry)capabilityUpdate({enginePath:path,engineName:entry[0],reference:entry[1],cpu:entry[2],strength:{supported:true,mode:'spin',label:'Level',min:1,max:21,default:11}});
+  if(path==='cheese:maia')capabilityUpdate({enginePath:path,engineName:'Maia',strength:{supported:true,mode:'maia',label:'Training group',min:1,max:9,default:5}});
+  else if(entry)capabilityUpdate({enginePath:path,engineName:entry[0],reference:entry[1],cpu:entry[2],strength:{supported:true,mode:'spin',label:'Level',min:1,max:21,default:11}});
   else if(storedCapabilities[path])capabilityUpdate(storedCapabilities[path]);
   refreshLabels();
 }
@@ -66,8 +67,13 @@ function remember(){
 function settingsError(e){$('status').textContent=e.message;}
 function skillValue(){return $('strength').disabled?null:Number($('strength').value);}
 function refreshLabels(){
+  const maia=capabilities?.strength?.mode==='maia' && selectedPath()==='cheese:maia';
+  $('strengthLabel').textContent=maia?'Human training rating':'Engine strength';
+  if(maia)$('strength').setAttribute('aria-valuetext',String(1000+100*Number($('strength').value))+' Lichess training rating');
+  else $('strength').removeAttribute?.('aria-valuetext');
   $('thinkValue').textContent=timeText(Number($('think').value));
   $('strengthValue').textContent=$('strength').disabled || !capabilities?.strength?.supported ?'Unavailable':
+    maia?String(1000+100*Number($('strength').value)):
     `${$('strength').value}${capabilities?.strength?.mode==='elo'?' Elo':' / '+capabilities.strength.max}`;
 
 }
@@ -79,6 +85,7 @@ function capabilityUpdate(value){
   const strength=value.strength;
   const max=value.maxElo??(strength?.mode==='elo'?strength.max:null);
   $('engineName').textContent=value.engineName+' · '+(max?'Max target Elo '+max+' (UCI)':'Max Elo unreported');
+  if(strength?.mode==='maia')$('engineName').textContent='Maia · Human moves · 1100–1900 training ratings';
   if(value.reference)$('engineName').textContent=value.engineName+' · '+value.reference+' Elo'+(value.enginePath==='cheese:reckless'?'*':'')+' · CCRL Blitz · '+value.cpu;
   if(strength?.supported){
     $('strength').disabled=false;
@@ -86,7 +93,7 @@ function capabilityUpdate(value){
     $('strength').max=String(strength.max);
     const remembered=strengthByEngine[value.enginePath];
     $('strength').value=String(Number.isInteger(remembered)&&remembered>=strength.min&&remembered<=strength.max?remembered:strength.default);
-    $('strengthInfo').textContent=`${value.engineName}: ${strength.label} (${strength.min}–${strength.max}). Applied at the next search.`;
+    $('strengthInfo').textContent=strength.mode==='maia'?'Nine Lichess training groups, 1100–1900. The next reply uses the selected model.':`${value.engineName}: ${strength.label} (${strength.min}–${strength.max}). Applied at the next search.`;
   } else {
     $('strength').disabled=true;
     $('strengthInfo').textContent=`${value.engineName}: No supported strength setting.`;

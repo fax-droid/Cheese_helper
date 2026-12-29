@@ -7,6 +7,16 @@ import host
 from cheese_players import BUILTINS, named_search, open_engine
 
 for path, key in BUILTINS.items():
+    if key=='maia':
+        for level in range(1,10):
+            with open_engine(path,timeout=12,strength=level) as e:
+                board=chess.Board()
+                board.push_san('e4')
+                assert e.cheese_cohort==1000+100*level
+                response=named_search(e,board,key,level,.1,host.detect_strength,host.strength_configuration)
+                assert response in board.legal_moves, response
+                print('Maia',e.cheese_cohort,e.id.get('name'),response,flush=True)
+        continue
     with open_engine(path, timeout=12) as e:
         print(path, e.id, host.detect_strength(e.options), flush=True)
         for level in range(1, 22):

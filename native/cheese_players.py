@@ -1,6 +1,7 @@
 """Named Windows UCI releases and reduced-strength move selection."""
 from pathlib import Path
 import random
+import threading
 import re
 import chess
 import chess.engine
@@ -8,6 +9,7 @@ import chess.engine
 # Reference entries from https://computerchess.org.uk/404/rating_list_all.html
 # CCRL Blitz (2+1), 25 December 2026. CPU counts vary. These aren't slider limits.
 PROFILES = {
+    "maia": ["Maia",null,"CPU","Predicts human moves with nine Maia networks. The response slider sets the delay.","CSSLab/maia-chess","v1.0"],
     "reckless": [
         "Reckless 0.9.0",
         3811,
@@ -67,15 +69,37 @@ def resolve(path):
     raise FileNotFoundError('Install ' + PROFILES[key][0] + ' with GET_PLUS_ENGINES.cmd, then test it again.')
 
 
-def open_engine(path, timeout=8):
+def maia_rating(level):
+    if level is None:
+        level = 5
+    if isinstance(level, bool) or not isinstance(level, int) or not 1 <= level <= 9:
+        raise ValueError('Maia needs a model level from 1 to 9.')
+    return 1000 + 100 * level
+
+
+def maia_model(level):
+    path = ROOT / 'maia' / 'models' / f'maia-{maia_rating(level)}.pb.gz'
+    if not path.is_file():
+        raise FileNotFoundError(f'Missing {path.name}. Run GET_PLUS_ENGINES.cmd again.')
+    return path
+
+
+def open_engine(path, timeout=8, strength=None):
     exe = resolve(path)
     if not isinstance(exe, str) or not Path(exe).is_absolute() or not Path(exe).is_file():
         raise ValueError('Choose an absolute path to the engine executable.')
     args = {'cwd': str(Path(exe).parent)}
-    engine = chess.engine.SimpleEngine.popen_uci(exe, timeout=timeout, **args)
+    command = exe
+    if path == 'cheese:maia':
+        # The CPU-only package keeps its supporting DLLs next to lc0.exe.
+        command = [exe, '--weights=' + str(maia_model(strength)), '--threads=1', '--minibatch-size=1']
+    engine = chess.engine.SimpleEngine.popen_uci(command, timeout=timeout, **args)
     if path in BUILTINS:
         key = BUILTINS[path]
         name = engine.id.get('name', '').lower()
+        if key == 'maia' and ('lc0' in name or 'leela chess zero' in name):
+            engine.cheese_cohort = maia_rating(strength)
+            return engine
         if key not in name:
             engine.close()
             raise ValueError('The selected engine identified itself as ' + name[:80] + '. Check the release.')
@@ -116,6 +140,18 @@ def casual_move(board, choice, level):
 
 
 def named_search(engine, board, key, strength, seconds, detect, configure):
+    if key == 'maia':
+        # Maia predicts the human policy without a search. The host applies the response delay.
+        if getattr(engine, 'cheese_cohort', None) != maia_rating(strength):
+            raise ValueError('Restart Maia with the selected model.')
+        # A node-only python-chess search has no implicit time deadline.
+        timer = threading.Timer(15, engine.close)
+        timer.daemon = True
+        timer.start()
+        try:
+            return engine.play(board, chess.engine.Limit(nodes=1), game=object()).move
+        finally:
+            timer.cancel()
     level = max(1, min(21, 11 if strength is None else int(strength)))
     info = detect(engine.options)
     config = {}

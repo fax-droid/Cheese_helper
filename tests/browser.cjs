@@ -114,6 +114,17 @@ $('profile').value=name;$('profile').change();await flush();let valid=$('strengt
 for(let l=1;l<=21;l++){$('strength').value=String(l);$('strength').input();$('strength').change();await flush();await refresh();let m=sent.filter(x=>x.type==='updateAnalysisSparringSettings').at(-1);valid=valid&&m?.strengthValue===l&&m.enginePath==='cheese:'+name&&+$('strength').value===l}
 $('start').click();await flush();
 R[name]=$('engineName').textContent.includes(String({"reckless":3811,"stockfish":3805,"rodent":3544,"patricia":3541,"zahak":3442}[name]))&&valid&&sent.filter(x=>x.type==='startAnalysisSparring').at(-1)?.enginePath==='cheese:'+name;}
+$('profile').value='maia';$('profile').change();await flush();
+R.maiaDefault=$('strength').max==='9'&&$('strengthValue').textContent==='1500'&&$('engineName').textContent.includes('1900');
+for(let l=1;l<=9;l++){
+  $('strength').value=String(l);$('strength').input();$('strength').change();await flush();await refresh();
+  let m=sent.filter(x=>x.type==='updateAnalysisSparringSettings').at(-1);
+  R['maia'+l]=m?.strengthValue===l && m.enginePath==='cheese:maia' && $('strengthValue').textContent===String(1000+100*l);
+}
+$('profile').value='rodent';$('profile').change();await flush();
+R.leaveMaia=$('strength').max==='21'&&$('strengthValue').textContent==='21 / 21';
+$('profile').value='maia';$('profile').change();await flush();
+R.rememberMaia=$('strengthValue').textContent==='1900';
 $('profile').value='uci';$('profile').change();R.restored=+$('strength').value===20;
 }
 return R}

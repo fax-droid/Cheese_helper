@@ -98,6 +98,26 @@ class Rules(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.s._validate(ms, 1)
 
+    def test_maia(self):
+        for level in range(1,10):
+            self.assertEqual(players.maia_rating(level), 1000 + level * 100)
+        self.assertEqual(players.maia_rating(None), 1500)
+        for level in (0,10,True,'bad'):
+            with self.assertRaises(ValueError):
+                players.maia_rating(level)
+        board=chess.Board()
+        moves=[]
+        def play(position,limit,**kwargs):
+            moves.append(limit)
+            return SimpleNamespace(move=position.parse_san('e4'))
+        engine=SimpleNamespace(cheese_cohort=1500,play=play,close=lambda: None)
+        for seconds in (.1, 15):
+            players.named_search(engine,board,'maia',5,seconds,None,None)
+        self.assertEqual([m.nodes for m in moves], [1,1])
+        self.assertTrue(all(m.time is None and m.depth is None for m in moves))
+        with self.assertRaises(ValueError):
+            players.named_search(engine,board,'maia',9,1,None,None)
+
     def test_score(self):
         val = host.get_white_evaluation(dict(score=chess.engine.PovScore(chess.engine.Cp(35),chess.BLACK)))
         self.assertEqual(val['whiteCp'], -35)

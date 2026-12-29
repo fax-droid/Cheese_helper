@@ -1,0 +1,35 @@
+CHEESE  |  FIREFOX FOR WINDOWS
+=============================
+1. Extract the entire outer ZIP to a permanent writable folder.
+   Leave both Firefox ZIP files inside it zipped. Use Firefox 140+
+   on Windows x64, with Python 3.11+ and an AVX2-capable CPU for Plus.
+
+2. To play against Maia, double-click SETUP_PLUS.cmd.
+   This sets up the local companion and downloads six engines and the
+   nine Maia networks (about 242 MB plus Python dependencies).
+   If a download stops, run GET_PLUS_ENGINES.cmd to resume.
+   For just the original custom UCI edition, run SETUP.cmd instead.
+   No administrator account is required.
+
+3. Restart Firefox and enter about:debugging#/runtime/this-firefox
+   in the address bar. Click "Load Temporary Add-on". Select ONE file.
+
+   Cheese_Plus_1.6.8_Firefox.zip    Six engines including Maia and custom UCI
+   Cheese_1.6.7_Firefox.zip         Original edition with custom UCI
+
+   The editions share an add-on ID. These are unsigned builds.
+   Repeat this step after restarting Firefox. Keep the companion folder.
+
+4. Open your local practice board, open Cheese and select Settings.
+   Under Opponent choose Maia. Choose your side and return to the game.
+   Pick a human training rating and click Start vs engine.
+   1100 through 1900 select nine separate networks. These are training
+   groups, not measured Elo ratings. The time slider controls response
+   delay. Stockfish evaluates independently at full strength.
+   An approximate sign before a score means material only.
+   Move submission is optional. Only use it where authorized.
+
+To undo registration, run RESTORE_REGISTRATION.cmd before moving the folder.
+For source, licenses, and troubleshooting see https://github.com/fax-droid/Cheese_helper
+Maia by CSSLab https://github.com/CSSLab/maia-chess
+Leela Chess Zero CPU https://github.com/LeelaChessZero/lc0

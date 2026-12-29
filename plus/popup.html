@@ -7,7 +7,7 @@
 <p class="sub" id="practiceStatus" role="status">Reading board…</p>
 <section class="compact">
 <div id="engineName" class="section-title">Choose a playing engine in Settings</div>
-<div class="slider-header"><label for="strength">Engine strength</label><output id="strengthValue" for="strength">Detect engine</output></div>
+<div class="slider-header"><label id="strengthLabel" for="strength">Engine strength</label><output id="strengthValue" for="strength">Detect engine</output></div>
 <input id="strength" type="range" min="1" max="21" step="1" disabled>
 <div class="slider-header"><label for="think">Target response time</label><output id="thinkValue" for="think">750 ms</output></div>
 <input id="think" type="range" min="100" max="15000" step="50" value="750">
@@ -26,7 +26,7 @@
 <main id="settingsView" hidden>
 <div class="pair settings-back"><button class="secondary" id="backToGame">← Back to game</button><strong>Settings</strong></div>
 <section><h2>Playing engine</h2>
-<label for="profile">Opponent</label><select id="profile"><option value="reckless">Reckless 0.9.0 · 3811 Elo* · 8 CPU</option><option value="stockfish">Stockfish 19 · 3805 Elo · 8 CPU</option><option value="rodent">Rodent V 1.2 · 3544 Elo · 1 CPU</option><option value="patricia">Patricia 5.0 · 3541 Elo · 1 CPU</option><option value="zahak">Zahak 10.0 · 3442 Elo · 8 CPU</option><option value="uci">Custom UCI executable</option></select><p class="sub" id="engineHint"></p><p class="sub">Full strength · <a target="_blank" rel="noopener noreferrer" href="https://computerchess.org.uk/404/rating_list_all.html">CCRL Blitz 2+1</a> · 25 Dec 2026. * Provisional. Ratings vary with hardware, time and settings.</p>
+<label for="profile">Opponent</label><select id="profile"><option value="maia">Maia · 1100–1900 training ratings</option><option value="reckless">Reckless 0.9.0 · 3811 Elo* · 8 CPU</option><option value="stockfish">Stockfish 19 · 3805 Elo · 8 CPU</option><option value="rodent">Rodent V 1.2 · 3544 Elo · 1 CPU</option><option value="patricia">Patricia 5.0 · 3541 Elo · 1 CPU</option><option value="zahak">Zahak 10.0 · 3442 Elo · 8 CPU</option><option value="uci">Custom UCI executable</option></select><p class="sub" id="engineHint"></p><p class="sub">Five engine ratings · <a target="_blank" rel="noopener noreferrer" href="https://computerchess.org.uk/404/rating_list_all.html">CCRL Blitz 2+1</a> · 25 Dec 2026. * Provisional. Ratings vary with hardware, time and settings. Maia shows its training group.</p>
 <label for="engine">UCI executable (.exe)</label><input id="engine" type="text" spellcheck="false" placeholder="C:\Engines\engine.exe">
 <button id="test">Detect / test engine</button><div class="sub" id="strengthInfo">Detect the engine to enable its strength control.</div></section>
 <section><h2>My side of the board</h2>
@@ -45,7 +45,7 @@
 <p class="sub">The bar shows a material estimate until a matching engine score is ready. This engine never selects moves.</p></section>
 <section><h2>Join a game in progress</h2><label for="manualFen">Full FEN for the next Start</label><input id="manualFen" autocomplete="off" spellcheck="false">
 <p class="sub">Used if the page and notation cannot identify the exact position. Cleared on Start or when you close the popup.</p></section>
-<footer>Cheese Plus 1.6.7.5 · Local engines</footer>
+<footer>Cheese Plus 1.6.8 · Local engines</footer>
 </main>
 <div class="sub" id="status" role="status"></div>
 </body></html>

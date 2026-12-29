@@ -2,15 +2,25 @@
 
 Two unsigned Firefox editions for a local Windows chess practice setup. Both use the same add-on ID and native host, so install one at a time. The existing engine settings survive a switch.
 
-[Download Cheese](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_1.6.7_Firefox.zip) · [Download Cheese Plus](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_Plus_1.6.7.5_Firefox.zip) · [Windows companion for both](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_Windows_Companion_1.6.7.zip)
+[Download Cheese](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_1.6.7_Firefox.zip) · [Download Cheese Plus](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_Plus_1.6.8_Firefox.zip) · [Windows companion for both](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_Windows_Companion_1.6.8.zip)
 
-## Windows 11 setup
+## One download for Windows
 
-1. Download and extract [the companion](dist/Cheese_Windows_Companion_1.6.7.zip) to a permanent folder. Run `SETUP.cmd` with Python 3.11 or newer installed. This creates a virtual environment, installs python-chess, checks the rules and registers the companion for this Windows user. No administrator account is required. To revert the registration, use `RESTORE_REGISTRATION.cmd` before moving the folder.
-2. Choose [Cheese 1.6.7](dist/Cheese_1.6.7_Firefox.zip) for the existing UCI workflow or [Cheese Plus 1.6.7.5](dist/Cheese_Plus_1.6.7.5_Firefox.zip) for five engine presets. Plus users should run `GET_PLUS_ENGINES.cmd` in the companion folder. This downloads about 206 MB from the publishers’ GitHub releases for Windows x64 with AVX2. All five downloads are checked for length and SHA-256. Four hashes come from the release metadata. The Zahak hash matched on three separate downloads of the official release.
+[Cheese_1.6.8_Windows_Firefox.zip](https://github.com/fax-droid/Cheese_helper/raw/refs/heads/main/dist/Cheese_1.6.8_Windows_Firefox.zip) includes the companion, both Firefox ZIPs and [setup instructions](START_HERE.txt). Extract the outer ZIP and run `SETUP_PLUS.cmd` to install all six engines. To use only your own engine, run `SETUP.cmd`. Complete step 3 below in Firefox 140 or newer.
+
+## Windows 11 setup with separate downloads
+
+1. Download and extract [the companion](dist/Cheese_Windows_Companion_1.6.8.zip) to a permanent folder. Run `SETUP.cmd` with Python 3.11 or newer installed. This creates a virtual environment, installs python-chess, checks the rules and registers the companion for this Windows user. No administrator account is required. To revert the registration, use `RESTORE_REGISTRATION.cmd` before moving the folder.
+2. Choose [Cheese 1.6.7](dist/Cheese_1.6.7_Firefox.zip) for the existing UCI workflow or [Cheese Plus 1.6.8](dist/Cheese_Plus_1.6.8_Firefox.zip) for six engine presets. Plus users should run `GET_PLUS_ENGINES.cmd` in the companion folder. This downloads about 242 MB from the publishers’ GitHub releases for Windows x64 with AVX2. The six engine packages and nine Maia models are checked for length and SHA-256. Five executable package hashes come from release metadata. The Zahak hash matched on three separate downloads of the official release.
 3. Restart Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select one Firefox ZIP. Reload any page that was running an older content script. Temporary installations expire on browser restart. See [Mozilla’s instructions](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
 4. Open a Chessground game or analysis board. In **Settings**, choose an opponent or provide a trusted local UCI executable and use **Detect / test engine**. Confirm which side you play. A change of opponent or side takes effect at the next Start. Only use automated entry on boards where it is authorized.
 5. For a live independent evaluation, set the path to a separate UCI evaluator and enable it. Plus defaults to Stockfish 19 on a new profile. The evaluation process ignores the playing level. It reports the first available score and updates it as the search deepens. A newer position cancels the previous search. Scores favor White when positive. White fills the bottom of the bar. While waiting, the display uses a labeled material balance in pawns, or labels the last readable position during an animation. It cannot evaluate an absent board.
+
+## Maia in Cheese Plus
+
+Go to **Settings → Opponent → Maia**. The slider picks one of nine [CSSLab Maia models](https://github.com/CSSLab/maia-chess/tree/749204cf5979ce7f8b0412e804a4ee7c83c49ff8/maia_weights) in steps of 100 from 1100 through 1900. It starts at 1500. These numbers indicate human training groups on Lichess. Actual playing strength can be higher or lower. The setting is saved separately and takes effect on the next search.
+
+The companion runs [Leela Chess Zero 0.32.1 for Windows CPU](https://github.com/LeelaChessZero/lc0/releases/tag/v0.32.1) with the selected model and `go nodes 1` as [recommended by the authors](https://github.com/CSSLab/maia-chess#readme). The time slider adjusts the response delay. Engine startup can exceed the shortest delay. Stockfish remains the default independent evaluator. To repair missing model files run `GET_PLUS_ENGINES.cmd` again. The installer downloads third-party files directly from upstream. See the [Maia license](https://github.com/CSSLab/maia-chess/blob/master/LICENSE) and [LC0 license](https://github.com/LeelaChessZero/lc0/blob/v0.32.1/COPYING).
 
 ## Reading the evaluation
 
@@ -30,7 +40,7 @@ Ratings come from the [CCRL Blitz full list](https://computerchess.org.uk/404/ra
 | [Patricia 5.0](https://github.com/Adam-Kulju/Patricia/releases/tag/5) | 3541 ±11 | 1 | 2509 |
 | [Zahak 10.0](https://github.com/amanjpro/zahak/releases/tag/10.0) | 3442 ±19 | 8 | 804 |
 
-The named engines use 21 steps. Lower levels reduce search resources and use the engine's own limiter when available. Rodent and Zahak also occasionally select plausible developing moves or tempting captures at lower levels. Patricia uses its built-in human mode below 21. At level 21 the wrapper applies no extra mistakes or search cap apart from the time budget. Custom UCI engines retain their advertised skill or Elo range. A target time is measured from the beginning of a search, so slow engine startup or a delayed board update can exceed it.
+The five engines in this table use 21 steps. Lower levels reduce search resources and use the engine's own limiter when available. Rodent and Zahak also occasionally select plausible developing moves or tempting captures at lower levels. Patricia uses its built-in human mode below 21. At level 21 the wrapper applies no extra mistakes or search cap apart from the time budget. Custom UCI engines retain their advertised skill or Elo range. A target time is measured from the beginning of a search, so slow engine startup or a delayed board update can exceed it.
 
 ## Move entry and privacy
 
@@ -53,4 +63,4 @@ python bench/build_variants.py
 python bench/arena.py all --pairs 6 --ms 100
 ```
 
-For a single engine pass its lowercase key instead of building all and replace `all` in the second command with the same key. Each family plays a three-way round robin with colors reversed for every opening. Each game uses a fixed per-move budget, 1 thread and 32 MiB hash when supported. Games reaching 160 further plies count as draws. The output under `work/reports` includes build hashes, results, capped-game counts, NPS samples and PGNs. A short run can reveal broken compiles and large speed differences. Close scores need more games. Compilations can rank differently on other CPUs.
+For a single engine pass its lowercase key instead of building all and replace `all` in the second command with the same key. Each of the five conventional engines plays a three-way round robin with colors reversed for every opening. Each game uses a fixed per-move budget, 1 thread and 32 MiB hash when supported. Games reaching 160 further plies count as draws. The output under `work/reports` includes build hashes, results, capped-game counts, NPS samples and PGNs. A short run can reveal broken compiles and large speed differences. Close scores need more games. Compilations can rank differently on other CPUs.

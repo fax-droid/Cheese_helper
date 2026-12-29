@@ -22,7 +22,7 @@ except ImportError:
     print('Missing python-chess. Run: python -m pip install -r requirements.txt', file=sys.stderr)
     sys.exit(2)
 
-from cheese_players import BUILTINS, PROFILES, named_search, resolve, open_engine
+from cheese_players import BUILTINS, PROFILES, named_search, resolve, open_engine, maia_rating
 
 MAX_MESSAGE_SIZE = 1024 * 1024
 _stdout_lock = threading.Lock()
@@ -296,7 +296,7 @@ class StockfishEvaluation:
                     if engine is None:
                         if not os.path.isfile(resolve(requested)):
                             raise FileNotFoundError('Evaluation engine executable does not exist.')
-                        engine = open_engine(requested, timeout=10)
+                        engine = open_engine(requested, timeout=10, strength=9 if requested == 'cheese:maia' else None)
                         with self.cv:
                             self.engine = engine
                             if self.stopping:
@@ -371,7 +371,7 @@ class StockfishEvaluation:
 def test_stockfish(path):
     engine = None
     try:
-        engine = open_engine(path, timeout=10)
+        engine = open_engine(path, timeout=10, strength=9 if path == 'cheese:maia' else None)
         name = verify_evaluation_engine_name(engine.id.get('name', ''))
         options = evaluator_options(engine.options)
         if options:
@@ -396,10 +396,10 @@ def max_target(options):
     return None
 
 
-def test_engine(path):
+def test_engine(path, strength=None):
     engine = None
     try:
-        engine = open_engine(path, timeout=10)
+        engine = open_engine(path, timeout=10, strength=strength)
         name = engine.id.get('name', os.path.basename(path))
         details = {'engineName': name, 'maxElo': max_target(engine.options), 'strength': detect_strength(engine.options)}
         normalized = re.sub('[^a-z0-9.]', '', name.lower())
@@ -412,6 +412,14 @@ def test_engine(path):
             name, rating, cpu = PROFILES[BUILTINS[path]][:3]
             details = {'engineName': name, 'reference': rating, 'cpu': cpu,
                        'strength': {'supported': True, 'mode': 'spin', 'min': 1, 'max': 21, 'default': 11, 'label': 'Level'}}
+        if path == 'cheese:maia':
+            board = chess.Board()
+            move = named_search(engine, board, 'maia', strength, 0, detect_strength, strength_configuration)
+            if move not in board.legal_moves:
+                raise ValueError('The selected Maia model did not return a legal move.')
+            name = 'Maia ' + str(maia_rating(strength))
+            details = {'engineName': 'Maia', 'strength': {'supported': True, 'mode': 'maia',
+                       'min': 1, 'max': 9, 'default': 5, 'label': 'Training group'}}
         emit({'type': 'engineCapabilities', 'enginePath': path, **details})
         emit({'type': 'status', 'message': 'UCI engine OK: ' + name,
               'running': sparring.running, 'engine': name})
@@ -829,7 +837,7 @@ class AnalysisSparring:
             with self.lock:
                 strength = self.strength_value
                 limit_ms = self.move_ms
-            engine = open_engine(path, timeout=6)
+            engine = open_engine(path, timeout=6, strength=strength)
             with self.lock:
                 if not self.running or generation != self.generation:
                     return
@@ -892,7 +900,7 @@ def run_messages():
                     and msg.get('sessionId') and msg.get('sessionId') != sparring.session_id):
                 continue
             if kind == 'testEngine':
-                threading.Thread(target=test_engine, args=(msg.get('enginePath'),), daemon=True).start()
+                threading.Thread(target=test_engine, args=(msg.get('enginePath'), msg.get('strengthValue')), daemon=True).start()
             elif kind == 'testStockfish':
                 threading.Thread(target=test_stockfish, args=(msg.get('stockfishPath'),), daemon=True).start()
             elif kind == 'updateEvaluationSettings':

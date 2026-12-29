@@ -75,7 +75,7 @@ driver = """
 })();
 """
 
-def exercise(filename, plus, port):
+def exercise(filename, plus, port, maia=False):
     settings=dict(enginePath=resolve('cheese:patricia'),stockfishPath=resolve('cheese:stockfish'),
                   evaluationEnabled=True, moveMs=300, autoKeyboard=False, preferHandler=False,
                   engineColor='black', cheeseProfile='patricia')
@@ -83,6 +83,8 @@ def exercise(filename, plus, port):
     settings['strengthByEngine']={key:1}
     settings['storedCapabilities']={key:dict(enginePath=key,engineName='Patricia 5.0',
         strength=dict(supported=True,mode='spin',label='Skill_Level',min=1,max=21,default=21))}
+    if maia:
+        settings.update(cheeseProfile='maia',strengthByEngine={'cheese:maia':7},storedCapabilities={})
     options=FirefoxOptions()
     options.add_argument('-headless')
     with tempfile.TemporaryDirectory() as tmp, Firefox(options=options) as browser:
@@ -117,7 +119,7 @@ def exercise(filename, plus, port):
                 match=re.search(r'\(([a-h][1-8][a-h][1-8][qrbn]?)\)',data['reply'] or '')
                 if not match or not browser.find_elements('css selector','cg-board svg.cheese-sparring-arrow'):
                     continue
-                assert 'Stockfish' in data['depth'] and data['level']=='1 / 21',data
+                assert 'Stockfish' in data['depth'] and data['level']==('1700' if maia else '1 / 21'),data
                 assert re.match(r'^[+−]\d+\.\d\d$',data['score']),data
                 board=initial.copy()
                 board.push_uci(match.group(1))
@@ -136,7 +138,8 @@ if __name__=='__main__':
         try:
             subprocess.run(reg,check=True)
             exercise('Cheese_1.6.7_Firefox.zip',False,server.server_port)
-            exercise('Cheese_Plus_1.6.7.5_Firefox.zip',True,server.server_port)
+            exercise('Cheese_Plus_1.6.8_Firefox.zip',True,server.server_port)
+            exercise('Cheese_Plus_1.6.8_Firefox.zip',True,server.server_port,maia=True)
         finally:
             subprocess.run(reg+['--undo'],check=True)
             server.shutdown()

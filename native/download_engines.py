@@ -1,4 +1,4 @@
-"""Fetch only the five pinned upstream Windows releases. No EXE is executed here."""
+"""Fetch only the six pinned upstream Windows releases. No EXE is executed here."""
 from pathlib import Path
 import hashlib
 import tempfile
@@ -8,7 +8,72 @@ import shutil
 import sys
 from cheese_players import ROOT, PROFILES, resolve
 
+# CSSLab models pinned to the original compressed files, independent of GitHub release metadata.
+MAIA_SOURCE = "https://raw.githubusercontent.com/CSSLab/maia-chess/749204cf5979ce7f8b0412e804a4ee7c83c49ff8/maia_weights/"
+MAIA_MODELS = {
+    "maia-1100.pb.gz": [
+        1313193,
+        "e1cf1cd0c96b8a4fa6a275f4b9fd54ed1ffebf9fe44641b9fceded310e9619c4"
+    ],
+    "maia-1200.pb.gz": [
+        1249692,
+        "ead4ba953f233ae732999ebc1e2b675378148527ebcfad2f0acbc5e4c224d98e"
+    ],
+    "maia-1300.pb.gz": [
+        1244431,
+        "36195f87bf4761834baa0bf87472b18509a7261a9d7d6f1a8443261369a733f2"
+    ],
+    "maia-1400.pb.gz": [
+        1328977,
+        "d5353ea6766356dad2d28920c6692f37a5f30963767f1a3105d33b4d0af011e8"
+    ],
+    "maia-1500.pb.gz": [
+        1258199,
+        "35ab6f20421d59e1df3b17c5a5016947af4c6761368ef84044a9a9c7619a9a00"
+    ],
+    "maia-1600.pb.gz": [
+        1313870,
+        "d2c9e5948581acf4b9fc0b1e720c5dc0fe64ce80cfc4a239d3f8a42e1176c876"
+    ],
+    "maia-1700.pb.gz": [
+        1313415,
+        "d277eacd792d340a30abb464dc65127254e65cac57abca17facc469889b96478"
+    ],
+    "maia-1800.pb.gz": [
+        1289431,
+        "0031ad7c4256b1fd09fbebd28418d644d68b26cd2a45df4967ccf5c7ec9c4965"
+    ],
+    "maia-1900.pb.gz": [
+        1262607,
+        "e2f565f42d7cd9f122557e6dc4eb84e5bbaedceda1d404dc485d3611c7c97a12"
+    ]
+}
+
+def fetch_maia_models(folder):
+    models = folder / 'models'
+    models.mkdir(exist_ok=True, parents=True)
+    for name, (size, sha256) in MAIA_MODELS.items():
+        dest = models / name
+        def matches(data):
+            if len(data) != size:
+                return False
+            return hashlib.sha256(data).hexdigest() == sha256
+        if dest.is_file() and dest.stat().st_size == size and matches(dest.read_bytes()):
+            continue
+        url = MAIA_SOURCE + name
+        print('Getting', name, flush=True)
+        with urllib.request.urlopen(url, timeout=60) as response:
+            data = response.read(size + 1)
+        if not matches(data):
+            raise ValueError('Model does not match the pinned CSSLab source: ' + name)
+        with tempfile.TemporaryDirectory(dir=models) as tmp:
+            candidate = Path(tmp) / name
+            candidate.write_bytes(data)
+            candidate.replace(dest)
+        print(name, 'verified', hashlib.sha256(data).hexdigest(), flush=True)
+
 FILES = {
+    "maia": ["https://github.com/LeelaChessZero/lc0/releases/download/v0.32.1/lc0-v0.32.1-windows-cpu-dnnl.zip",24001097,"sha256:b9cfcfbd3dabffbfd452f6e8e087c22273721bef48eba19640b6d92006c142f5"],
     "rodent": [
         "https://github.com/nescitus/Rodent-V/releases/download/Rodent_v_1.2/release-1-2.zip",
         48241374,
@@ -40,10 +105,15 @@ FILES = {
 def fetch(key):
     url, size, digest = FILES[key]
     folder = ROOT / key
-    if (folder / 'selected.txt').exists():
-        print('Already installed:', resolve('cheese:' + key))
-        return
     folder.mkdir(exist_ok=True, parents=True)
+    if key == 'maia':
+        fetch_maia_models(folder)
+    if (folder / 'selected.txt').exists():
+        try:
+            print('Already installed:', resolve('cheese:' + key))
+            return
+        except FileNotFoundError:
+            pass
     label = PROFILES[key][0]
     print('Getting', label, url, flush=True)
     with tempfile.TemporaryDirectory(dir=folder) as temp:
@@ -72,7 +142,8 @@ def fetch(key):
         else:
             shutil.copyfile(dest, folder / dest.name)
     files = [p for p in folder.rglob('*') if p.suffix.lower() == '.exe'
-             and key in p.name.lower() and not any(x in p.name.lower() for x in ('arm64','avx512','install','setup','gui'))]
+             and (p.name.lower() == 'lc0.exe' if key == 'maia' else key in p.name.lower())
+             and not any(x in p.name.lower() for x in ('arm64','avx512','install','setup','gui'))]
     if not files:
         raise FileNotFoundError('No matching Windows executable in ' + str(folder))
     files.sort(key=lambda p: ('avx2' not in p.name.lower(), len(p.name)))
