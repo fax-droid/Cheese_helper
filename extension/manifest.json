@@ -1,0 +1,34 @@
+{
+  "manifest_version": 2,
+  "name": "Cheese — Private Chess Accessibility",
+  "version": "1.6.7",
+  "description": "Local game assistant with UCI engine support, independent evaluation and verified move entry.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "lichess-engine-companion@local.example",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "websiteContent"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_title": "Cheese — Play vs engine",
+    "default_popup": "popup.html"
+  }
+}

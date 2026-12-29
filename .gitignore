@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+engines/
+work/
+previous-registration.json
+run_cheese.bat
+local.lichess_engine_bot.json

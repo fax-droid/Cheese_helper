@@ -1,1 +1,46 @@
 # Cheese_helper
+
+Two unsigned Firefox editions for a local Windows chess practice setup. Both use the same add-on ID and native host, so install one at a time. The existing engine settings survive a switch.
+
+## Windows 11 setup
+
+1. Download and extract [the companion](dist/Cheese_Windows_Companion_1.6.7.zip) to a permanent folder. Run `SETUP.cmd` with Python 3.11 or newer installed. This creates a virtual environment, installs python-chess, checks the rules and registers the companion for this Windows user. No administrator account is required. To revert the registration, use `RESTORE_REGISTRATION.cmd` before moving the folder.
+2. Choose [Cheese 1.6.7](dist/Cheese_1.6.7_Firefox.zip) for the existing UCI workflow or [Cheese Plus 1.6.7.5](dist/Cheese_Plus_1.6.7.5_Firefox.zip) for five engine presets. Plus users should run `GET_PLUS_ENGINES.cmd` in the companion folder. This downloads about 206 MB from the publishers’ GitHub releases for Windows x64 with AVX2. All five downloads are checked for length and four have a publisher-provided SHA-256 digest. Zahak has no published digest in the release metadata.
+3. Restart Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select one Firefox ZIP. Reload any page that was running an older content script. Temporary installations expire on browser restart. See [Mozilla’s instructions](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
+4. Open a Chessground game or analysis board. In **Settings**, choose an opponent or provide a trusted local UCI executable and use **Detect / test engine**. Confirm which side you play. A change of opponent or side takes effect at the next Start. Only use automated entry on boards where it is authorized.
+5. For a live independent evaluation, set the path to a separate UCI evaluator and enable it. Plus defaults to Stockfish 19 on a new profile. Its evaluation process ignores the playing level. Scores favor White when positive. White fills the bottom of the bar. While waiting, the display uses a labeled material balance in pawns, or labels the last readable position during an animation. It cannot evaluate an absent board.
+
+## Engine references
+
+Ratings come from the [CCRL Blitz full list](https://computerchess.org.uk/404/rating_list_all.html) and [best versions](https://computerchess.org.uk/404/) on 25 December 2026, equivalent to 2 minutes + 1 second per move. These are published results at full strength on the stated hardware. They do not predict a rating on any human platform or guarantee a particular strength at your chosen time.
+
+| Windows release | CCRL Blitz Elo | CPUs | Games |
+| --- | ---: | ---: | ---: |
+| [Reckless 0.9.0](https://github.com/codedeliveryservice/Reckless/releases/tag/v0.9.0) | 3811 ±29 | 8 | 268 (provisional) |
+| [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) | 3805 ±21 | 8 | 629 |
+| [Rodent V 1.2](https://github.com/nescitus/Rodent-V/releases/tag/Rodent_v_1.2) | 3544 ±13 | 1 | 1464 |
+| [Patricia 5.0](https://github.com/Adam-Kulju/Patricia/releases/tag/5) | 3541 ±11 | 1 | 2509 |
+| [Zahak 10.0](https://github.com/amanjpro/zahak/releases/tag/10.0) | 3442 ±19 | 8 | 804 |
+
+The named engines use 21 steps. Lower levels reduce search resources and use the engine's own limiter when available. Rodent and Zahak also occasionally select plausible developing moves or tempting captures at lower levels. Patricia uses its built-in human mode below 21. At level 21 the wrapper applies no extra mistakes or search cap apart from the time budget. Custom UCI engines retain their advertised skill or Elo range. A target time is measured from the beginning of a search, so slow engine startup or a delayed board update can exceed it.
+
+## Move entry and privacy
+
+Both delivery options default to off on a clean profile. Arrows work independently. Native entry requires an exposed, consenting game controller. Explicit refusals and unconfirmed submissions do not trigger duplicate typing. Keyboard entry requires Firefox in the foreground with a single, visible, empty move input. It never clears a draft. Windows can still change focus after Firefox's last check, so leave keyboard entry off if you switch between windows frequently. Restore board orientation after flipping to resume. Stop cancels outstanding work. Manual FEN is single-use.
+
+Analysis and play run locally. Firefox sends observed pieces, move history, FEN and an opaque page token to the local Python program. Preferences and engine paths are stored in the Firefox profile. Setup, optional downloads and compilation need network access. No third-party engine binary is included in these ZIPs. Release licenses are available via the links above.
+
+## Verification
+
+Run `node tests/browser.cjs` for the controller, focus, popup, slider and score fixtures. With the companion environment active, run `python native/test_native.py` for the game-state checks, and `python tests/smoke.py` after installing the engines. These scripts do not send Windows keystrokes.
+
+## Compilation comparison
+
+Run from the repository root with Git, Python and the companion dependencies, Go 1.25+, current stable Rust with Cargo, GNU Make, GCC/G++ with C++20, curl and a POSIX shell. On Windows use the UCRT64 MSYS2 toolchain, plus Windows Python. Use x64 hardware with AVX2 and BMI2. A source build fetches the tagged releases and verifies their pinned commits. No installed engine is replaced.
+
+```text
+python bench/build_variants.py
+python bench/arena.py all --pairs 6 --ms 100
+```
+
+For a single engine pass its lowercase key instead of building all and replace `all` in the second command with the same key. Each family plays a three-way round robin with colors reversed for every opening. Each game uses a fixed per-move budget, 1 thread and 32 MiB hash when supported. Games reaching 160 further plies count as draws. The output under `work/reports` includes build hashes, results, capped-game counts, NPS samples and PGNs. A short run can reveal broken compiles and large speed differences. Close scores need more games. Compilations can rank differently on other CPUs.
