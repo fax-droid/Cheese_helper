@@ -1,4 +1,4 @@
-name: Automove on local Chessground
+name: Automove on Lichess round source in Firefox
 on:
   push:
     paths: ['qa-board/**','.github/workflows/qa-board.yml']
@@ -21,8 +21,21 @@ jobs:
           curl -fsSL --retry 4 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.3.26/ChessA_3.3.26_compact_Universal.zip' -o compact.zip
           echo '9c861a1a5203ac7edb46293a6cb1b7edea7066b99d097de1e7f35ca772c93577  compact.zip' | sha256sum --check
           python3 -m pip install selenium chess
-          npm install --ignore-scripts --no-save @lichess-org/chessground@10
-          npm list @lichess-org/chessground
+          npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
+      - name: Build Lichess client modules from the pinned upstream sources
+        env:
+          LILA: 68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3
+          CHESSGROUND: b4f605018e1043640c917e82a74b214cb58e4a05
+        run: |
+          set -euo pipefail
+          mkdir -p cg ui/round/src ui/lib/src/game
+          curl -fsSL --retry 3 "https://codeload.github.com/lichess-org/chessground/tar.gz/$CHESSGROUND" -o cg.tar.gz
+          tar -xzf cg.tar.gz --strip-components=1 -C cg
+          for f in ui/round/src/{ground,util,premove}.ts ui/lib/src/game/{chess,status}.ts ui/lib/src/prefs.ts; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/lichess-org/lila/$LILA/$f" -o "$f"
+          done
+          sha256sum ui/round/src/*.ts cg/src/chessground.ts
+          node qa-board/bundle.mjs
       - uses: browser-actions/setup-firefox@v1
         id: firefox
       - name: Run Firefox checks

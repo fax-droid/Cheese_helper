@@ -1,0 +1,71 @@
+<!doctype html><meta charset="utf-8"><title>Offline round</title>
+<link rel="stylesheet" href="/cg/assets/chessground.base.css">
+<style>.cg-wrap,.main-board{width:480px;height:480px}.rclock{font-size:22px}</style>
+<div class="round__app variant-standard">
+ <div class="round__app__board main-board"><div id="mount"></div></div>
+ <r7lv><dv2x></dv2x></r7lv>
+ <div class="rclock rclock-top"><div class="time">04<sep>:</sep>59</div></div>
+ <div class="rclock rclock-bottom"><div class="time">04<sep>:</sep>58</div></div>
+</div>
+<output id="result"></output>
+<script type="module">
+import {render,init,sync,MoveEvent} from '/round.js';
+const {fen,next,orientation,steps,exact,mode,player}=CONFIG;
+const app=document.querySelector('.round__app');
+const opposite=c=>c==='white'?'black':'white';
+const side=f=>f.split(' ')[1]==='w'?'white':'black';
+function display(f,history){
+ if(exact)app.dataset.fen=f;
+ for(const [where,c] of [['top',opposite(orientation)],['bottom',orientation]]){
+   const el=document.querySelector('.rclock-'+where);
+   el.classList.add('rclock-'+c);
+   el.classList.toggle('running',c===side(f));
+ }
+ const list=document.querySelector('dv2x');
+ list.replaceChildren();
+ for(const s of history.slice(1)){
+   if(s.ply%2){const n=document.createElement('ukxz');n.textContent=(s.ply+1)/2;list.append(n)}
+   const el=document.createElement('aux8');
+   el.textContent=s.san;
+   if(s===history.at(-1))el.className='bfCf';
+   list.append(el);
+ }
+}
+function encode(legal){
+ const dests=new Map();
+ for(const uci of Object.keys(legal)){
+   const f=uci.slice(0,2);
+   if(!dests.has(f))dests.set(f,[]);
+   dests.get(f).push(uci.slice(2,4));
+ }
+ return [...dests].map(([o,ds])=>o+ds.join('')).join(' ');
+}
+const moves=[];
+let legal=next;
+const data={game:{variant:{key:'standard'},status:{id:20,name:'started'}},
+ player:{color:player},opponent:{color:opposite(player)},steps,
+ possibleMoves:encode(next),pref:{rookCastle:true,coords:1,resizeHandle:0,highlight:true,
+ destination:true,animationDuration:200,enablePremove:true,moveEvent:MoveEvent[mode],is3d:false}};
+const ctrl={data,ply:steps.at(-1).ply,flip:player!==orientation,isPlaying:()=>true,
+ blindfold:()=>false,lastPly:()=>steps.at(-1).ply,setChessground(cg){this.chessground=cg},
+ makeCgHooks:()=>({onUserMove(from,to){
+    const move=from+to;
+    moves.push(move);
+    const pos=legal[move];
+    window.audit={moves,move,legal:!!pos,observed:ctrl.chessground.getFen(),expected:pos?.split(' ')[0]};
+    if(pos)display(pos,steps);
+    document.querySelector('#result').textContent=JSON.stringify(window.audit);
+ }})};
+display(fen,steps);
+init([])(document.querySelector('#mount'),render(ctrl));
+window.updateRound=(newSteps,newLegal)=>{
+  legal=newLegal;
+  data.steps=newSteps;
+  data.possibleMoves=encode(newLegal);
+  const step=newSteps.at(-1);
+  ctrl.ply=step.ply;
+  display(step.fen,newSteps);
+  sync(ctrl,step,true);
+};
+window.loaded=true;
+</script>

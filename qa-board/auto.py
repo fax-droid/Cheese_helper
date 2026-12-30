@@ -6,34 +6,7 @@ from selenium.webdriver.firefox.service import Service
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import TimeoutException
 
-page="""<!doctype html><meta charset="utf-8"><title>Board control</title>
-<link rel="stylesheet" href="/cg/assets/chessground.base.css">
-<style>#board{width:480px;height:480px}</style>
-<div id="board"></div><output id="result"></output>
-<script type="module">
-import {Chessground} from "/cg/dist/chessground.js";
-const {fen,next,orientation}=CONFIG;
-const board=document.querySelector('#board');
-board.dataset.fen=fen;
-const moves=[];
-const dests=new Map();
-for(const uci of Object.keys(next)){
- const f=uci.slice(0,2);
- if(!dests.has(f))dests.set(f,[]);
- dests.get(f).push(uci.slice(2,4));
-}
-const color=fen.split(' ')[1]==='w'?'white':'black';
-let cg=Chessground(board,{fen:fen.split(' ')[0],orientation,turnColor:color,
- animation:{enabled:false},movable:{free:false,color,dests,events:{after:(from,to)=>{
- const move=from+to;
- moves.push(move);
- const pos=next[move];
- window.audit={moves,move,legal:!!pos,observed:cg.getFen(),expected:pos?.split(' ')[0]};
- if(pos)board.dataset.fen=pos;
- document.querySelector('#result').textContent=JSON.stringify(window.audit);
- }}}});
-window.loaded=true;
-</script>"""
+page=Path(__file__).with_name('round.html').read_text()
 class Server(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 
@@ -56,15 +29,33 @@ def configure(d,key,color,bong=True,auto=True,delay=0,level=11):
 def diag(d):
     return d.execute_script("return ['state','diag','searchStats','lastmove','score'].map(id=>document.getElementById(id)?.textContent)")
 
-def setup(fen,orientation):
-    b=chess.Board(fen)
+def position(b):
+    steps=[]
+    g=b.root()
+    steps.append(dict(ply=g.ply(),fen=g.fen()))
+    for move in b.move_stack:
+        san=g.san(move)
+        g.push(move)
+        steps.append(dict(ply=g.ply(),fen=g.fen(),uci=move.uci(),san=san,check=g.is_check()))
+    assert b.fen()==g.fen()
     assert b.is_valid()
     moves={}
     for m in b.legal_moves:
         b.push(m)
         moves[m.uci()]=b.fen()
         b.pop()
-    data={'fen':fen,'orientation':orientation,'next':moves}
+    return steps,moves
+
+def game(line):
+    b=chess.Board()
+    for u in line.split(): b.push_uci(u)
+    return b
+
+def setup(line,orientation,exact=False,mode='ClickOrDrag',player=None):
+    b=game(line)
+    steps,moves=position(b)
+    data=dict(fen=b.fen(),orientation=orientation,next=moves,steps=steps,exact=exact,mode=mode,
+              player=player or ('white' if b.turn else 'black'))
     (root/'index.html').write_text(page.replace('CONFIG',json.dumps(data)))
     d.switch_to.new_window('tab')
     d.get('http://127.0.0.1:'+str(server.server_port)+'/index.html?t='+str(time.time_ns()))
@@ -88,15 +79,16 @@ def accepted():
     assert result['legal'] and result['observed']==result['expected'] and len(result['moves'])==1,result
     return result['move']
 
-w='rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
-b='rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'
+w='e2e4 e7e5'
+b=w+' g1f3'
 opts=FirefoxOptions()
 opts.add_argument('-headless')
 opts.binary_location=os.environ['FIREFOX_PATH']
 service=Service(service_args=['--allow-system-access'])
 with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service) as d:
     root=Path(tmp)
-    shutil.copytree(Path('node_modules/@lichess-org/chessground'),root/'cg')
+    shutil.copytree('cg/assets',root/'cg'/'assets')
+    shutil.copy('round.js',root/'round.js')
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Server,directory=tmp))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     d.get('about:blank')
@@ -119,7 +111,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
             assert move==target,(key,color,move)
             end()
         configure(d,key,'black',bong=False,level=level)
-        setup('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1','white')
+        setup('e2e4','white')
         move=accepted()
         print('NORMAL',key,'black',move,flush=True)
         end()
@@ -133,18 +125,25 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
         print('OFF suggested but did not move',diag(d),flush=True)
         d.switch_to.window(tab)
         assert not audit()
-        end()
-        configure(d,'maia','white',delay=4,level=5)
-        tab=setup(w,'white')
         d.switch_to.window(popup)
-        WebDriverWait(d,10,.1).until(lambda w:'Play: e1e2' in diag(d)[3])
+        configure(d,'maia','white',auto=False,delay=4,level=5)
+        d.execute_script("document.getElementById('automove').click()")
+        try:
+            WebDriverWait(d,3,.1).until(lambda w:'extra wait 4.0 s' in diag(d)[0] and 'Play: e1e2' in diag(d)[3])
+        except TimeoutException:raise AssertionError(diag(d))
         print('PENDING',diag(d),flush=True)
         d.execute_script("document.getElementById('automove').click()")
-        time.sleep(.4)
+        time.sleep(.5)
+        assert not d.execute_async_script("const done=arguments[0];browser.runtime.sendMessage({type:'GET'}).then(x=>done(x.prefs.automove))")
         d.switch_to.window(tab)
         time.sleep(4.5)
         assert not audit(),audit()
         print('CANCELLED queued move absent after deadline',flush=True)
+        d.switch_to.window(popup)
+        d.execute_script("document.getElementById('automove').click()")
+        d.switch_to.window(tab)
+        assert accepted()=='e1e2'
+        print('RE-ENABLED played exactly once',flush=True)
         end()
     server.shutdown()
-    print('PASS: intact ZIP, local Chessground, independent legality and final position checks')
+    print('PASS: intact ZIP, Lichess round source, independent legality and final position checks')
