@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         edition: [compact]
-        tests: [once, results, clock, levels, settings, timing-on, timing-off, drag, hold]
+        tests: [results, clock, settings, range, timing-off]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

@@ -16,7 +16,7 @@ def run(env,suite):
           for(const [id,value] of Object.entries(arguments[0])){
             const e=document.getElementById(id);
             if(e.type==='checkbox')e.checked=value;else e.value=value;
-            e.dispatchEvent(new Event(['autoNewGameLimit','skill','think'].includes(id)?'input':'change',{bubbles:true}));
+            e.dispatchEvent(new Event(['skill','think'].includes(id)?'input':'change',{bubbles:true}));
           }
         """,changes)
         time.sleep(.48)
@@ -27,7 +27,19 @@ def run(env,suite):
             return s if s.get('fen','').split(' ')[0]==placement and not s.get('thinking') and s.get('evalFen')==s['fen'] and s.get('suggestion') else False
         try:return WebDriverWait(d,10,.15).until(current)
         except Exception:raise AssertionError((placement,diag(d)))
-    if suite=='once':
+    if suite=='range':
+        configure(d,'built-in','white',bong=False,auto=False,delay=5,level=20)
+        d.execute_script("let e=document.getElementById('delayTo');e.value='2';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))")
+        time.sleep(.65)
+        p=status()['prefs'];expect(p['delayTo']==2 and p['delayFrom']==2,('lower upper endpoint',p['delayFrom'],p['delayTo']))
+        d.execute_script("let e=document.getElementById('delayFrom');e.value='0.5';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));let f=document.getElementById('delayTo');f.value='2.7';f.dispatchEvent(new Event('input',{bubbles:true}))")
+        time.sleep(.65)
+        value=d.execute_script("return document.getElementById('delayTo').value")
+        expect(value=='2.7',('second endpoint draft survived async update',value))
+        d.execute_script("document.getElementById('delayTo').dispatchEvent(new Event('change',{bubbles:true}))")
+        time.sleep(.6)
+        p=status()['prefs'];expect(p['delayFrom']==.5 and p['delayTo']==2.7,('both endpoints saved',p['delayFrom'],p['delayTo']))
+    elif suite=='once':
         for auto in [True,False]:
             configure(d,'stockfish','both',auto=auto,level=21)
             line=game(w)
@@ -93,6 +105,7 @@ def run(env,suite):
             d.execute_script("document.querySelector('.rclock-bottom .time').textContent=arguments[0]",'00:'+str(secs))
             time.sleep(.8)
             switch(popup)
+            WebDriverWait(d,4,.1).until(lambda _:status()['state'].get('clockSeconds')==secs)
             s=ready(game(w).board_fen())
             expect(s.get('clockRapid')==rapid and s.get('clockSeconds')==secs and s.get('effectiveThinkMs')==(50 if rapid else 200),
                 ('clock',secs,s.get('clockSeconds'),s.get('clockRapid'),s.get('effectiveThinkMs')))

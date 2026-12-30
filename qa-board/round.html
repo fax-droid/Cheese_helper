@@ -52,12 +52,29 @@ const data={game:{variant:{key:variant},status:{id:20,name:'started'}},
 const ctrl={data,ply:steps.at(-1).ply,flip:player!==orientation,isPlaying:()=>true,
  blindfold:()=>false,lastPly:()=>data.steps.at(-1).ply,setChessground(cg){this.chessground=cg},
  makeCgHooks:()=>({onUserMove(from,to){
-    const move=from+to;
+    const finish=move=>{
     moves.push(move);
     const candidate=legal[move],pos=candidate?.fen;
     window.audit={moves,move,ms:Date.now(),legal:!!pos,observed:ctrl.chessground.getFen(),expected:pos?.split(' ')[0]};
     if(pos)display(pos,[...data.steps,{...candidate,ply:ctrl.ply+1,uci:move}]);
     document.querySelector('#result').textContent=JSON.stringify(window.audit);
+    };
+    if(legal[from+to+'q']){
+      const box=document.createElement('div');
+      box.id='promotion-choice';
+      for(const [suffix,role] of Object.entries({q:'queen',r:'rook',b:'bishop',n:'knight'})){
+        const button=document.createElement('button');
+        button.dataset.role=role;
+        button.textContent=role;
+        button.onclick=()=>{
+          ctrl.chessground.setPieces(new Map([[to,{color:player,role}]]));
+          box.remove();
+          finish(from+to+suffix);
+        };
+        box.append(button);
+      }
+      app.append(box);
+    }else finish(from+to);
  }})};
 display(fen,steps);
 init([])(document.querySelector('#mount'),render(ctrl));

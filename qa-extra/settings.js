@@ -32,7 +32,7 @@
   await save();await open({skill:17,think:500});
   check(el('clockBoostDivisor').disabled&&el('autoNewGameLimit').disabled,'dependent controls active');
   const options={enabled:false,autoNewGame:true,autoNewGameLimitEnabled:true,autoNewGameLimit:13,puzzleFailureFallback:true,ggOnLoss:true,wpOnWin:true,voice:true,bongcloud:true,automove:true,forceChess960:true,side:'top',delayFrom:1.2,delayTo:4.7,halveAtTen:true};
-  for(const [k,v] of Object.entries(options))edit(k,v,k==='autoNewGameLimit'?'input':'change');
+  for(const [k,v] of Object.entries(options))edit(k,v,'change');
   const sync=async o=>{await until(async()=>{const p=await stored();return same(o,k=>p[k])&&same(o,k=>prefs[k])},'Failed to save '+JSON.stringify(o));await wait(120)};
   await sync(options);
   check(!el('clockBoostDivisor').disabled&&!el('autoNewGameLimit').disabled,'dependent controls disabled');

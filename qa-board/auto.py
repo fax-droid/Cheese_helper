@@ -178,7 +178,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':5,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
-    if sys.argv[2] in ('results','once','clock','timing-on','timing-off','drag','hold'):
+    if sys.argv[2] in ('range','results','once','clock','timing-on','timing-off','drag','hold'):
         from extended import run
         run(globals(),sys.argv[2])
         server.shutdown()
