@@ -1,0 +1,48 @@
+{
+  "engine": "/mnt/data/ChessPro_Firefox_RecompileReady_v3.3.5/extension/engine/patricia.js",
+  "budget_ms": 500,
+  "rows": [
+    {
+      "budget_ms": 500,
+      "elapsed_ms": 506.6,
+      "nodes": 89145,
+      "depth": 12,
+      "nps": 175972,
+      "best": "e2e4"
+    },
+    {
+      "budget_ms": 500,
+      "elapsed_ms": 504.7,
+      "nodes": 106182,
+      "depth": 13,
+      "nps": 210396,
+      "best": "e2a6"
+    },
+    {
+      "budget_ms": 500,
+      "elapsed_ms": 503.9,
+      "nodes": 117542,
+      "depth": 12,
+      "nps": 233248,
+      "best": "a6c7"
+    },
+    {
+      "budget_ms": 500,
+      "elapsed_ms": 503,
+      "nodes": 126845,
+      "depth": 14,
+      "nps": 252187,
+      "best": "e7d6"
+    },
+    {
+      "budget_ms": 500,
+      "elapsed_ms": 502.8,
+      "nodes": 232550,
+      "depth": 17,
+      "nps": 462496,
+      "best": "e3e4"
+    }
+  ],
+  "mean_nps": 266860,
+  "mean_depth": 13.6
+}

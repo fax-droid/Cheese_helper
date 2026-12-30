@@ -1,0 +1,67 @@
+:root{color-scheme:dark;font:13px/1.4 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#e9eaf1;background:#13151b}*{box-sizing:border-box}body{width:348px;min-width:348px;max-width:none;margin:0;height:540px;min-height:540px;overflow:hidden}main{padding:16px;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#505664 #13151b}header{display:flex;gap:10px;align-items:center;padding-bottom:14px;border-bottom:1px solid #2a2c37}header .mark{font-size:29px;color:#edc77a}header div:nth-child(2){flex:1}h1{margin:0;font-size:19px;line-height:1.1;letter-spacing:.2px}small{display:block;font-size:10.5px;color:#a4a7b3;margin-top:3px}.switch{position:relative;display:flex;align-items:center;min-height:44px}.switch input{position:absolute;opacity:0;width:42px;height:24px;margin:0}.switch input:focus-visible+.track{outline:2px solid #edc77a;outline-offset:3px}.track{display:block;position:relative;width:42px;height:24px;border-radius:12px;background:#404453;transition:.15s}.track:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}.switch input:checked+.track{background:#40a56c}.switch input:checked+.track:after{transform:translateX(18px)}.state{min-height:45px;padding:12px 0 8px;color:#c8c8d3;font-size:12px}.evaluation{background:#1c1f28;border:1px solid #30333d;border-radius:12px;padding:12px;margin-bottom:16px}.evtop,.evbottom{display:flex;align-items:center;justify-content:space-between}.evtop{font-size:12px}.evtop span:last-child{color:#eec57b;font-variant-numeric:tabular-nums;font-size:11px}.bar{height:13px;border-radius:8px;background:#20232b;overflow:hidden;border:1px solid #666a76;margin:11px 0 8px}.bar>div{height:100%;background:#f1f0df;transition:width .25s}.evbottom{font-size:11px;color:#a9acb7}.evbottom strong{font-size:13px;color:#d5d6e4}.control{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px;margin-bottom:13px}.control label{font-size:12px;color:#c4c6d0}.control output{font-size:12px;color:#f2cf88;font-weight:600}.control input[type=range]{grid-column:1/-1;width:100%;accent-color:#d1a356;cursor:pointer}.selectline{margin-top:8px}.selectline select{background:#252832;color:#e3e4eb;padding:5px 8px;border-radius:7px;border:1px solid #424550;outline:none}.toggles{border-top:1px solid #30333d;margin-top:10px;padding-top:8px}.toggles>label{display:flex;align-items:center;justify-content:space-between;padding:7px 0;gap:10px;cursor:pointer}.toggles b{font-size:12.5px;font-weight:650}.toggles input{width:17px;height:17px;accent-color:#d6a85e;cursor:pointer}.toggles small{margin-top:2px;line-height:1.2}.actions{display:flex;gap:7px;margin-top:13px}.actions button{padding:10px 12px;background:#30333c;color:white;border:0;border-radius:8px;font-size:12px;cursor:pointer}.actions button:hover{filter:brightness(1.18)}footer{border-top:1px solid #30333d;margin-top:14px;padding:8px 0;display:flex;justify-content:space-between;color:#a0a5b4;font-size:10.5px}
+
+.actions #playSelected{background:#417959;color:#fff;font-weight:650}.actions #playSelected:disabled{opacity:.45;cursor:not-allowed}.actions #refresh{min-width:36px}
+
+.diagnostics{margin:5px 0 9px;font-size:11px;color:#bed0e6;word-break:break-word}.diagnostics small{font-size:11px}
+/* Compact control buttons. */
+.actions{flex-wrap:wrap}
+
+/* Compact UCI and timing controls */
+.uci-row{margin:-2px 0 11px;display:flex;flex-direction:column;gap:4px}
+.uci-row[hidden]{display:none}
+.uci-row>label,.delay-row>label{font-size:12px;color:#c4c6d0}
+.uci-row>input{width:100%;background:#252832;color:#e9eaf1;border:1px solid #424550;border-radius:6px;padding:8px;font-size:11px}
+.delay-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.delay-fields{display:flex;gap:8px}
+.delay-fields label{font-size:11px;color:#c4c6d0;display:flex;align-items:center;gap:5px}
+.delay-fields input{width:57px;background:#252832;color:#e9eaf1;border:1px solid #424550;border-radius:6px;padding:5px 4px;font-size:12px}
+
+.clock-toggle{margin:0;border-top:0;padding-top:0}.clock-toggle>label{padding:3px 0 6px}
+.clock-boost-controls{padding:4px 8px 0 12px;margin:0 0 12px;border-left:2px solid #3d4250}
+.clock-boost-controls .control{margin-bottom:8px}
+.clock-boost-controls .control:last-child{margin-bottom:0}
+.clock-boost-controls input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+.clock-boost-controls.is-disabled label,.clock-boost-controls.is-disabled output{opacity:.55}
+.analysis-fixed{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:12px;padding:5px 1px;color:var(--muted,#aaa)}
+.analysis-fixed strong{color:var(--text,#eee)}
+
+.helper-button{align-self:flex-start;background:#343a47;color:#eee;border:1px solid #626974;border-radius:6px;padding:5px 8px;font-size:11px;cursor:pointer}
+#nativeStatus{display:block;color:#c1ccdc}
+
+#sideInfo{grid-column:1 / -1;text-align:right;margin-top:-3px;color:#b1bbc9;font-size:10.5px}
+
+/* v3.3.0: keep changing status text out of the main layout. */
+.debug-wrap{margin-top:8px;border-top:1px solid #30333d;padding-top:5px;text-align:right}
+.debug-toggle{appearance:none;border:1px solid #3a3d47;background:#1a1c23;color:#858b98;border-radius:5px;padding:2px 6px;font-size:9px;line-height:1.25;cursor:pointer;opacity:.8}
+.debug-toggle:hover{opacity:1;color:#c6cad4}
+.debug-panel{text-align:left;margin-top:5px;background:#171920;border:1px solid #292c35;border-radius:7px;padding:7px;max-height:190px;overflow:auto}
+.debug-panel[hidden]{display:none}
+.debug-panel .state{min-height:0;padding:0 0 5px;font-size:10.5px;border-bottom:1px solid #292c35;margin-bottom:5px}
+.debug-panel .diagnostics{margin:0;font-size:10px;line-height:1.28}
+.debug-panel .diagnostics small{font-size:10px;margin-top:2px}
+.debug-panel footer{margin-top:6px;padding:5px 0 0;font-size:9.5px;gap:8px}
+
+/* Optional cap for consecutive automatic game continuations. */
+.auto-new-limit{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:-3px 0 5px;padding:0 0 4px 14px;color:#9fa4b2;font-size:10.5px}
+.auto-new-limit label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.auto-new-limit input[type=checkbox]{width:14px;height:14px;accent-color:#d6a85e}
+.auto-new-limit input[type=number]{width:48px;background:#252832;color:#e9eaf1;border:1px solid #424550;border-radius:5px;padding:3px 4px;font-size:10.5px}
+.auto-new-limit input[type=number]:disabled{opacity:.45}
+
+/* Mobile popup overlay: retain all controls without horizontal overflow. */
+.platform-note{font-size:12px;color:#c8c8d3;margin:10px 0}
+.platform-note[hidden]{display:none}
+@media (max-width:360px), (pointer:coarse){
+ main{padding:12px}.control{grid-template-columns:minmax(0,1fr) auto}
+ .selectline select{max-width:100%;min-width:0;min-height:44px;font-size:14px}
+ .delay-row{flex-wrap:wrap}.delay-fields{flex-wrap:wrap}
+ .delay-fields input,.auto-new-limit input[type=number]{min-height:44px;font-size:16px}
+ .toggles>label,.auto-new-limit label{min-height:44px}
+ .control input[type=range]{min-height:44px}
+ .actions button,.debug-toggle,.helper-button{min-height:44px;min-width:44px}
+ .auto-new-limit{flex-wrap:wrap;padding-left:0}
+ .evtop{flex-wrap:wrap;gap:4px}.evtop span:last-child{overflow-wrap:anywhere}
+}
+
+/* Android opens extension popups as full pages rather than narrow desktop panels. */
+html.android-popup body{width:100%;min-width:0;max-width:100%;height:auto;min-height:0;overflow:visible}html.android-popup main{height:auto;overflow:visible}

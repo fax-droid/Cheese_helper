@@ -1,0 +1,289 @@
+[
+  [
+    "auto-new-game-behavior.test.js",
+    "ok",
+    8,
+    0,
+    " 6.340201\n  type: 'test'\n  ...\n# Subtest: reaching cap disables Auto New Game; disabling limiter alone is not an explicit reactivation\nok 3 - reaching cap disables Auto New Game; disabling limiter alone is not an explicit reactivation\n  ---\n  duration_ms: 4.877486\n  type: 'test'\n  ...\n# Subtest: enabling limiter starts a fresh quota\nok 4 - enabling limiter starts a fresh quota\n  ---\n  duration_ms: 2.187851\n  type: 'test'\n  ...\n# Subtest: failed continuation does not consume quota\nok 5 - failed continuation does not consume quota\n  ---\n  duration_ms: 1.570647\n  type: 'test'\n  ...\n# Subtest: reload ignores and clears old stored quota when limiter is disabled\nok 6 - reload ignores and clears old stored quota when limiter is disabled\n  ---\n  duration_ms: 1.291413\n  type: 'test'\n  ...\n# Subtest: reload at cap disables Auto New Game only when limiter is enabled\nok 7 - reload at cap disables Auto New Game only when limiter is enabled\n  ---\n  duration_ms: 1.968517\n  type: 'test'\n  ...\n# Subtest: invalid zero continuation limit clamps to one, not the default five\nok 8 - invalid zero continuation limit clamps to one, not the default five\n  ---\n  duration_ms: 1.33692\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 167.700592\n"
+  ],
+  [
+    "auto-new-game-limit.test.js",
+    "ok",
+    4,
+    0,
+    "TAP version 13\n# Subtest: auto new game limit controls are user-configurable and default off\nok 1 - auto new game limit controls are user-configurable and default off\n  ---\n  duration_ms: 1.372042\n  type: 'test'\n  ...\n# Subtest: only successful automatic continuation increments the persistent counter\nok 2 - only successful automatic continuation increments the persistent counter\n  ---\n  duration_ms: 0.5534\n  type: 'test'\n  ...\n# Subtest: reaching the configured limit disables auto new game and persists it\nok 3 - reaching the configured limit disables auto new game and persists it\n  ---\n  duration_ms: 0.300355\n  type: 'test'\n  ...\n# Subtest: manual reactivation resets the continuation counter\nok 4 - manual reactivation resets the continuation counter\n  ---\n  duration_ms: 0.293926\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 95.51467\n"
+  ],
+  [
+    "background-race-regressions.test.js",
+    "ok",
+    4,
+    0,
+    "TAP version 13\n# Subtest: older autoSelectTab scan cannot reclaim a newer tracked game tab\nok 1 - older autoSelectTab scan cannot reclaim a newer tracked game tab\n  ---\n  duration_ms: 7.224842\n  type: 'test'\n  ...\n# Subtest: stale tab scan aborts if tracking changes again during recovery lookup\nok 2 - stale tab scan aborts if tracking changes again during recovery lookup\n  ---\n  duration_ms: 3.559022\n  type: 'test'\n  ...\n# Subtest: limit-reached diagnostic survives completion of its post-game batch\nok 3 - limit-reached diagnostic survives completion of its post-game batch\n  ---\n  duration_ms: 3.222574\n  type: 'test'\n  ...\n# Subtest: popup accepts normalized settings response without overwriting newer pending edits\nok 4 - popup accepts normalized settings response without overwriting newer pending edits\n  ---\n  duration_ms: 0.198804\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 120.377477\n"
+  ],
+  [
+    "board-side.test.js",
+    "ok",
+    7,
+    0,
+    "e for either orientation\nok 2 - top/bottom map to the physical board edge for either orientation\n  ---\n  duration_ms: 7.136512\n  type: 'test'\n  ...\n# Subtest: missing orientation cannot enable relative-side automatic moves\nok 3 - missing orientation cannot enable relative-side automatic moves\n  ---\n  duration_ms: 1.89647\n  type: 'test'\n  ...\n# Subtest: new side options persist through validation and unsupported choices are rejected\nok 4 - new side options persist through validation and unsupported choices are rejected\n  ---\n  duration_ms: 5.974831\n  type: 'test'\n  ...\n# Subtest: flip clears queued move and old analysis only when side is relative\nok 5 - flip clears queued move and old analysis only when side is relative\n  ---\n  duration_ms: 7.286714\n  type: 'test'\n  ...\n# Subtest: scheduled move checks the current physical engine side when the timer fires\nok 6 - scheduled move checks the current physical engine side when the timer fires\n  ---\n  duration_ms: 17.659601\n  type: 'test'\n  ...\n# Subtest: popup provides both new choices and updates the resolved label\nok 7 - popup provides both new choices and updates the resolved label\n  ---\n  duration_ms: 0.58092\n  type: 'test'\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 182.774672\n"
+  ],
+  [
+    "branding.test.js",
+    "ok",
+    4,
+    0,
+    "TAP version 13\n# Subtest: ChessA is the visible Firefox identity\nok 1 - ChessA is the visible Firefox identity\n  ---\n  duration_ms: 1.037547\n  type: 'test'\n  ...\n# Subtest: rebrand preserves compatibility identifiers\nok 2 - rebrand preserves compatibility identifiers\n  ---\n  duration_ms: 0.207577\n  type: 'test'\n  ...\n# Subtest: Universal manifest preserves original ID and requests nativeMessaging only optionally\nok 3 - Universal manifest preserves original ID and requests nativeMessaging only optionally\n  ---\n  duration_ms: 0.327465\n  type: 'test'\n  ...\n# Subtest: Android standalone builder has a separate persistent ID\nok 4 - Android standalone builder has a separate persistent ID\n  ---\n  duration_ms: 0.190102\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 84.1977\n"
+  ],
+  [
+    "bridge.test.js",
+    "ok",
+    5,
+    0,
+    "TAP version 13\n# Subtest: extension-tagged DOM event reaches Chessground listener as trusted through compatibility wrapper\nok 1 - extension-tagged DOM event reaches Chessground listener as trusted through compatibility wrapper\n  ---\n  duration_ms: 1.949638\n  type: 'test'\n  ...\n# Subtest: ordinary user events are passed untouched\nok 2 - ordinary user events are passed untouched\n  ---\n  duration_ms: 0.672777\n  type: 'test'\n  ...\n# Subtest: non-board event listeners are left unchanged\nok 3 - non-board event listeners are left unchanged\n  ---\n  duration_ms: 0.651015\n  type: 'test'\n  ...\n# Subtest: removing Chessground listener still removes wrapper\nok 4 - removing Chessground listener still removes wrapper\n  ---\n  duration_ms: 14.492529\n  type: 'test'\n  ...\n# Subtest: trusted right-button arrow activity delays synthetic moves until after release\nok 5 - trusted right-button arrow activity delays synthetic moves until after release\n  ---\n  duration_ms: 2.877403\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 90.456061\n"
+  ],
+  [
+    "chess960.test.js",
+    "ok",
+    18,
+    0,
+    "ion handles king/rook swap f1/g1\n  ---\n  duration_ms: 0.19602\n  type: 'test'\n  ...\n# Subtest: verification supports X-FEN KQ with nonstandard king square\nok 13 - verification supports X-FEN KQ with nonstandard king square\n  ---\n  duration_ms: 0.207097\n  type: 'test'\n  ...\n# Subtest: verification standard UCI remains e1g1, e1c1\nok 14 - verification standard UCI remains e1g1, e1c1\n  ---\n  duration_ms: 0.377089\n  type: 'test'\n  ...\n# Subtest: verification cannot castle through attacked transit\nok 15 - verification cannot castle through attacked transit\n  ---\n  duration_ms: 0.410588\n  type: 'test'\n  ...\n# Subtest: verification clears castling rights when participating rook or king moves\nok 16 - verification clears castling rights when participating rook or king moves\n  ---\n  duration_ms: 0.379812\n  type: 'test'\n  ...\n# Subtest: Patricia adapter switches Chess960 on and back off between idle searches\nok 17 - Patricia adapter switches Chess960 on and back off between idle searches\n  ---\n  duration_ms: 1.625057\n  type: 'test'\n  ...\n# Subtest: built-in engine can search Chess960 root\nok 18 - built-in engine can search Chess960 root\n  ---\n  duration_ms: 3.877584\n  type: 'test'\n  ...\n1..18\n# tests 18\n# suites 0\n# pass 18\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 175.987868\n"
+  ],
+  [
+    "clock-boost.test.js",
+    "ok",
+    12,
+    0,
+    "on_ms: 3.078501\n  type: 'test'\n  ...\n# Subtest: custom clock threshold activates at chosen time and remains latched across increments\nok 8 - custom clock threshold activates at chosen time and remains latched across increments\n  ---\n  duration_ms: 2.050768\n  type: 'test'\n  ...\n# Subtest: custom divisor divides both analysis budget and independent random wait\nok 9 - custom divisor divides both analysis budget and independent random wait\n  ---\n  duration_ms: 3.180261\n  type: 'test'\n  ...\n# Subtest: previous saved settings retain 10 seconds / 2x, new settings clamp safely\nok 10 - previous saved settings retain 10 seconds / 2x, new settings clamp safely\n  ---\n  duration_ms: 2.155474\n  type: 'test'\n  ...\n# Subtest: clock checkbox OFF leaves configured divisor and threshold inert even with 1 second left\nok 11 - clock checkbox OFF leaves configured divisor and threshold inert even with 1 second left\n  ---\n  duration_ms: 2.514564\n  type: 'test'\n  ...\n# Subtest: both sliders are under the clock toggle and popup binds input, output and settings\nok 12 - both sliders are under the clock toggle and popup binds input, output and settings\n  ---\n  duration_ms: 0.458138\n  type: 'test'\n  ...\n1..12\n# tests 12\n# suites 0\n# pass 12\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 158.187695\n"
+  ],
+  [
+    "clock-emergency-regression.test.js",
+    "ok",
+    6,
+    0,
+    " Subtest: red clock with enabled boost caps only otherwise unsafe search durations\nok 2 - red clock with enabled boost caps only otherwise unsafe search durations\n  ---\n  duration_ms: 11.451274\n  type: 'test'\n  ...\n# Subtest: emergency redraw moves an existing wait earlier as the clock approaches zero without duplicate submissions\nok 3 - emergency redraw moves an existing wait earlier as the clock approaches zero without duplicate submissions\n  ---\n  duration_ms: 8.046631\n  type: 'test'\n  ...\n# Subtest: emergency override never changes disabled user preference or unknown clock values\nok 4 - emergency override never changes disabled user preference or unknown clock values\n  ---\n  duration_ms: 13.769028\n  type: 'test'\n  ...\n# Subtest: red clock alone does not stop a scheduled Automove when low-clock speed-up is off\nok 5 - red clock alone does not stop a scheduled Automove when low-clock speed-up is off\n  ---\n  duration_ms: 1.577657\n  type: 'test'\n  ...\n# Subtest: shortening an emergency wait never changes the move or its permission generation\nok 6 - shortening an emergency wait never changes the move or its permission generation\n  ---\n  duration_ms: 7.359122\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 125.932186\n"
+  ],
+  [
+    "clock-integration-audit.test.js",
+    "ok",
+    5,
+    0,
+    "TAP version 13\n# Subtest: running clock accelerates an already waiting move without rerolling, re-waiting, or duplicate submission\nok 1 - running clock accelerates an already waiting move without rerolling, re-waiting, or duplicate submission\n  ---\n  duration_ms: 14.771763\n  type: 'test'\n  ...\n# Subtest: no accelerated moves get dispatched after a game finishes or Automove is disabled\nok 2 - no accelerated moves get dispatched after a game finishes or Automove is disabled\n  ---\n  duration_ms: 9.249731\n  type: 'test'\n  ...\n# Subtest: cross-mode clock and engine budget matrix \u2014 all 1,920 configurations\nok 3 - cross-mode clock and engine budget matrix \u2014 all 1,920 configurations\n  ---\n  duration_ms: 92.205944\n  type: 'test'\n  ...\n# Subtest: clock boost resets on puzzle identity transition at same URL\nok 4 - clock boost resets on puzzle identity transition at same URL\n  ---\n  duration_ms: 3.006834\n  type: 'test'\n  ...\n# Subtest: legacy timing defaults, out-of-range limits, and disabled control work together\nok 5 - legacy timing defaults, out-of-range limits, and disabled control work together\n  ---\n  duration_ms: 1.952643\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 226.468921\n"
+  ],
+  [
+    "code-cleanup.test.js",
+    "ok",
+    3,
+    0,
+    "TAP version 13\n# Subtest: legacy dead runtime helpers and snapshot fields stay removed\nok 1 - legacy dead runtime helpers and snapshot fields stay removed\n  ---\n  duration_ms: 1.117215\n  type: 'test'\n  ...\n# Subtest: built-in worker no longer carries obsolete move-strength plumbing\nok 2 - built-in worker no longer carries obsolete move-strength plumbing\n  ---\n  duration_ms: 0.186547\n  type: 'test'\n  ...\n# Subtest: popup cleanup removes unused cached prefs and dead primary style\nok 3 - popup cleanup removes unused cached prefs and dead primary style\n  ---\n  duration_ms: 0.271102\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 103.048336\n"
+  ],
+  [
+    "custom-uci.test.js",
+    "ok",
+    8,
+    0,
+    " 4.006986\n  type: 'test'\n  ...\n# Subtest: custom UCI result reaches extension through native messaging\nok 3 - custom UCI result reaches extension through native messaging\n  ---\n  duration_ms: 9.606271\n  type: 'test'\n  ...\n# Subtest: stale custom engine results are ignored\nok 4 - stale custom engine results are ignored\n  ---\n  duration_ms: 5.938958\n  type: 'test'\n  ...\n# Subtest: difficulty selection after full-strength analysis is always legal\nok 5 - difficulty selection after full-strength analysis is always legal\n  ---\n  duration_ms: 19.417314\n  type: 'test'\n  ...\n# Subtest: minimal popup offers custom UCI and delay range without extra page\nok 6 - minimal popup offers custom UCI and delay range without extra page\n  ---\n  duration_ms: 0.419932\n  type: 'test'\n  ...\n# Subtest: strength change affects selected move without changing full analysis data\nok 7 - strength change affects selected move without changing full analysis data\n  ---\n  duration_ms: 3.80054\n  type: 'test'\n  ...\n# Subtest: Bongcloud changes the played move but not the best-move evaluation\nok 8 - Bongcloud changes the played move but not the best-move evaluation\n  ---\n  duration_ms: 5.424376\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1041.050878\n"
+  ],
+  [
+    "dead-position.test.js",
+    "ok",
+    18,
+    0,
+    "ops at dead material and clears stale suggestion without launching a worker\n  ---\n  duration_ms: 20.801109\n  type: 'test'\n  ...\n# Subtest: poll stops on displayed draw even when post-game options are disabled\nok 14 - poll stops on displayed draw even when post-game options are disabled\n  ---\n  duration_ms: 2.17984\n  type: 'test'\n  ...\n# Subtest: terminal handler cancels queued move and invalidates older worker output\nok 15 - terminal handler cancels queued move and invalidates older worker output\n  ---\n  duration_ms: 5.607347\n  type: 'test'\n  ...\n# Subtest: manual move is rejected for a dead position before any input is injected\nok 16 - manual move is rejected for a dead position before any input is injected\n  ---\n  duration_ms: 3.526654\n  type: 'test'\n  ...\n# Subtest: a changed live game resumes analysis after a terminated board\nok 17 - a changed live game resumes analysis after a terminated board\n  ---\n  duration_ms: 4.041187\n  type: 'test'\n  ...\n# Subtest: displayed result cannot restart the same finished position when badge disappears\nok 18 - displayed result cannot restart the same finished position when badge disappears\n  ---\n  duration_ms: 2.22122\n  type: 'test'\n  ...\n1..18\n# tests 18\n# suites 0\n# pass 18\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 186.50625\n"
+  ],
+  [
+    "depth-and-guard.test.js",
+    "ok",
+    7,
+    0,
+    " - higher depth increases the search scope rather than ignoring the slider\n  ---\n  duration_ms: 101.816872\n  type: 'test'\n  ...\n# Subtest: built-in engine analysis ignores opponent strength and returns evaluated choices\nok 3 - built-in engine analysis ignores opponent strength and returns evaluated choices\n  ---\n  duration_ms: 2.108173\n  type: 'test'\n  ...\n# Subtest: game tab is marked not auto-discardable, then original setting is restored\nok 4 - game tab is marked not auto-discardable, then original setting is restored\n  ---\n  duration_ms: 6.423466\n  type: 'test'\n  ...\n# Subtest: protection does not overwrite a tab user already marked as protected\nok 5 - protection does not overwrite a tab user already marked as protected\n  ---\n  duration_ms: 2.776834\n  type: 'test'\n  ...\n# Subtest: fixed analysis has no depth setting; playback strength still clamps\nok 6 - fixed analysis has no depth setting; playback strength still clamps\n  ---\n  duration_ms: 1.592469\n  type: 'test'\n  ...\n# Subtest: popup offers only playback strength and fixed full-strength analysis\nok 7 - popup offers only playback strength and fixed full-strength analysis\n  ---\n  duration_ms: 0.442756\n  type: 'test'\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 223.57152\n"
+  ],
+  [
+    "dom.test.js",
+    "TIMEOUT",
+    null,
+    null,
+    "Command '['node', '--test', '/mnt/data/chessa_3325_work/tests/dom.test.js']' timed out after 30 seconds"
+  ],
+  [
+    "engine.test.js",
+    "ok",
+    8,
+    0,
+    " - standard FEN legal move count for 4 plies (perft)\n  ---\n  duration_ms: 769.611612\n  type: 'test'\n  ...\n# Subtest: castling with clear and unattacked transit squares\nok 2 - castling with clear and unattacked transit squares\n  ---\n  duration_ms: 0.437578\n  type: 'test'\n  ...\n# Subtest: en passant moves remove the captured pawn\nok 3 - en passant moves remove the captured pawn\n  ---\n  duration_ms: 0.198043\n  type: 'test'\n  ...\n# Subtest: promotion has four choices\nok 4 - promotion has four choices\n  ---\n  duration_ms: 0.269549\n  type: 'test'\n  ...\n# Subtest: king may not move into check\nok 5 - king may not move into check\n  ---\n  duration_ms: 0.169862\n  type: 'test'\n  ...\n# Subtest: engine returns legal moves and explicit white evaluation\nok 6 - engine returns legal moves and explicit white evaluation\n  ---\n  duration_ms: 286.788003\n  type: 'test'\n  ...\n# Subtest: checkmate has no legal move\nok 7 - checkmate has no legal move\n  ---\n  duration_ms: 0.295137\n  type: 'test'\n  ...\n# Subtest: bongcloud option cannot override the full-strength analysis result\nok 8 - bongcloud option cannot override the full-strength analysis result\n  ---\n  duration_ms: 196.813159\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1366.553172\n"
+  ],
+  [
+    "evaluation-independence.test.js",
+    "ok",
+    6,
+    0,
+    "ngths\n  ---\n  duration_ms: 15.67371\n  type: 'test'\n  ...\n# Subtest: evaluation runs for the non-engine side but cannot play its moves\nok 2 - evaluation runs for the non-engine side but cannot play its moves\n  ---\n  duration_ms: 2.734531\n  type: 'test'\n  ...\n# Subtest: poll starts a new engine evaluation even if the human side is to move\nok 3 - poll starts a new engine evaluation even if the human side is to move\n  ---\n  duration_ms: 4.404134\n  type: 'test'\n  ...\n# Subtest: popup keeps the last confirmed score visible while a new position is being evaluated\nok 4 - popup keeps the last confirmed score visible while a new position is being evaluated\n  ---\n  duration_ms: 0.253536\n  type: 'test'\n  ...\n# Subtest: new position preserves the last confirmed evaluation until the fresh search finishes\nok 5 - new position preserves the last confirmed evaluation until the fresh search finishes\n  ---\n  duration_ms: 3.478784\n  type: 'test'\n  ...\n# Subtest: full-strength native UCI analysis never passes the opponent slider into the engine request\nok 6 - full-strength native UCI analysis never passes the opponent slider into the engine request\n  ---\n  duration_ms: 0.914405\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 162.573907\n"
+  ],
+  [
+    "extensive-automove-audit.test.js",
+    "ok",
+    8,
+    0,
+    " matching same-FEN move\n  ---\n  duration_ms: 2.104377\n  type: 'test'\n  ...\n# Subtest: unmodified puzzle identity permits otherwise valid same-FEN move\nok 4 - unmodified puzzle identity permits otherwise valid same-FEN move\n  ---\n  duration_ms: 3.782544\n  type: 'test'\n  ...\n# Subtest: all supported post-game outcomes, side selections and option combinations\nok 5 - all supported post-game outcomes, side selections and option combinations\n  ---\n  duration_ms: 2.707431\n  type: 'test'\n  ...\n# Subtest: same-FEN puzzle that changes identity between preflight snapshots never receives old move\nok 6 - same-FEN puzzle that changes identity between preflight snapshots never receives old move\n  ---\n  duration_ms: 3.863453\n  type: 'test'\n  ...\n# Subtest: same-FEN input on a different newly loaded round URL is canceled before injection\nok 7 - same-FEN input on a different newly loaded round URL is canceled before injection\n  ---\n  duration_ms: 1.428086\n  type: 'test'\n  ...\n# Subtest: 80 orientation/turn/clock-selection mappings for speed-up timing are correct\nok 8 - 80 orientation/turn/clock-selection mappings for speed-up timing are correct\n  ---\n  duration_ms: 1.546742\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 137.849621\n"
+  ],
+  [
+    "fast-response.test.js",
+    "ok",
+    7,
+    0,
+    "\n  type: 'test'\n  ...\n# Subtest: nonzero budget still targets high-depth analysis, independent of played strength\nok 2 - nonzero budget still targets high-depth analysis, independent of played strength\n  ---\n  duration_ms: 405.257538\n  type: 'test'\n  ...\n# Subtest: settings permit real zero analysis time\nok 3 - settings permit real zero analysis time\n  ---\n  duration_ms: 9.253128\n  type: 'test'\n  ...\n# Subtest: board notification requests a near-immediate scan of the tracked tab\nok 4 - board notification requests a near-immediate scan of the tracked tab\n  ---\n  duration_ms: 6.49445\n  type: 'test'\n  ...\n# Subtest: when a poll is busy, notifications are queued instead of lost\nok 5 - when a poll is busy, notifications are queued instead of lost\n  ---\n  duration_ms: 4.49538\n  type: 'test'\n  ...\n# Subtest: persistent native messenger reuses the Firefox port\nok 6 - persistent native messenger reuses the Firefox port\n  ---\n  duration_ms: 4.785098\n  type: 'test'\n  ...\n# Subtest: content watcher uses MutationObserver and is included as an isolated script\nok 7 - content watcher uses MutationObserver and is included as an isolated script\n  ---\n  duration_ms: 0.542193\n  type: 'test'\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 509.161386\n"
+  ],
+  [
+    "feature-wiring.test.js",
+    "ok",
+    4,
+    0,
+    "TAP version 13\n# Subtest: every user-facing setting in the popup is wired into stored settings\nok 1 - every user-facing setting in the popup is wired into stored settings\n  ---\n  duration_ms: 1.276\n  type: 'test'\n  ...\n# Subtest: non-setting controls have live event handlers\nok 2 - non-setting controls have live event handlers\n  ---\n  duration_ms: 0.204403\n  type: 'test'\n  ...\n# Subtest: voice, automove, bongcloud and post-game toggles reach behavior code\nok 3 - voice, automove, bongcloud and post-game toggles reach behavior code\n  ---\n  duration_ms: 0.319003\n  type: 'test'\n  ...\n# Subtest: manual play and refresh routes are handled by the background controller\nok 4 - manual play and refresh routes are handled by the background controller\n  ---\n  duration_ms: 0.257411\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 75.85446\n"
+  ],
+  [
+    "input-activity-regression.test.js",
+    "ok",
+    5,
+    0,
+    "TAP version 13\n# Subtest: right-click arrow no longer leaves the user input locked after missed mouseup\nok 1 - right-click arrow no longer leaves the user input locked after missed mouseup\n  ---\n  duration_ms: 1.904982\n  type: 'test'\n  ...\n# Subtest: release outside document is caught on window; release inside document works\nok 2 - release outside document is caught on window; release inside document works\n  ---\n  duration_ms: 0.875657\n  type: 'test'\n  ...\n# Subtest: hidden page clears stale pointer and touch state on visibilitychange\nok 3 - hidden page clears stale pointer and touch state on visibilitychange\n  ---\n  duration_ms: 0.779625\n  type: 'test'\n  ...\n# Subtest: synthetic events cannot change human pointer activity\nok 4 - synthetic events cannot change human pointer activity\n  ---\n  duration_ms: 0.713947\n  type: 'test'\n  ...\n# Subtest: ordinary mouse hover over board does not defer Automove\nok 5 - ordinary mouse hover over board does not defer Automove\n  ---\n  duration_ms: 0.612116\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 75.179115\n"
+  ],
+  [
+    "latency-regression.test.js",
+    "ok",
+    7,
+    0,
+    " redundant tabs.get during board snapshot\nok 2 - known tab avoids redundant tabs.get during board snapshot\n  ---\n  duration_ms: 5.114076\n  type: 'test'\n  ...\n# Subtest: finished-game check reuses the board scan instead of injecting another page script\nok 3 - finished-game check reuses the board scan instead of injecting another page script\n  ---\n  duration_ms: 2.265577\n  type: 'test'\n  ...\n# Subtest: idle built-in worker is reused on the next position\nok 4 - idle built-in worker is reused on the next position\n  ---\n  duration_ms: 2.131307\n  type: 'test'\n  ...\n# Subtest: in-progress built-in worker is canceled on changed position\nok 5 - in-progress built-in worker is canceled on changed position\n  ---\n  duration_ms: 2.826637\n  type: 'test'\n  ...\n# Subtest: board watcher coalesces animations without resetting pending timer\nok 6 - board watcher coalesces animations without resetting pending timer\n  ---\n  duration_ms: 1.066821\n  type: 'test'\n  ...\n# Subtest: Patricia unrestricted evaluator requests only one PV while retaining native skill 21\nok 7 - Patricia unrestricted evaluator requests only one PV while retaining native skill 21\n  ---\n  duration_ms: 0.59366\n  type: 'test'\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 112.036361\n"
+  ],
+  [
+    "live-settings-regression.test.js",
+    "ok",
+    13,
+    0,
+    "ndroid selects active tab without windows and skips desktop discard protection\n  ---\n  duration_ms: 2.856561\n  type: 'test'\n  ...\n# Subtest: desktop retains Custom UCI and native helper functionality\nok 9 - desktop retains Custom UCI and native helper functionality\n  ---\n  duration_ms: 2.762693\n  type: 'test'\n  ...\n# Subtest: Android startup restores disabled limiter without reactivating Auto New Game\nok 10 - Android startup restores disabled limiter without reactivating Auto New Game\n  ---\n  duration_ms: 3.610899\n  type: 'test'\n  ...\n# Subtest: visible board resume triggers a coalesced rescan; hidden page does not\nok 11 - visible board resume triggers a coalesced rescan; hidden page does not\n  ---\n  duration_ms: 1.389759\n  type: 'test'\n  ...\n# Subtest: popup limit status does not erase an unsent manual reactivation\nok 12 - popup limit status does not erase an unsent manual reactivation\n  ---\n  duration_ms: 1.850732\n  type: 'test'\n  ...\n# Subtest: successful continuation still consumes quota when its own navigation resets the board\nok 13 - successful continuation still consumes quota when its own navigation resets the board\n  ---\n  duration_ms: 2.016246\n  type: 'test'\n  ...\n1..13\n# tests 13\n# suites 0\n# pass 13\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 140.696173\n"
+  ],
+  [
+    "orientation-performance.test.js",
+    "ok",
+    4,
+    0,
+    "TAP version 13\n# Subtest: normal repeated board reads do not create timers or reset search\nok 1 - normal repeated board reads do not create timers or reset search\n  ---\n  duration_ms: 210.074369\n  type: 'test'\n  ...\n# Subtest: all five engine-side choices work without timers on a stable orientation\nok 2 - all five engine-side choices work without timers on a stable orientation\n  ---\n  duration_ms: 2.205387\n  type: 'test'\n  ...\n# Subtest: orientation change causes exactly one cancellation, never recurring on stable reads\nok 3 - orientation change causes exactly one cancellation, never recurring on stable reads\n  ---\n  duration_ms: 6.008381\n  type: 'test'\n  ...\n# Subtest: side resolution has no browser or chessboard DOM API dependencies\nok 4 - side resolution has no browser or chessboard DOM API dependencies\n  ---\n  duration_ms: 0.960673\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 286.691109\n"
+  ],
+  [
+    "patricia-integration.test.js",
+    "ok",
+    1,
+    0,
+    "TAP version 13\n# Subtest: the real background polling path selects packaged Patricia for engine analysis\nok 1 - the real background polling path selects packaged Patricia for engine analysis\n  ---\n  duration_ms: 18.39431\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 92.5948\n"
+  ],
+  [
+    "patricia-native-level.test.js",
+    "ok",
+    5,
+    0,
+    "TAP version 13\n# Subtest: native Patricia level 1 sends exact Skill_Level over UCI\nok 1 - native Patricia level 1 sends exact Skill_Level over UCI\n  ---\n  duration_ms: 3.399415\n  type: 'test'\n  ...\n# Subtest: native Patricia level 2 sends exact Skill_Level over UCI\nok 2 - native Patricia level 2 sends exact Skill_Level over UCI\n  ---\n  duration_ms: 0.8973\n  type: 'test'\n  ...\n# Subtest: native Patricia level 20 sends exact Skill_Level over UCI\nok 3 - native Patricia level 20 sends exact Skill_Level over UCI\n  ---\n  duration_ms: 0.571367\n  type: 'test'\n  ...\n# Subtest: native Patricia level 21 sends exact Skill_Level over UCI\nok 4 - native Patricia level 21 sends exact Skill_Level over UCI\n  ---\n  duration_ms: 0.805383\n  type: 'test'\n  ...\n# Subtest: native level 1 and full-strength level 21 are independent worker configurations\nok 5 - native level 1 and full-strength level 21 are independent worker configurations\n  ---\n  duration_ms: 1.39704\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 79.09059\n"
+  ],
+  [
+    "patricia-recompile-ready.test.js",
+    "ok",
+    4,
+    0,
+    "TAP version 13\n# Subtest: Patricia hash can retune in place when the effective blitz budget changes\nok 1 - Patricia hash can retune in place when the effective blitz budget changes\n  ---\n  duration_ms: 4.069789\n  type: 'test'\n  ...\n# Subtest: background chooses Patricia hash from effective per-position budget\nok 2 - background chooses Patricia hash from effective per-position budget\n  ---\n  duration_ms: 1.629714\n  type: 'test'\n  ...\n# Subtest: recompile source contains explicit WASM SIMD NNUE path\nok 3 - recompile source contains explicit WASM SIMD NNUE path\n  ---\n  duration_ms: 0.333274\n  type: 'test'\n  ...\n# Subtest: reviewed build profiles keep direct no-Asyncify candidate blocked until parity issues are solved\nok 4 - reviewed build profiles keep direct no-Asyncify candidate blocked until parity issues are solved\n  ---\n  duration_ms: 0.467843\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 88.106581\n"
+  ],
+  [
+    "patricia-strength.test.js",
+    "ok",
+    2,
+    0,
+    "TAP version 13\n# Subtest: Patricia uses complete movetime budget with no hidden move overhead\nok 1 - Patricia uses complete movetime budget with no hidden move overhead\n  ---\n  duration_ms: 6.260144\n  type: 'test'\n  ...\n# Subtest: background uses adaptive browser-WASM hash sizing\nok 2 - background uses adaptive browser-WASM hash sizing\n  ---\n  duration_ms: 0.97924\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 92.429374\n"
+  ],
+  [
+    "patricia-warmup.test.js",
+    "ok",
+    4,
+    0,
+    "TAP version 13\n# Subtest: initial Patricia options use latest level even if changed before engine initialized\nok 1 - initial Patricia options use latest level even if changed before engine initialized\n  ---\n  duration_ms: 3.09884\n  type: 'test'\n  ...\n# Subtest: slider change reuses worker while idle and does not restart WASM\nok 2 - slider change reuses worker while idle and does not restart WASM\n  ---\n  duration_ms: 0.952972\n  type: 'test'\n  ...\n# Subtest: changing strength mid-search only configures after stopped bestmove\nok 3 - changing strength mid-search only configures after stopped bestmove\n  ---\n  duration_ms: 1.415096\n  type: 'test'\n  ...\n# Subtest: WASM warmup does not alter analysis skill 21 or thinking budget\nok 4 - WASM warmup does not alter analysis skill 21 or thinking budget\n  ---\n  duration_ms: 2.170305\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 86.422877\n"
+  ],
+  [
+    "patricia-wasm.test.js",
+    "ok",
+    5,
+    0,
+    "TAP version 13\n# Subtest: bundle includes genuine Patricia WASM and unchanged license notices\nok 1 - bundle includes genuine Patricia WASM and unchanged license notices\n  ---\n  duration_ms: 4.432847\n  type: 'test'\n  ...\n# Subtest: Patricia initializes once, uses maximum skill and reports full strength evaluation\nok 2 - Patricia initializes once, uses maximum skill and reports full strength evaluation\n  ---\n  duration_ms: 3.378544\n  type: 'test'\n  ...\n# Subtest: queued board changes interrupt stale search instead of playing old moves\nok 3 - queued board changes interrupt stale search instead of playing old moves\n  ---\n  duration_ms: 1.06687\n  type: 'test'\n  ...\n# Subtest: zero time chooses a bounded depth-one search\nok 4 - zero time chooses a bounded depth-one search\n  ---\n  duration_ms: 4.032964\n  type: 'test'\n  ...\n# Subtest: engine setting and popup offer Patricia without external helper\nok 5 - engine setting and popup offer Patricia without external helper\n  ---\n  duration_ms: 1.484699\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 119.622358\n"
+  ],
+  [
+    "platform-permissions.test.js",
+    "ok",
+    3,
+    0,
+    "TAP version 13\n# Subtest: Desktop Custom UCI asks for the optional permission, then saves accepted selection\nok 1 - Desktop Custom UCI asks for the optional permission, then saves accepted selection\n  ---\n  duration_ms: 4.79298\n  type: 'test'\n  ...\n# Subtest: Declined Custom UCI permission leaves bundled engine selected\nok 2 - Declined Custom UCI permission leaves bundled engine selected\n  ---\n  duration_ms: 1.908096\n  type: 'test'\n  ...\n# Subtest: Android never requests Native Messaging when engine selector changes\nok 3 - Android never requests Native Messaging when engine selector changes\n  ---\n  duration_ms: 4.991054\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 121.98575\n"
+  ],
+  [
+    "popup-debug.test.js",
+    "ok",
+    1,
+    0,
+    "TAP version 13\n# Subtest: transient diagnostics are collapsed behind a tiny bottom Debug button\nok 1 - transient diagnostics are collapsed behind a tiny bottom Debug button\n  ---\n  duration_ms: 1.153169\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 92.141939\n"
+  ],
+  [
+    "popup-sizing.test.js",
+    "ok",
+    3,
+    0,
+    "TAP version 13\n# Subtest: desktop popup does not use circular viewport sizing and maintains fixed width\nok 1 - desktop popup does not use circular viewport sizing and maintains fixed width\n  ---\n  duration_ms: 0.830551\n  type: 'test'\n  ...\n# Subtest: Android popup remains responsive without shrinking desktop popup\nok 2 - Android popup remains responsive without shrinking desktop popup\n  ---\n  duration_ms: 0.167928\n  type: 'test'\n  ...\n# Subtest: key controls remain reachable in HTML after the sizing fix\nok 3 - key controls remain reachable in HTML after the sizing fix\n  ---\n  duration_ms: 0.193818\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 90.108807\n"
+  ],
+  [
+    "postgame.test.js",
+    "ok",
+    11,
+    0,
+    "rematch over ordinary new game\nok 6 - auto new game prioritizes an incoming rematch over ordinary new game\n  ---\n  duration_ms: 2.029187\n  type: 'test'\n  ...\n# Subtest: auto new game accepts a generic Accept button only with rematch context\nok 7 - auto new game accepts a generic Accept button only with rematch context\n  ---\n  duration_ms: 11.287952\n  type: 'test'\n  ...\n# Subtest: auto new game prioritizes tournament continuation\nok 8 - auto new game prioritizes tournament continuation\n  ---\n  duration_ms: 6.047759\n  type: 'test'\n  ...\n# Subtest: auto new game can fall back to Rematch when it is the only continuation\nok 9 - auto new game can fall back to Rematch when it is the only continuation\n  ---\n  duration_ms: 2.111527\n  type: 'test'\n  ...\n# Subtest: postgame controller retries delayed continuation controls and gives chat a grace window\nok 10 - postgame controller retries delayed continuation controls and gives chat a grace window\n  ---\n  duration_ms: 4.985195\n  type: 'test'\n  ...\n# Subtest: postgame defaults disabled and native host test button exists\nok 11 - postgame defaults disabled and native host test button exists\n  ---\n  duration_ms: 0.552909\n  type: 'test'\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 339.97241\n"
+  ],
+  [
+    "puzzle-fallback.test.js",
+    "ok",
+    12,
+    0,
+    "s after quota reached\n  ---\n  duration_ms: 4.872577\n  type: 'test'\n  ...\n# Subtest: changing the puzzle identity between View and Next stops the fallback\nok 8 - changing the puzzle identity between View and Next stops the fallback\n  ---\n  duration_ms: 1.723113\n  type: 'test'\n  ...\n# Subtest: disabling the fallback before View script returns prevents Next click\nok 9 - disabling the fallback before View script returns prevents Next click\n  ---\n  duration_ms: 1.662794\n  type: 'test'\n  ...\n# Subtest: repeated transient failures trigger fallback, but preflight mouse-busy failures do not\nok 10 - repeated transient failures trigger fallback, but preflight mouse-busy failures do not\n  ---\n  duration_ms: 3.703887\n  type: 'test'\n  ...\n# Subtest: a nonretryable rejected puzzle move invokes fallback immediately after one real submission\nok 11 - a nonretryable rejected puzzle move invokes fallback immediately after one real submission\n  ---\n  duration_ms: 1.654521\n  type: 'test'\n  ...\n# Subtest: non-Lichess sites and live-game paths never receive fallback clicks\nok 12 - non-Lichess sites and live-game paths never receive fallback clicks\n  ---\n  duration_ms: 1.461736\n  type: 'test'\n  ...\n1..12\n# tests 12\n# suites 0\n# pass 12\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 704.267157\n"
+  ],
+  [
+    "puzzle-retry.test.js",
+    "ok",
+    9,
+    0,
+    "ion_ms: 16.224465\n  type: 'test'\n  ...\n# Subtest: retry cancels on disabled automove or stale game ID; no phantom input\nok 5 - retry cancels on disabled automove or stale game ID; no phantom input\n  ---\n  duration_ms: 4.1384\n  type: 'test'\n  ...\n# Subtest: delayed puzzle Continue refuses to click after its board identity changes\nok 6 - delayed puzzle Continue refuses to click after its board identity changes\n  ---\n  duration_ms: 1.156574\n  type: 'test'\n  ...\n# Subtest: successful puzzle continuation consumes the same Auto New Game limit as a regular game\nok 7 - successful puzzle continuation consumes the same Auto New Game limit as a regular game\n  ---\n  duration_ms: 2.563889\n  type: 'test'\n  ...\n# Subtest: Lichess real puzzle-meta link provides a stable ID when no data-puzzle-id attribute exists\nok 8 - Lichess real puzzle-meta link provides a stable ID when no data-puzzle-id attribute exists\n  ---\n  duration_ms: 1.530107\n  type: 'test'\n  ...\n# Subtest: Automove is not limited to two attempts when repeated mouse interactions block input\nok 9 - Automove is not limited to two attempts when repeated mouse interactions block input\n  ---\n  duration_ms: 9.035845\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 127.578815\n"
+  ],
+  [
+    "puzzle-transition.test.js",
+    "ok",
+    18,
+    0,
+    " position\n  ---\n  duration_ms: 3.360288\n  type: 'test'\n  ...\n# Subtest: stale previous puzzle ID is harmless while the old solved controls are still visible\nok 14 - stale previous puzzle ID is harmless while the old solved controls are still visible\n  ---\n  duration_ms: 2.447215\n  type: 'test'\n  ...\n# Subtest: a single transient replacement frame cannot clear the continuation guard\nok 15 - a single transient replacement frame cannot clear the continuation guard\n  ---\n  duration_ms: 2.408478\n  type: 'test'\n  ...\n# Subtest: an unrelated board change cannot bypass pending puzzle ownership\nok 16 - an unrelated board change cannot bypass pending puzzle ownership\n  ---\n  duration_ms: 2.330573\n  type: 'test'\n  ...\n# Subtest: real polling resumes evaluation after a confirmed replacement board with stale ID\nok 17 - real polling resumes evaluation after a confirmed replacement board with stale ID\n  ---\n  duration_ms: 3.472965\n  type: 'test'\n  ...\n# Subtest: reported Continue click followed by unchanged ID and new board restarts engine search\nok 18 - reported Continue click followed by unchanged ID and new board restarts engine search\n  ---\n  duration_ms: 2.071689\n  type: 'test'\n  ...\n1..18\n# tests 18\n# suites 0\n# pass 18\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 151.910756\n"
+  ],
+  [
+    "quality-audit.test.js",
+    "ok",
+    5,
+    0,
+    "TAP version 13\n# Subtest: estimated castling rights can be lost but never silently re-granted\nok 1 - estimated castling rights can be lost but never silently re-granted\n  ---\n  duration_ms: 6.656571\n  type: 'test'\n  ...\n# Subtest: Patricia Bongcloud keeps native Skill_Level fallback when king advance is illegal\nok 2 - Patricia Bongcloud keeps native Skill_Level fallback when king advance is illegal\n  ---\n  duration_ms: 10.075756\n  type: 'test'\n  ...\n# Subtest: Patricia Bongcloud overrides native move only when the king move is actually legal\nok 3 - Patricia Bongcloud overrides native move only when the king move is actually legal\n  ---\n  duration_ms: 9.282551\n  type: 'test'\n  ...\n# Subtest: DOM input completes the promotion chooser instead of stopping at the back rank\nok 4 - DOM input completes the promotion chooser instead of stopping at the back rank\n  ---\n  duration_ms: 1.714269\n  type: 'test'\n  ...\n# Subtest: popup version comes from the manifest and mate scores use absolute mate threshold\nok 5 - popup version comes from the manifest and mate scores use absolute mate threshold\n  ---\n  duration_ms: 0.435515\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 118.797131\n"
+  ],
+  [
+    "result-status-safety.test.js",
+    "ok",
+    12,
+    0,
+    "draw' is not a final result and cannot trigger post-game continuation\nok 6 - live status 'Claim draw' is not a final result and cannot trigger post-game continuation\n  ---\n  duration_ms: 2.02529\n  type: 'test'\n  ...\n# Subtest: completed draw 'Draw' remains detectable\nok 7 - completed draw 'Draw' remains detectable\n  ---\n  duration_ms: 1.586571\n  type: 'test'\n  ...\n# Subtest: completed draw 'Draw by agreement' remains detectable\nok 8 - completed draw 'Draw by agreement' remains detectable\n  ---\n  duration_ms: 0.929787\n  type: 'test'\n  ...\n# Subtest: completed draw 'The game is a draw' remains detectable\nok 9 - completed draw 'The game is a draw' remains detectable\n  ---\n  duration_ms: 0.832924\n  type: 'test'\n  ...\n# Subtest: completed draw 'Game drawn' remains detectable\nok 10 - completed draw 'Game drawn' remains detectable\n  ---\n  duration_ms: 0.87104\n  type: 'test'\n  ...\n# Subtest: completed draw '\u00bd-\u00bd' remains detectable\nok 11 - completed draw '\u00bd-\u00bd' remains detectable\n  ---\n  duration_ms: 0.623924\n  type: 'test'\n  ...\n# Subtest: completed draw '1/2-1/2' remains detectable\nok 12 - completed draw '1/2-1/2' remains detectable\n  ---\n  duration_ms: 0.679948\n  type: 'test'\n  ...\n1..12\n# tests 12\n# suites 0\n# pass 12\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 84.684872\n"
+  ],
+  [
+    "timing.test.js",
+    "ok",
+    5,
+    0,
+    "TAP version 13\n# Subtest: analysis budget and extra randomized wait are additive, not overlapping\nok 1 - analysis budget and extra randomized wait are additive, not overlapping\n  ---\n  duration_ms: 6.820224\n  type: 'test'\n  ...\n# Subtest: slow searches never consume the additional random waiting time\nok 2 - slow searches never consume the additional random waiting time\n  ---\n  duration_ms: 5.095268\n  type: 'test'\n  ...\n# Subtest: finished result waits remaining fixed phase PLUS new random delay\nok 3 - finished result waits remaining fixed phase PLUS new random delay\n  ---\n  duration_ms: 4.781283\n  type: 'test'\n  ...\n# Subtest: manual strength and thinking time are independently passed to UCI\nok 4 - manual strength and thinking time are independently passed to UCI\n  ---\n  duration_ms: 2.09279\n  type: 'test'\n  ...\n# Subtest: popup labels random move delay separately from analysis time\nok 5 - popup labels random move delay separately from analysis time\n  ---\n  duration_ms: 0.381625\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 84.091989\n"
+  ],
+  [
+    "turn-recovery.test.js",
+    "ok",
+    6,
+    0,
+    "TAP version 13\n# Subtest: restores side to move and original FEN after a brief same-board DOM remount\nok 1 - restores side to move and original FEN after a brief same-board DOM remount\n  ---\n  duration_ms: 2.105208\n  type: 'test'\n  ...\n# Subtest: never guesses side to move after a different board position\nok 2 - never guesses side to move after a different board position\n  ---\n  duration_ms: 0.564265\n  type: 'test'\n  ...\n# Subtest: never reuses a previous game position in another round\nok 3 - never reuses a previous game position in another round\n  ---\n  duration_ms: 0.551637\n  type: 'test'\n  ...\n# Subtest: terminal boards and blank cache are not recovered\nok 4 - terminal boards and blank cache are not recovered\n  ---\n  duration_ms: 1.655092\n  type: 'test'\n  ...\n# Subtest: existing exact FEN is never overwritten by stale cache\nok 5 - existing exact FEN is never overwritten by stale cache\n  ---\n  duration_ms: 0.697273\n  type: 'test'\n  ...\n# Subtest: late snapshot from an older tab cannot overwrite the newly tracked game\nok 6 - late snapshot from an older tab cannot overwrite the newly tracked game\n  ---\n  duration_ms: 16.049967\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 79.401406\n"
+  ]
+]

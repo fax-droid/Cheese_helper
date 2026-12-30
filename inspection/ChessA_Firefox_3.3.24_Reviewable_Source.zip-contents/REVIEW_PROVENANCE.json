@@ -1,0 +1,19 @@
+{
+  "base_branch": "uploaded ChessPro 3.3.9 Desktop/Android review branch",
+  "comparison_branch": "previous ChessA 3.3.9 rebrand branch",
+  "release_version": "3.3.10",
+  "visible_name": "ChessA",
+  "gecko_extension_id": "chess-pro-firefox-rebuild@local.invalid",
+  "native_host_id": "chesspro_uci_bridge",
+  "android_strict_min_version": "142.0",
+  "js_tests_passed": "165/165",
+  "python_tests_passed": "13/13",
+  "patricia_wasm_sha256": "6708135c311511803af8d93e8ba9b26e22d9092a72e4a80105bf9108e7d52f25",
+  "patricia_wasm_changed": false,
+  "merge_summary": [
+    "kept uploaded branch async/settings/post-game/automove race fixes",
+    "kept Android runtime/platform adaptations",
+    "applied ChessA branding without changing compatibility IDs",
+    "raised Android test minimum to Firefox 142 for built-in consent support"
+  ]
+}
