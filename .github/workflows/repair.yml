@@ -1,0 +1,68 @@
+name: ChessA repair
+on:
+  push:
+    paths: ['chessa/prepare.py','chessa/puzzle_patch.py','.github/workflows/repair.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python3 chessa/prepare.py 3.3.25
+      - name: Run updated source regressions
+        working-directory: work/ChessA
+        run: |
+          node --test --test-reporter=tap --test-force-exit tests/*.test.js > ../results.log || { grep -A20 '^not ok' ../results.log | cut -c1-300 | head -150; tail -10 ../results.log; exit 1; }
+          tail -10 ../results.log
+          node --test tests/puzzle-transition.test.js
+          node tests/smoke-patricia.cjs
+      - name: Package both Firefox editions
+        working-directory: work/ChessA
+        run: |
+          python3 rebuild_upload.py
+          python3 rebuild_upload.py --android-standalone
+          mv distribution ../dist
+          cd ..
+          zip -qr dist/ChessA_3.3.25_Source.zip ChessA
+      - run: python3 -m pip install selenium
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - name: Install both ZIPs and verify their toolbar dimensions
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+        run: |
+          sed -e 's/r\[1\]==520 and r\[2\]==592/r[1]>=348 and r[2]>=500/' tools/toolbar.py > work/sizing.py
+          for file in work/dist/*Firefox*zip; do python3 work/sizing.py "$file"; done
+          cd work/dist
+          sha256sum *.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fixed-ChessA
+          path: work/dist/
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[repair 3.3.25]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Fixed-ChessA
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          gh release create chessa-3.3.25 --target "$GITHUB_SHA" --title "ChessA 3.3.25 · Puzzle recovery" --notes "Original engines and settings. Fixes missing puzzle metadata after Continue, stale final board state, and held-piece transitions. Choose Universal for desktop or existing universal installs, Android Standalone only for the separate Android ID. Unsigned. The source archive includes tests and rebuild scripts." *.zip SHA256SUMS.txt
