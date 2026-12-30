@@ -102,6 +102,7 @@ jobs:
         run: |
           python3 chessa/popup_test.py work/dist/*Universal.zip
           python3 chessa/popup_test.py work/dist/*Android.zip
+          python3 tools/continuation.py work/dist/*Universal.zip maia
       - name: Mozilla preflight
         if: always()
         run: |

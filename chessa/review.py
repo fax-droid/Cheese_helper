@@ -5,7 +5,7 @@ with zipfile.ZipFile('ChessA_3.3.26_Sources.zip','w',zipfile.ZIP_DEFLATED) as ou
     for folder in ('webbuild','chessa'):
         for f in Path(folder).rglob('*'):
             if f.is_file() and '__pycache__' not in f.parts:out.write(f)
-    for f in ('.github/workflows/chessa-plus.yml','native/download_engines.py','native/requirements.txt'):
+    for f in ('.github/workflows/chessa-plus.yml','native/download_engines.py','native/requirements.txt','tools/continuation.py'):
         out.write(f)
     out.write(next(Path('.').glob('ChessA_3.3.24*.zip')),compress_type=zipfile.ZIP_STORED)
     archive=Path('upstream.zip')
