@@ -1,0 +1,203 @@
+"""Regression cases for published ChessA, using the same loopback round fixture."""
+import time,sys
+from selenium.webdriver.support.ui import WebDriverWait
+
+def run(env,suite):
+    d,configure,setup,accepted,audit,status,end,diag,position,game,popup,w=[env[x] for x in
+        ('d','configure','setup','accepted','audit','get_status','end','diag','position','game','popup','w')]
+    errors=[]
+    def expect(cond,msg):
+        print('PASS' if cond else 'FAIL',msg,flush=True)
+        if not cond: errors.append(msg)
+    def switch(tab):
+        d.switch_to.window(tab)
+    def edit(**changes):
+        d.execute_script("""
+          for(const [id,value] of Object.entries(arguments[0])){
+            const e=document.getElementById(id);
+            if(e.type==='checkbox')e.checked=value;else e.value=value;
+            e.dispatchEvent(new Event(['autoNewGameLimit','skill','think'].includes(id)?'input':'change',{bubbles:true}));
+          }
+        """,changes)
+        time.sleep(.48)
+        assert all(status()['prefs'][k]==v for k,v in changes.items()),(changes,status()['prefs'])
+    def ready(placement):
+        def current(_):
+            s=status()['state']
+            return s if s.get('fen','').split(' ')[0]==placement and not s.get('thinking') and s.get('evalFen')==s['fen'] and s.get('suggestion') else False
+        try:return WebDriverWait(d,10,.15).until(current)
+        except Exception:raise AssertionError((placement,diag(d)))
+    if suite=='once':
+        for auto in [True,False]:
+            configure(d,'stockfish','both',auto=auto,level=21)
+            line=game(w)
+            tab=setup(line,'white',exact=not auto)
+            if not auto:
+                time.sleep(1.7)
+                switch(popup)
+                s=ready(line.board_fen())
+                expect('Bongcloud' in s['strengthMethod'] and s['suggestion']=='e1e2','manual offer before click')
+                edit(bongcloud=False)
+                s=ready(line.board_fen())
+                expect(s['suggestion']==s['bestMove'] and 'Bongcloud' not in s['strengthMethod'],'cancel unused offer')
+                edit(bongcloud=True)
+                s=ready(line.board_fen())
+                expect(s['suggestion']=='e1e2' and 'Bongcloud' in s['strengthMethod'],'rearmed unplayed offer')
+                # Click the popup control after the board has focus.
+                d.execute_script("setTimeout(()=>document.getElementById('playSelected').click(),550)")
+                switch(tab)
+            first=accepted()
+            expect(first=='e1e2',('first confirmed move',auto,first))
+            time.sleep(1.1)
+            line.push_uci(first)
+            if auto:
+                switch(popup);edit(automove=False);switch(tab)
+            d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(line))
+            time.sleep(1.3)
+            switch(popup)
+            for phase in ['opposite','refresh','engine-change','toggle']:
+                if phase=='refresh':d.execute_script("document.getElementById('refresh').click()")
+                if phase=='engine-change':configure(d,'built-in','both',auto=False,level=20)
+                if phase=='toggle':
+                    edit(bongcloud=False)
+                    edit(bongcloud=True)
+                time.sleep(.65)
+                s=ready(line.board_fen())
+                expect('Bongcloud' not in s['strengthMethod'] and s['suggestion']==s['bestMove'],
+                     ('one per game',phase,auto,s['strengthMethod'],s['suggestion'],s['bestMove']))
+            # Same board tab, same game, king returns home. Rewind to an earlier opening position.
+            switch(tab)
+            for u in ['b8c6','e2e1','g8f6']:line.push_uci(u)
+            d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(line))
+            time.sleep(1)
+            switch(popup)
+            s=ready(line.board_fen())
+            expect('Bongcloud' not in s['strengthMethod'],('returned king',s['strengthMethod']))
+            switch(tab)
+            d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(game(w)))
+            time.sleep(1.3);switch(popup)
+            s=ready(game(w).board_fen())
+            expect('Bongcloud' not in s['strengthMethod'],('same game revisited',s['strengthMethod']))
+            switch(tab)
+            d.execute_script("history.pushState(null,'','/game/newround' + arguments[0])",str(int(auto)))
+            time.sleep(1.8);switch(popup)
+            s=ready(game(w).board_fen())
+            expect('Bongcloud' in s['strengthMethod'] and s['suggestion']=='e1e2',('fresh game',s['strengthMethod']))
+            switch(tab);end()
+    elif suite=='clock':
+        configure(d,'built-in','bottom',auto=False,level=20)
+        edit(halveAtTen=True,clockBoostThreshold=10,clockBoostDivisor=4)
+        tab=setup(w,'white')
+        time.sleep(1.7)
+        for secs,rapid in [(11,False),(10,True),(20,True)]:
+            d.execute_script("document.querySelector('.rclock-bottom .time').textContent=arguments[0]",'00:'+str(secs))
+            time.sleep(.8)
+            switch(popup)
+            s=ready(game(w).board_fen())
+            expect(s.get('clockRapid')==rapid and s.get('clockSeconds')==secs and s.get('effectiveThinkMs')==(50 if rapid else 200),
+                ('clock',secs,s.get('clockSeconds'),s.get('clockRapid'),s.get('effectiveThinkMs')))
+            switch(tab)
+        end()
+        configure(d,'built-in','top',auto=False,level=20)
+        tab=setup(w,'black')
+        time.sleep(1.7);switch(popup)
+        s=ready(game(w).board_fen())
+        expect(s['resolvedSide']=='white' and not s['clockRapid'],('top after flip, reset',s['resolvedSide'],s['clockRapid']))
+        edit(forceChess960=True)
+        time.sleep(1)
+        expect(ready(game(w).board_fen())['chess960'],'force Chess960')
+        edit(forceChess960=False)
+        time.sleep(1)
+        expect(not ready(game(w).board_fen())['chess960'],'resume automatic variant')
+        edit(enabled=False)
+        switch(tab)
+        time.sleep(.8)
+        expect(not audit(),'master switch suspended play')
+        switch(popup);edit(enabled=True)
+        time.sleep(.9)
+        expect(bool(ready(game(w).board_fen())['suggestion']),'master switch restored analysis')
+        switch(tab);end()
+    elif suite=='results':
+        configure(d,'built-in','white',auto=False,level=20)
+        for result,labels,want in [('1-0',['New game','WP','GG'],['WP','New game']),
+                                   ('0-1',['New game','Accept rematch','WP','GG'],['GG','Accept rematch']),
+                                   ('1/2-1/2',['New game','Back to tournament','WP','GG'],['Back to tournament']),
+                                   ('1-0',['span:wp'],['wp']),('0-1',['span:gg'],['gg']),
+                                   ('1/2-1/2',['Revanche','Neuer Gegner'],['Revanche'])]:
+            chatOnly=labels[0].startswith('span:')
+            edit(autoNewGame=not chatOnly,autoNewGameLimitEnabled=True,ggOnLoss=True,wpOnWin=True,autoNewGameLimit=1)
+            tab=setup(w,'white');time.sleep(1.7)
+            d.execute_script("""
+             window.hits=[];
+             const app=document.querySelector('.round__app');
+             app.insertAdjacentHTML('beforeend','<div class="result-wrap"><p class="result"></p></div><div class="follow-up"></div><div class="mchat__presets"></div>');
+             app.querySelector('.result').textContent=arguments[0];
+             for(let l of arguments[1]){
+                const span=l.startsWith('span:');
+                const b=document.createElement(span?'span':'button');
+                if(span){l=l.slice(5);b.title=l==='wp'?'Well played':'Good game'}
+                if(l==='Revanche'){b.className='fbt rematch white glowing';b.title='Dein Gegner möchte eine neue Partie mit dir spielen'}
+                b.textContent=l;b.onclick=()=>hits.push(l);
+                app.querySelector(span?'.mchat__presets':'.follow-up').append(b);
+             }
+            """,result,labels)
+            time.sleep(3.6)
+            hits=d.execute_script('return hits')
+            expect(hits==want,('postgame',result,hits,want))
+            switch(popup);r=status();s=r['state']
+            if not chatOnly:expect(not r['prefs']['autoNewGame'] and s['autoNewGameCount']==1,('quota',s['autoNewGameCount']))
+            time.sleep(.85)
+            display=d.execute_script("return ['evalTitle','percentage','score'].map(i=>document.getElementById(i).textContent)")
+            expect(s['gameFinished'] and not s['suggestion'] and (result=='1/2-1/2' or display[2]!='+0.00'),('result display',result,display))
+            switch(tab);end()
+    elif suite in ('timing-on','timing-off','drag','hold'):
+        import statistics
+        from selenium.webdriver.common.action_chains import ActionChains
+        on=suite!='timing-off'
+        drag=suite=='drag'
+        configure(d,'built-in','white',bong=on,auto=True,level=20)
+        edit(delayFrom=.1,delayTo=.9,think=100,halveAtTen=False)
+        line=game('e2e4')
+        tab=setup(line,'white',mode='Drag' if drag else 'ClickOrDrag',player='white',exact=True)
+        time.sleep(1.4)
+        start=[];observed=[]
+        def update():
+            return d.execute_script("window.updateRound(arguments[0],arguments[1]);return Date.now()",*position(line))
+        for n in range(1, (4 if drag or suite=='hold' else 13)):
+            u=['e7e5','b8c6','g8f6','f8c5','d7d6','c8g4','h7h6','a7a6','b7b6','a6a5','b6b5','c6b4'][n-1]
+            if u not in [m.uci() for m in line.legal_moves]:
+                u=sorted(m.uci() for m in line.legal_moves if not m.promotion)[0]
+            line.push_uci(u)
+            start.append(update())
+            if suite=='hold':
+                board=d.find_element('css selector','cg-board')
+                ActionChains(d).move_to_element_with_offset(board,-210,150).click_and_hold().perform()
+                time.sleep(1.7)
+                expect(len((audit() or {}).get('moves',[]))==n-1,'No move while holding a piece')
+                ActionChains(d).release().perform()
+            WebDriverWait(d,12,.06).until(lambda _:len((audit() or {}).get('moves',[]))>=n)
+            r=audit()
+            assert r['legal'] and r['observed']==r['expected'] and len(r['moves'])==n,r
+            observed.append(r['ms'])
+            print('TURN',n,u,r['move'],r['ms']-start[-1],flush=True)
+            line.push_uci(r['move'])
+            update()
+            time.sleep(.16 if n%2 else 1.15)
+            assert len(audit()['moves'])==n
+        time.sleep(.9)
+        switch(popup)
+        rows=status()['state']['testTimings']
+        print('TIMERS',rows,flush=True)
+        expect(len(rows)==len(observed),('timer count',len(rows),len(observed)))
+        if len(rows)==len(observed):
+            for name,values in {
+              'chosen_ms':[r['extra'] for r in rows],
+              'turn_to_search_ms':[r['analysis']-t for r,t in zip(rows,start)],
+              'time_after_due_ms':[t-r['due'] for r,t in zip(rows,observed)],
+              'total_ms':[t-a for t,a in zip(observed,start)]}.items():
+                print(name,'median',statistics.median(values),'samples',values,flush=True)
+            expect(all(100<=r['extra']<=900 for r in rows),'all random waits bounded')
+            expect(all(len(r['attempts'])==1 for r in rows) or suite=='hold','one attempt per turn')
+        switch(tab);end()
+    else: raise ValueError(suite)
+    assert not errors,errors

@@ -157,8 +157,20 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Server,directory=tmp))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     d.get('about:blank')
-    addon=d.execute('INSTALL_ADDON',{'path':str(Path(sys.argv[1]).absolute()),'temporary':True})['value']
-    print('Exact unmodified ZIP',addon,d.capabilities['browserVersion'],flush=True)
+    package=Path(sys.argv[1]).absolute()
+    if sys.argv[2] in ('timing-on','timing-off','drag','hold'):
+        import zipfile
+        inp=package
+        package=Path(tmp).parent/('instrumented-'+Path(tmp).name+'.zip')
+        with zipfile.ZipFile(inp) as z, zipfile.ZipFile(package,'w') as obs:
+            for name in z.namelist():
+                if name!='manifest.json':obs.writestr(name,z.read(name))
+            manifest=json.loads(z.read('manifest.json'))
+            manifest['background']['scripts'].append('timing-observer.js')
+            obs.writestr('manifest.json',json.dumps(manifest))
+            obs.write(Path(__file__).with_name('timing-observer.js'),'timing-observer.js')
+    addon=d.execute('INSTALL_ADDON',{'path':str(package),'temporary':True})['value']
+    print('Firefox ZIP',package.name,addon,d.capabilities['browserVersion'],flush=True)
     time.sleep(.6)
     with d.context('chrome'):
         url=d.execute_script("return WebExtensionPolicy.getByID(arguments[0]).getURL('popup.html')",addon)
@@ -166,6 +178,11 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':5,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
+    if sys.argv[2] in ('results','once','clock','timing-on','timing-off','drag','hold'):
+        from extended import run
+        run(globals(),sys.argv[2])
+        server.shutdown()
+        sys.exit(0)
     if sys.argv[2]=='960':
         errors=[]
         for k in sys.argv[3:]:
