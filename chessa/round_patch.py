@@ -34,7 +34,7 @@ def apply(bg,edit):
     edit(bg,"if(!fresh.fen||!samePosition(fresh.fen,fen))","if(!snapshotMatches(fresh,fen))")
     edit(bg,"targetPlacement,deadlineMs=3200){",r"""targetPlacement,deadlineMs=3200,reply=null,tabUrl=''){
  let nextBoard='',replySeenAt=0;""")
-    edit(bg,"  await settleDelay(160);","  await settleDelay(115);")
+    edit(bg,"  await settleDelay(160);","  await settleDelay(nextBoard?85:160);")
     edit(bg,"  if(snap.placement===targetPlacement){",r"""  if(tabUrl&&state.tabUrl!==tabUrl)return {ok:false,reason:'Game changed during verification.',abort:true};
   if(reply&&snap.placement!==targetPlacement&&snap.placement!==initialPlacement&&reply(snap)){
    if(nextBoard!==snap.placement){nextBoard=snap.placement;replySeenAt=Date.now();}
@@ -124,3 +124,31 @@ setInterval(()=>{if(prefs.enabled&&prefs.halveAtTen&&state.tabId!=null&&!state.g
     if(action==='gg'||action==='wp')state.chatStatus=result.error||'No available chat control.';
     pending.push(action);
    }""")
+    edit(bg,"bongcloud:false,side:","bongcloud:false,kingWalk:false,kingRelative:true,kingTarget:'a3',side:")
+    edit(bg,"'voice','bongcloud','forceChess960'","'voice','bongcloud','kingWalk','kingRelative','forceChess960'")
+    edit(bg," if(typeof values.enginePath==='string')",r""" if(typeof values.kingTarget==='string'&&/^[a-h][1-8]$/i.test(values.kingTarget.trim()))s.kingTarget=values.kingTarget.trim().toLowerCase();
+ if(s.kingWalk&&s.bongcloud){if(values.bongcloud===true&&values.kingWalk!==true)s.kingWalk=false;else s.bongcloud=false;}
+ if(typeof values.enginePath==='string')""")
+    edit(bg,"'side','skill','bongcloud','engineType','enginePath','forceChess960','delayFrom'","'side','skill','bongcloud','kingWalk','kingTarget','kingRelative','engineType','enginePath','forceChess960','delayFrom'")
+    edit(bg,"old.forceChess960!==prefs.forceChess960)resetEngine();","old.forceChess960!==prefs.forceChess960||old.kingWalk!==prefs.kingWalk||old.kingTarget!==prefs.kingTarget||old.kingRelative!==prefs.kingRelative)resetEngine();")
+    edit(bg,"function resetEngine(){cancelPackedSearch(true);","function resetEngine(){clearWalk(true);cancelPackedSearch(true);")
+    edit(bg,"function stopForTerminal(fen,reason){",r"""function stopForTerminal(fen,reason){
+ clearWalk(true);""")
+    edit(bg,"if(!flipped||(prefs.side!=='top'&&prefs.side!=='bottom'))return false;",r"""if(!flipped||(prefs.side!=='top'&&prefs.side!=='bottom'&&!(prefs.kingWalk&&prefs.kingRelative)))return false;
+ clearWalk();""")
+    edit(bg,"effectiveThinkForPosition=state.effectiveThinkMs;state.live=","effectiveThinkForPosition=state.effectiveThinkMs;startWalk();state.live=")
+    edit(bg,r""" if(msg.id!==seq||!prefs.enabled||state.gameFinished)return;
+ state.thinking=false;""",r""" if(msg.id!==seq||!prefs.enabled||state.gameFinished)return;
+ if(prefs.kingWalk&&awaitWalk(msg))return;
+ state.walkStatus=msg.kingPlan?.status||'';
+ state.thinking=false;""")
+    edit(bg,"  state.isBongcloud=/^Bongcloud/",r"""  const plan=lastAnalysisResult.kingPlan;
+  if(plan?.move&&prefs.kingWalk&&plan.goal===walkGoal()){
+   state.suggestion=plan.move;
+   state.strengthMethod='King walk · '+plan.status;
+  }
+  state.isBongcloud=/^Bongcloud/""")
+    edit(bg,"if(!snapshotMatches(start,fen))",r"""if(prefs.kingWalk&&prefs.kingRelative&&walkGoal(start.orientation)!==walkGoal())return {ok:false,error:'King target changed with board orientation.',attempts};
+   if(!snapshotMatches(start,fen))""")
+    edit(bg,"if(!snapshotMatches(fresh,fen))",r"""if(prefs.kingWalk&&prefs.kingRelative&&walkGoal(fresh.orientation)!==walkGoal())return {ok:false,error:'King target changed with board orientation.',attempts};
+   if(!snapshotMatches(fresh,fen))""")

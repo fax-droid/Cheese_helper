@@ -49,9 +49,10 @@ edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition()
 edit(ext/'postgame.js',"if (prefs.wpOnWin && winner===side)actions.push('wp');","if (winner===side && (prefs.ggOnWin || prefs.wpOnWin))actions.push(prefs.ggOnWin?'gg':'wp');")
 import opening_patch
 opening_patch.apply(bg,edit)
+edit(ext/'move-check.js','toPlacement,deadPosition};','toPlacement,deadPosition,inCheck};')
 import round_patch
 round_patch.apply(bg,edit)
-with bg.open('a') as f:f.write('\n'+(here/'round-state.js').read_text()+'\n')
+with bg.open('a') as f:f.write('\n'+(here/'round-state.js').read_text()+'\n'+(here/'king-walk.js').read_text()+'\n')
 with bg.open('a') as f:f.write('\n'+(here/'controller.js').read_text())
 pack.mkdir()
 for name in ['player.js','search.js']:shutil.copyfile(here/name,pack/name)

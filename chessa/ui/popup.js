@@ -2,7 +2,7 @@
 // Fix desktop Firefox popup sizing while retaining a responsive full-page Android popup.
 if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '')) document.documentElement.classList.add('android-popup');
 const $=id=>document.getElementById(id);
-const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud'];
+const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud','kingWalk','kingTarget','kingRelative'];
 let busy=false,changed=false,platform='desktop';
 const pendingKeys=new Set(),drafts=new Set();
 function isBoardUrl(url){
@@ -53,7 +53,21 @@ function displaySettings(p){
  for(const key of keys){if(drafts.has(key))continue;const el=$(key);if(el.type==='checkbox')el.checked=!!p[key];else if(p[key]!==undefined)el.value=p[key];}
  showValues();$('uciRow').hidden=$('engineType').value!=='custom';
 }
+let walkView={};
+function showWalk(){
+ const active=$('kingWalk')?.checked;
+ if(!$('walkInfo')||!$('kingTarget')||!$('kingRelative'))return;
+ $('kingTarget').disabled=$('kingRelative').disabled=!active;
+ $('walkInfo').hidden=!active;
+ if(!active)return;
+ const square=$('kingTarget').value||'a3',bottom=walkView.boardOrientation;
+ const relative=$('kingRelative').checked;
+ const target=relative&&bottom==='black'?'hgfedcba'['abcdefgh'.indexOf(square[0])]+(9-Number(square[1])):square;
+ $('walkInfo').textContent=relative&&!bottom?'Waiting for board orientation':
+  'Target '+target+(walkView.walkStatus?' · '+walkView.walkStatus:' · Stockfish checks risk');
+}
 function showValues(){
+ showWalk();
  const key=$('engineType').value,maia=key==='maia',pack=packagedProfiles.has(key);
  const slider=$('skill'), note=$('engineNote');
  $('skillLabel').textContent=maia?'Maia training rating':key==='patricia'?'Patricia native level (21 = full)':pack?'Playing level (21 = full)':'Played move strength (1 = easy)';
@@ -97,6 +111,7 @@ function materialEstimate(fen){
  return kings==='Kk'||kings==='kK'?cp:null;
 }
 function displayState(s){
+ walkView=s;showWalk();
  if(show960!==!!s.chess960){show960=!!s.chess960;showValues();}
  platform=s.platform||'desktop';const android=platform==='android';$('platformNote').hidden=!android;$('customEngineOption').disabled=android;$('testNative').disabled=android;$('state').textContent=s.live||'Ready';if(s.autoNewGameLimitReached&&!pendingKeys.has('autoNewGame')&&!busy)$('autoNewGame').checked=false;const relative=['top','bottom'].includes($('side').value);$('sideInfo').hidden=!relative;$('sideInfo').textContent=relative?(s.resolvedSide?'Currently plays '+s.resolvedSide+' · '+(s.boardOrientation==='black'?'Black':'White')+' at bottom':'Waiting for board orientation'):'';const hasEval=s.cp!=null&&Number.isFinite(Number(s.cp))&&s.whiteChance!=null&&Number.isFinite(Number(s.whiteChance));const currentEval=hasEval&&!!s.fen&&s.evalFen===s.fen;const staleEval=hasEval&&!currentEval;
  const material=!currentEval?materialEstimate(s.fen):null;
@@ -172,6 +187,10 @@ for(const key of keys){
   continue;
  }
  const saveChange=()=>{
+  if(el.checked&&(key==='kingWalk'||key==='bongcloud')){
+   const other=key==='kingWalk'?'bongcloud':'kingWalk';
+   $(other).checked=false;pendingKeys.add(other);
+  }
   if(el.checked&&(key==='ggOnWin'||key==='wpOnWin')){
    const other=key==='ggOnWin'?'wpOnWin':'ggOnWin';
    $(other).checked=false;pendingKeys.add(other);
@@ -200,7 +219,7 @@ for(const key of keys){
   el.addEventListener('input',()=>drafts.add(key));
   el.addEventListener('input',showValues);
   el.addEventListener('change',saveChange);
- }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
+ }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','kingWalk','kingTarget','kingRelative','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
 }
 $('playSelected').addEventListener('click',async()=>{
  const button=$('playSelected');let received=false;button.disabled=true;

@@ -38,7 +38,24 @@
   <label><span><b>GG after win</b><small>Use the Good game preset when chat is available</small></span><input id="ggOnWin" type="checkbox"></label>
   <label><span><b>WP after win</b></span><input id="wpOnWin" type="checkbox"></label>
   <label><span><b>Bongcloud</b><small>One early king move per game, shared by both sides</small></span><input id="bongcloud" type="checkbox"></label>
+  <label><span><b>King walk</b><small>Prefer safe steps toward a target. Stops on arrival. Replaces Bongcloud.</small></span><input id="kingWalk" type="checkbox"></label>
  </div>
+ <div class="control selectline"><label for="kingTarget">Target square</label>
+  <select id="kingTarget" disabled>
+   <option>a1</option><option>a2</option><option selected>a3</option><option>a4</option><option>a5</option><option>a6</option><option>a7</option><option>a8</option>
+   <option>b1</option><option>b2</option><option>b3</option><option>b4</option><option>b5</option><option>b6</option><option>b7</option><option>b8</option>
+   <option>c1</option><option>c2</option><option>c3</option><option>c4</option><option>c5</option><option>c6</option><option>c7</option><option>c8</option>
+   <option>d1</option><option>d2</option><option>d3</option><option>d4</option><option>d5</option><option>d6</option><option>d7</option><option>d8</option>
+   <option>e1</option><option>e2</option><option>e3</option><option>e4</option><option>e5</option><option>e6</option><option>e7</option><option>e8</option>
+   <option>f1</option><option>f2</option><option>f3</option><option>f4</option><option>f5</option><option>f6</option><option>f7</option><option>f8</option>
+   <option>g1</option><option>g2</option><option>g3</option><option>g4</option><option>g5</option><option>g6</option><option>g7</option><option>g8</option>
+   <option>h1</option><option>h2</option><option>h3</option><option>h4</option><option>h5</option><option>h6</option><option>h7</option><option>h8</option>
+  </select>
+ </div>
+ <div class="toggles">
+  <label><span><b>Relative to board bottom</b><small>With Black below, a3 becomes h6</small></span><input id="kingRelative" type="checkbox" checked disabled></label>
+ </div>
+ <div class="control" id="walkInfo" role="status" hidden></div>
  </section>
  <div class="actions"><button id="playSelected" title="Play the recommended move for your side in the live game" disabled>Play suggestion</button><button id="refresh" title="Reanalyze position">↻</button></div>
  <div class="debug-wrap">

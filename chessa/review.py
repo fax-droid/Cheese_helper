@@ -51,4 +51,10 @@ The other four profiles switch to Patricia in Chess960. qa-board includes
 client integration tests, with source revisions pinned in the workflow.
 Full losslessly stores the original Stockfish and Reckless weights. No model
 downloads are needed by the extension.
+King walk uses the bundled Stockfish to compare a king step or clearance
+against an unrestricted reference. It skips overrides in check, at five seconds
+or less, or on missing scores. The relative target rotates by 180 degrees.
+A short search cannot guarantee a draw or win. King walk and Bongcloud
+are mutually exclusive. The target and settings persist. Arrival is tracked
+per side and square in memory while this game is retained.
 Build revision """+os.environ.get('GITHUB_SHA','local')+'\n')

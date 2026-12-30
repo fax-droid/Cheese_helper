@@ -77,6 +77,57 @@ def run(env,suite):
         d.execute_script("document.getElementById('delayTo').dispatchEvent(new Event('change',{bubbles:true}))")
         time.sleep(.6)
         p=status()['prefs'];expect(p['delayFrom']==.5 and p['delayTo']==2.7,('both endpoints saved',p['delayFrom'],p['delayTo']))
+    elif suite=='walk':
+        import chess
+        configure(d,'built-in','white',auto=False,level=20)
+        edit(kingTarget='a3',kingWalk=True,kingRelative=True)
+        expect(not status()['prefs']['bongcloud'],'King walk cancels ordinary Bongcloud')
+        expect(d.execute_script("return document.getElementById('kingTarget').options.length")==64,'64 target squares')
+        for side,fen,want,reply,finish,back,target,key in [
+            ('white','7k/8/8/8/8/8/7P/2K5 w - - 0 34','c1b2','h8g8','b2a3','g8h8','a3','built-in'),
+            ('black','5k2/p7/8/8/8/8/8/K7 b - - 0 34','f8g7','a1b1','g7h6','b1a1','h6','patricia')]:
+            configure(d,key,side,bong=False,auto=True,level=13)
+            line=chess.Board(fen)
+            tab=setup(line,side,exact=True)
+            for i,(wanted,other) in enumerate([(want,reply),(finish,back)]):
+                first=accepted(i+1)
+                expect(first==wanted,('automove toward '+target,first,wanted))
+                if first!=wanted:
+                    switch(popup);print('WALK failure',status()['state'].get('walkStatus'),diag(d),flush=True)
+                    raise AssertionError((first,wanted))
+                line.push_uci(first)
+                d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(line))
+                time.sleep(1.15)
+                if i==1:
+                    switch(popup);edit(automove=False);switch(tab)
+                line.push_uci(other)
+                d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(line))
+            time.sleep(1.35);switch(popup)
+            s=ready(line.board_fen())
+            expect(s.get('walkStatus')=='Reached '+target and 'King walk' not in s['strengthMethod'],('normal play on arrival',s.get('walkStatus'),s['strengthMethod']))
+            if side=='black':
+                edit(kingRelative=False)
+                s=ready(line.board_fen())
+                WebDriverWait(d,4).until(lambda _:d.execute_script("return document.getElementById('walkInfo').textContent.startsWith('Target a3')"))
+                expect(s.get('walkStatus')!='Reached h6','absolute a3 while Black at bottom')
+                edit(kingRelative=True)
+                expect(ready(line.board_fen()).get('walkStatus')=='Reached h6','restore rotated square on same position')
+            switch(tab);end()
+        for side,fen,unsafe in [('white','8/2N5/8/1q6/2k5/1R6/1K6/8 w - - 0 25','b2a3'),
+                                ('black','8/6k1/6r1/5K2/6Q1/8/5n2/8 b - - 0 25','g7h6'),
+                                ('white','7k/8/8/8/8/8/1P6/2K5 w - - 0 1','')]:
+            configure(d,'stockfish',side,bong=False,auto=False,level=21)
+            line=chess.Board(fen)
+            tab=setup(line,side,exact=True)
+            time.sleep(1.5);switch(popup);s=ready(line.board_fen())
+            diagWalk=(side,s['suggestion'],s.get('walkStatus'),s['strengthMethod'])
+            if unsafe:
+                expect(s['suggestion']!=unsafe and s['suggestion']==s['bestMove'] and 'Risk' in s.get('walkStatus',''),('avoid mate in one',diagWalk))
+            else:
+                expect(s['suggestion'] in ('b2b3','b2b4') and 'Clearing' in s.get('walkStatus',''),('prepare route',diagWalk))
+            switch(tab);end()
+        edit(bongcloud=True)
+        expect(not status()['prefs']['kingWalk'],'ordinary Bongcloud cancels King walk')
     elif suite=='once':
         for auto in [True,False]:
             configure(d,'stockfish','both',auto=auto,level=21)
