@@ -1,0 +1,24 @@
+name: Puzzle transition in Firefox
+on:
+  push:
+    paths: ['tools/continuation.py','.github/workflows/continuation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  continuation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install selenium
+          curl -fsSL --retry 4 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.3.25/ChessA_Firefox_Universal_Desktop_Android_3.3.25_UPDATE_EXISTING.zip' -o fixed.zip
+          echo '61be33861b1a77d42250dc4b8d1a6f4c3b9d9f43096f3e877a57e83cc7442684  fixed.zip' | sha256sum --check
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: python3 tools/continuation.py fixed.zip patricia
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
