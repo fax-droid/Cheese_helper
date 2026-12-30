@@ -15,7 +15,8 @@ const app=document.querySelector('.round__app');
 const opposite=c=>c==='white'?'black':'white';
 const side=f=>f.split(' ')[1]==='w'?'white':'black';
 function display(f,history){
- if(exact)app.dataset.fen=f;
+ if(exact===true)app.dataset.fen=f;
+ if(exact==='short')app.dataset.fen=f.split(' ').slice(0,4).join(' ');
  for(const [where,c] of [['top',opposite(orientation)],['bottom',orientation]]){
    const el=document.querySelector('.rclock-'+where);
    el.classList.add('rclock-'+c);
@@ -23,6 +24,7 @@ function display(f,history){
  }
  const list=document.querySelector('dv2x');
  list.replaceChildren();
+ if(exact==='missing'||exact==='short')return;
  for(const s of history.slice(1)){
    if(s.ply%2){const n=document.createElement('ukxz');n.textContent=(s.ply+1)/2;list.append(n)}
    const el=document.createElement('aux8');

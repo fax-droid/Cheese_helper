@@ -101,6 +101,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':5,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
+    assert all(k in entries or k in ('round','prefs','cutoff') for k in sys.argv[2:])
     if 'round' in sys.argv[2:]:
         configure(d,'stockfish','white',bong=False,level=21)
         line=game('e2e4')
@@ -136,7 +137,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
                 raise
             end()
     if 'cutoff' in sys.argv[2:]:
-        for explicit in [True,False]:
+        for explicit in [True,False,'missing','short']:
             configure(d,'stockfish','white',level=21)
             setup(w+' g1f3 b8c6 f1c4 f8c5','white',exact=explicit)
             played=accepted()
@@ -174,9 +175,11 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
             WebDriverWait(d,3,.1).until(lambda w:'extra wait 4.0 s' in diag(d)[0] and 'Play: e1e2' in diag(d)[3])
         except TimeoutException:raise AssertionError(diag(d))
         print('PENDING',diag(d),flush=True)
+        assert 'Automove off' not in diag(d)[0]
         d.execute_script("document.getElementById('automove').click()")
         time.sleep(.5)
         assert not d.execute_async_script("const done=arguments[0];browser.runtime.sendMessage({type:'GET'}).then(x=>done(x.prefs.automove))")
+        WebDriverWait(d,3,.1).until(lambda w:'Automove off' in diag(d)[0] and 'extra wait' not in diag(d)[0])
         d.switch_to.window(tab)
         time.sleep(4.5)
         assert not audit(),audit()

@@ -46,6 +46,8 @@ edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition()
        state.suggestion='';waitingPlan=null;
        if(waitingTimer){clearTimeout(waitingTimer);waitingTimer=null;}
      }""")
+import opening_patch
+opening_patch.apply(bg,edit)
 with bg.open('a') as f:f.write('\n'+(here/'controller.js').read_text())
 pack.mkdir()
 for name in ['player.js','search.js']:shutil.copyfile(here/name,pack/name)

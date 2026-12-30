@@ -1,8 +1,8 @@
-"""Source for both 3.3.26 editions, with the original input and upstream projects."""
+"""Source for both 3.3.27 editions, with the original input and upstream projects."""
 from pathlib import Path
 import zipfile,subprocess,hashlib,os
-with zipfile.ZipFile('ChessA_3.3.26_Sources.zip','w',zipfile.ZIP_DEFLATED) as out:
-    for folder in ('webbuild','chessa'):
+with zipfile.ZipFile('ChessA_3.3.27_Sources.zip','w',zipfile.ZIP_DEFLATED) as out:
+    for folder in ('webbuild','chessa','qa3326','qa-board'):
         for f in Path(folder).rglob('*'):
             if f.is_file() and '__pycache__' not in f.parts:out.write(f)
     for f in ('.github/workflows/chessa-plus.yml','native/download_engines.py','native/requirements.txt','tools/continuation.py'):
@@ -15,7 +15,7 @@ with zipfile.ZipFile('ChessA_3.3.26_Sources.zip','w',zipfile.ZIP_DEFLATED) as ou
         for name in source.namelist():
             if name.startswith('upstream/'):
                 out.writestr(name,source.read(name),compress_type=zipfile.ZIP_DEFLATED if name.endswith('.nnue') else zipfile.ZIP_STORED)
-    out.writestr('BUILD.txt',"""ChessA 3.3.26
+    out.writestr('BUILD.txt',"""ChessA 3.3.27
 See .github/workflows/chessa-plus.yml for the build and test environment.
 Start from a clean copy of this folder for each edition. The original bundle
 includes the original reviewable Patricia 5.1 source, test suite and add-ons.
@@ -31,7 +31,7 @@ python3 webbuild/go.py
 python3 webbuild/assets.py
 python3 webbuild/reckless.py
 python3 webbuild/maia.py
-python3 chessa/prepare.py 3.3.26
+python3 chessa/prepare.py 3.3.27
 # For compact only
 python3 chessa/optimize.py
 python3 chessa/plus.py compact
