@@ -48,7 +48,16 @@ def pack(folder):
         for p,n,a,*_ in rows:mem[a:a+n]=data[p:p+n]
         matrices=[]
         if name=='reckless':
-            start=max(rows,key=lambda s:s[1])[2]
+            # The first segment also holds Rust constants. Match the exact
+            # published NNUE payload before changing any model bytes.
+            net=Path('work/v54-5478683c.nnue')
+            subprocess.run(['curl','-fsSL','--retry','4','https://github.com/codedeliveryservice/RecklessNetworks/releases/download/networks/'+net.name,'-o',str(net)],check=True)
+            model=net.read_bytes()
+            assert hashlib.sha256(model).hexdigest()=='5478683cb1bababde29ae8f29468a99846726548fc6a0ed54cac40ab6d38efbf'
+            start=mem.find(model)
+            assert start>=0 and mem.count(model)==1,(len(model),start)
+            print('Reckless weights found at',start,'model size',len(model))
+            del model
             matrices=[(start,51351552,768,1),(start+51351552,11796480,768,2)]
         else:
             marker=b'COMPRESSED_LEB128'
@@ -67,7 +76,7 @@ def pack(folder):
             if name=='reckless' and i==0:
                 from reckless_q3 import pack_q3
                 compressed,reconstructed=pack_q3(bytes(mem[base:base+size]))
-                p=max(rows,key=lambda s:s[1])[0]
+                p,=[pos+base-addr for pos,n,addr,*_ in rows if addr<=base and base+size<=addr+n]
                 assert len(reconstructed)==size and data[p:p+size]==mem[base:base+size]
                 data=bytearray(data)
                 data[p:p+size]=reconstructed

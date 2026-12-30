@@ -79,3 +79,10 @@ compress(assets)
 assert len(list(assets.glob('maia-*.pb.gz')))==9
 shutil.copytree(assets,pack/'engines')
 print('Game engines installed',list(p.name for p in assets.iterdir()))
+
+# The original suite matched literal source lines. Update those three checks
+# for multiple range types and the additional pending-edit guard.
+edit('tests/background-race-regressions.test.js',r'if\(!changed\)displaySettings',r'if\(!changed&&!pendingKeys\.size\)displaySettings')
+edit('tests/clock-boost.test.js',r"""assert.match(js,/\$\('skill'\)\.max=\$\('engineType'\)\.value==='patricia'\?'21':'20'/);""","""assert(js.includes("$('skill').max=String(maxSkill(displayedEngine))"));
+ assert(js.includes("key==='maia'?9:key==='patricia'||packagedProfiles.has(key)?21:20"));""")
+edit('tests/patricia-wasm.test.js',r"\['built-in','custom','patricia'\]",r"\['built-in','custom','patricia','maia','stockfish','rodent','zahak','reckless'\]")

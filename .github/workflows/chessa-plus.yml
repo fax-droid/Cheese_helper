@@ -69,6 +69,10 @@ jobs:
           fi
           python3 webbuild/maia.py
           python3 chessa/prepare.py 3.3.26
+          if [ "${{ matrix.edition }}" = compact ]; then
+            sudo apt-get install -y --no-install-recommends binaryen
+            python3 chessa/optimize.py
+          fi
           python3 chessa/plus.py ${{ matrix.edition }}
       - name: Run existing and new regressions
         working-directory: work/ChessA
@@ -112,3 +116,36 @@ jobs:
           path: work/dist/
           compression-level: 0
           if-no-files-found: error
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 chessa/review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChessA-source
+          path: ChessA_3.3.26_Sources.zip
+          compression-level: 0
+  publish:
+    needs: [edition,source]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release ChessA 3.3.26]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ChessA-*
+          merge-multiple: true
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum -c full.sha256
+          sha256sum -c compact.sha256
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create chessa-3.3.26 --target "$GITHUB_SHA" --title "ChessA 3.3.26 · Full and compact" --notes "Choose compact Universal for the smaller offline add-on or full Universal for original model precision. The separate Android ID is for standalone installations. Use one edition at a time. Both include Patricia 5.1, Stockfish 19, Rodent, Zahak, Reckless, nine Maia models and the original built-in engine. Compact uses Stockfish Lite and lower-precision Reckless threat weights. No engine downloads at runtime. The five added engines use independent Stockfish evaluation and fall back to Patricia for Chess960. Unsigned. Source includes build instructions." *.zip SHA256SUMS.txt
