@@ -22,9 +22,10 @@
       if(player)player.close();
     }
     close(){this.closed=true;this.cancel();}
-    async run({key,fen='startpos',moves=[],level,ms,score}={}){
+    async run({key,fen='startpos',moves=[],level,ms,score,history}={}){
       if(this.closed)throw aborted();
-      if(this.active||key!==this.key)this.cancel();
+      if(this.active||key!==this.key||(key==='zahak'&&level!==this.lastLevel))this.cancel();
+      this.lastLevel=level;
       if(typeof key!=='string'||!Object.prototype.hasOwnProperty.call(limits,key))throw Error('Unknown local engine');
       if(typeof fen!=='string'||!fen.trim())throw Error('Expected startpos or FEN');
       const start=fen.trim();
@@ -34,9 +35,9 @@
       for(const token of list){
         if(!board.move(token))throw Error('Invalid move in position history');
       }
-      if(board.isGameOver())return '0000';
+      if(board.isCheckmate()||board.isStalemate()||board.isInsufficientMaterial())return '0000';
       const strength=bound(level,1,limits[key],key==='maia'?5:21);
-      const duration=bound(ms,1,60000,750);
+      const duration=bound(ms,0,60000,750);
       if(!this.player){
         this.player=new globalThis.ChessAPlayer(key);
         this.key=key;
@@ -48,7 +49,7 @@
         if(this.active===job)score(value);
       }:undefined;
       try{
-        const search=this.player.play(board,strength,duration,emit);
+        const search=this.player.play(board,strength,duration,emit,history);
         const move=await Promise.race([abort,search]);
         if(this.active!==job)throw aborted();
         return move;

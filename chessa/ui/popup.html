@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="popup.css"></head>
+<body><main>
+ <header><div class="mark">♞</div><div><h1>ChessA</h1><small id="versionLabel">Firefox</small></div><label class="switch"><input type="checkbox" id="enabled" aria-label="Enable ChessA"><span class="track"></span></label></header>
+ <p id="platformNote" class="platform-note" hidden>Keep the game visible on Android. Background tabs can pause. Custom UCI requires desktop Firefox.</p>
+ <section class="evaluation"><div class="evtop"><span id="evalTitle">Winning chance</span><span id="percentage">White 50% · Black 50%</span></div><div class="bar"><div id="whitebar" style="width:50%"></div></div><div class="evbottom"><span>White</span><strong id="score">—</strong><span>Black</span></div></section>
+ <section class="settings">
+ <div class="control engine-selector selectline"><label for="engineType">Engine</label>
+ <select id="engineType" aria-describedby="engineNote">
+  <option value="built-in">Built-in</option>
+  <option value="patricia">Patricia 5.1 (WASM)</option>
+  <option value="stockfish">Stockfish 19 · 3805 Elo · 8 CPU</option>
+  <option value="maia">Maia · 1100–1900 training ratings</option>
+  <option value="reckless">Reckless 0.9.0 · 3811 Elo* · 8 CPU</option>
+  <option value="rodent">Rodent V 1.2 · 3544 Elo · 1 CPU</option>
+  <option value="zahak">Zahak 10.0 · 3442 Elo · 8 CPU</option>
+  <option id="customEngineOption" value="custom">Custom UCI (.exe)</option>
+ </select>
+ <small id="engineNote" hidden></small></div>
+ <div class="analysis-fixed"><strong>Analysis</strong><span id="analysisEngine">Full engine strength · fixed</span></div>
+ <div class="control"><label id="skillLabel" for="skill">Played move strength (1 = easy)</label><output id="skillValue">20</output><input type="range" id="skill" min="1" max="21" step="1"></div>
+ <div class="control"><label for="think">Analysis time</label><output id="thinkValue">1.8 s</output><input type="range" id="think" min="0" max="15000" step="50"></div>
+ <div class="uci-row" id="uciRow" hidden><label for="enginePath">Engine executable (.exe)</label><input id="enginePath" type="text" placeholder="C:\Chess\stockfish.exe" autocomplete="off" spellcheck="false"><small>One-time Windows helper setup required. Supports UCI engines.</small><button type="button" id="testNative" class="helper-button">Test helper</button><small id="nativeStatus">Helper not tested</small></div>
+ <div class="delay-row"><label>Random move delay (seconds)</label><div class="delay-fields"><label for="delayFrom">From <input type="number" id="delayFrom" min="0" max="600" step="0.1" value="0"></label><label for="delayTo">To <input type="number" id="delayTo" min="0" max="600" step="0.1" value="2"></label></div></div>
+ <div class="toggles clock-toggle"><label><span><b>Low-clock speed-up</b><small>Reduce analysis time and random move delay when the selected clock runs low</small></span><input id="halveAtTen" type="checkbox"></label></div>
+ <div class="clock-boost-controls" id="clockBoostControls">
+  <div class="control"><label for="clockBoostThreshold">Activate at or below</label><output id="clockBoostThresholdValue">10 s</output><input type="range" id="clockBoostThreshold" min="1" max="600" step="1" value="10" aria-label="Clock time remaining to activate speed-up, in seconds"></div>
+  <div class="control"><label for="clockBoostDivisor">Divide both times by</label><output id="clockBoostDivisorValue">2×</output><input type="range" id="clockBoostDivisor" min="1" max="10" step="1" value="2" aria-label="Analysis time and random delay divisor"></div>
+ </div>
+ <div class="toggles"><label><span><b>Force Chess960</b><small>Use for Fischer Random games when the variant is not auto-detected</small></span><input id="forceChess960" type="checkbox"></label></div>
+ <div class="control selectline"><label for="side">Engine plays</label><select id="side"><option value="white">White</option><option value="black">Black</option><option value="both">Both</option><option value="top">Top of board</option><option value="bottom">Bottom of board</option></select><small id="sideInfo" hidden></small></div>
+ <div class="toggles">
+  <label><span><b>Automove</b><small>Try playing calculated moves on the visible board</small></span><input id="automove" type="checkbox"></label>
+  <label><span><b>Voice suggestion</b><small>Speak recommended moves</small></span><input id="voice" type="checkbox"></label>
+   <label><span><b>Auto new game</b><small>Press New game after a confirmed result</small></span><input id="autoNewGame" type="checkbox"></label>
+  <label><span><b>Puzzle failure fallback</b><small>After repeated failed puzzle moves: View solution, then Next puzzle. Independent of Auto new game.</small></span><input id="puzzleFailureFallback" type="checkbox"></label>
+  <div class="auto-new-limit"><label><input id="autoNewGameLimitEnabled" type="checkbox"><span>Limit</span></label><label for="autoNewGameLimit">Stop after <input id="autoNewGameLimit" type="number" min="1" max="999" step="1" value="5"></label></div>
+  <label><span><b>GG after loss</b></span><input id="ggOnLoss" type="checkbox"></label>
+  <label><span><b>WP after win</b></span><input id="wpOnWin" type="checkbox"></label>
+  <label><span><b>Bongcloud</b><small>Prefer an early king advance when legal</small></span><input id="bongcloud" type="checkbox"></label>
+ </div>
+ </section>
+ <div class="actions"><button id="playSelected" title="Play the recommended move for your side in the live game" disabled>Play suggestion</button><button id="refresh" title="Reanalyze position">↻</button></div>
+ <div class="debug-wrap">
+  <button type="button" id="debugToggle" class="debug-toggle" aria-expanded="false" aria-controls="debugPanel">Debug</button>
+  <section id="debugPanel" class="debug-panel" hidden>
+   <div class="state" id="state" role="status">Checking extension…</div>
+   <section class="diagnostics"><small id="searchStats">Search: not started</small><small id="latencyStats">Latency: waiting for game</small><small id="clockStatus" hidden></small><small id="tabGuard">Tab guard: checking…</small><small id="postGameStatus">Post-game: waiting</small><small id="diag">Move diagnostics: no attempts yet</small></section>
+   <footer><span id="source">No position</span><span id="lastmove">—</span></footer>
+  </section>
+ </div>
+
+</main><script src="popup.js"></script></body></html>

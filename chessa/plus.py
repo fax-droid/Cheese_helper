@@ -1,0 +1,81 @@
+"""Add five offline players to the repaired ChessA build while retaining Patricia 5.1."""
+from pathlib import Path
+import json,shutil,hashlib,sys,subprocess
+here=Path(__file__).parent
+root=Path('work/ChessA')
+ext=root/'extension'
+pack=ext/'chessa-pack'
+assets=Path('webext/engines')
+tiny=sys.argv[1]=='compact'
+m=json.loads((ext/'manifest.json').read_text())
+m['description']='Local chess analysis with Patricia, Stockfish, Maia, Reckless, Rodent, Zahak, built-in search and optional desktop UCI.'
+scripts=m['background']['scripts']
+scripts[-1:-1]=['chessa-pack/engines/chess.js','chessa-pack/player.js','chessa-pack/search.js']
+(ext/'manifest.json').write_text(json.dumps(m,indent=2))
+for p in (here/'ui').glob('popup.*'):shutil.copyfile(p,ext/p.name)
+def edit(file,old,new):
+    s=file.read_text()
+    if old not in s:raise RuntimeError('Missing source anchor '+old)
+    file.write_text(s.replace(old,new))
+bg=ext/'background.js'
+edit(bg,"['built-in','custom','patricia'].includes(values.engineType)","['built-in','custom','patricia','maia','stockfish','rodent','zahak','reckless'].includes(values.engineType)")
+edit(bg,"s.engineType==='patricia'?21:20","s.engineType==='maia'?9:(s.engineType==='patricia'||isPacked(s.engineType)?21:20)")
+edit(bg,"function resetEngine(){","function resetEngine(){cancelPackedSearch(true);")
+edit(bg," seq++;\n if(waitingTimer)"," seq++;cancelPackedSearch();\n if(waitingTimer)")
+edit(bg,"if(prefs.engineType==='custom'){analyzeCustom","""if(isPacked(prefs.engineType)&&!state.chess960){void runPackedSearch(seq,lastFen,effectiveThinkForPosition);}
+  else if(prefs.engineType==='custom'){analyzeCustom""")
+edit(bg,"else if(prefs.engineType==='patricia'){\n   if(!patriciaSession)","""else if(prefs.engineType==='patricia'||(state.chess960&&isPacked(prefs.engineType))){
+   if(!patriciaSession)""")
+edit(bg,"if(sideMatches(lastFen)&&prefs.skill<=20){","if(prefs.engineType==='patricia'&&sideMatches(lastFen)&&prefs.skill<=20){")
+edit(bg,"if(prefs.engineType==='patricia'&&prefs.skill<=20){","""if(isPacked(prefs.engineType)&&!state.chess960){
+   const r=lastAnalysisResult;
+   state.suggestion='';
+   if(r.packedKey!==prefs.engineType||r.packedLevel!==prefs.skill||!r.packedChoice)return;
+   const bong=prefs.bongcloud?selectPlayedMove(r,state.fen,20,Math.random,true):null;
+   const override=bong&&/^Bongcloud/.test(bong.method);
+   state.suggestion=override?bong.move:r.packedChoice;
+   state.strengthMethod=(override?'Bongcloud · ':'')+packedEngines[r.packedKey]+(r.packedKey==='maia'?' '+(1000+100*r.packedLevel):' level '+r.packedLevel);
+  }else if(isPacked(prefs.engineType)&&state.chess960){
+   const choice=selectPlayedMove(lastAnalysisResult,state.fen,20,Math.random,prefs.bongcloud);
+   state.suggestion=choice.move;
+   state.strengthMethod='Chess960 · Patricia 5.1 full-strength fallback';
+  }else if(prefs.engineType==='patricia'&&prefs.skill<=20){""")
+edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition();","""if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition();
+     if(isPacked(prefs.engineType)&&!state.chess960&&old.skill!==prefs.skill){
+       cancelPackedSearch();seq++;lastCompleted='';lastAnalysisResult=null;queued=false;state.thinking=false;
+       state.suggestion='';waitingPlan=null;
+       if(waitingTimer){clearTimeout(waitingTimer);waitingTimer=null;}
+     }""")
+with bg.open('a') as f:f.write('\n'+(here/'controller.js').read_text())
+pack.mkdir()
+for name in ['player.js','search.js']:shutil.copyfile(here/name,pack/name)
+for name in ('maia.js','policy-worker.js','unpack.js','weights-rans.js','stockfish-worker.js'):
+    shutil.copyfile(Path('webbuild')/name,assets/name)
+edit(assets/'chess.js','globalThis.Chess=','globalThis.ChessAPosition=')
+shutil.copyfile('webbuild/NOTICES.txt',pack/'NOTICES.txt')
+if tiny:
+    for old in assets.glob('stockfish-19-single.*'):old.unlink()
+    (assets/'stockfish-worker.js').unlink()
+    for extn,sha in [('js','2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c'),('wasm','ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de')]:
+        p=assets/('stockfish-19-lite-single.'+extn)
+        subprocess.run(['curl','-fsSL','--retry','4','https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/'+p.name,'-o',str(p)],check=True)
+        assert hashlib.sha256(p.read_bytes()).hexdigest()==sha
+    edit(pack/'player.js','stockfish-worker.js','stockfish-19-lite-single.js')
+    edit(bg,"stockfish:'Stockfish 19'","stockfish:'Stockfish 19 Lite'")
+    edit(ext/'popup.html','Stockfish 19 · 3805 Elo · 8 CPU','Stockfish 19 Lite · uncalibrated')
+    edit(ext/'popup.html','Reckless 0.9.0 · 3811 Elo* · 8 CPU','Reckless 0.9 Q3 · uncalibrated')
+    edit(ext/'popup.js','Stockfish 19 · Full strength','Stockfish 19 Lite · Full strength')
+    edit(ext/'popup.js',"key==='patricia'?'CCRL", """key==='stockfish'?'Compact network. The full model’s rating does not apply.':
+  key==='reckless'?'Three-bit threat weights. Playing strength is uncalibrated.':
+  key==='patricia'?'CCRL""")
+    with (pack/'NOTICES.txt').open('a') as f:f.write('\nCompact edition: Stockfish 19 Lite single-thread. Reckless threat weights are quantized to 3 bits. Original native ratings do not apply.\n')
+    shutil.copyfile(here/'reckless-q3.js',assets/'reckless-q3.js')
+    edit(assets/'unpack.js','if(stride===1)',"if(stride===3){importScripts('reckless-q3.js');self.decodeRecklessQ3(block,weights.subarray(offset,offset+size));}else if(stride===1)")
+    from compact_q3 import pack as compress
+else:
+    sys.path.insert(0,'webbuild')
+    from compact import pack as compress
+compress(assets)
+assert len(list(assets.glob('maia-*.pb.gz')))==9
+shutil.copytree(assets,pack/'engines')
+print('Game engines installed',list(p.name for p in assets.iterdir()))

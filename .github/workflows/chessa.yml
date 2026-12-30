@@ -1,7 +1,7 @@
 name: ChessA engines
 on:
   push:
-    paths: ['chessa/**','.github/workflows/chessa.yml']
+    paths: ['chessa/extract.py','chessa/firefox.py','.github/workflows/chessa.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,0 +1,114 @@
+name: ChessA full and compact
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'chessa/**'
+      - '.github/workflows/chessa-plus.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [reckless, assets, go]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: webext/engines
+          key: web-${{ matrix.build }}-${{ hashFiles(format('webbuild/{0}.py', matrix.build)) }}
+      - if: steps.cache.outputs.cache-hit != 'true' && matrix.build == 'reckless'
+        run: rustup target add wasm32-unknown-unknown
+      - if: steps.cache.outputs.cache-hit != 'true' && matrix.build == 'go'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - if: steps.cache.outputs.cache-hit != 'true' && matrix.build == 'patricia'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends emscripten
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python3 webbuild/${{ matrix.build }}.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.build }}
+          path: webext/engines
+          if-no-files-found: error
+  edition:
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [full,compact]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: webext/engines
+          pattern: '{assets,go,reckless}'
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          python3 -m pip install selenium numpy
+          if ! command -v wasm-ld >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends lld
+          fi
+          python3 webbuild/maia.py
+          python3 chessa/prepare.py 3.3.26
+          python3 chessa/plus.py ${{ matrix.edition }}
+      - name: Run existing and new regressions
+        working-directory: work/ChessA
+        run: |
+          node --test --test-reporter=tap --test-force-exit tests/*.test.js > ../results.log || { grep -A18 '^not ok' ../results.log | cut -c1-300 | head -150; tail -10 ../results.log; exit 1; }
+          tail -10 ../results.log
+          node tests/smoke-patricia.cjs
+      - name: Package both Firefox editions
+        working-directory: work/ChessA
+        if: always()
+        run: |
+          set -eu
+          test -f extension/chessa-pack/engines/maia.wasm
+          python3 rebuild_upload.py
+          python3 rebuild_upload.py --android-standalone
+          mkdir ../dist
+          mv distribution/*Universal*.zip ../dist/ChessA_3.3.26_${{ matrix.edition }}_Universal.zip
+          mv distribution/*Standalone*.zip ../dist/ChessA_3.3.26_${{ matrix.edition }}_Android.zip
+          cd ../dist; wc -c *.zip; sha256sum *.zip | tee ${{ matrix.edition }}.sha256
+      - uses: browser-actions/setup-firefox@v1
+        if: always()
+        id: firefox
+      - name: Test released GUI and local search on Firefox
+        if: always()
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+        run: |
+          python3 chessa/popup_test.py work/dist/*Universal.zip
+          python3 chessa/popup_test.py work/dist/*Android.zip
+      - name: Mozilla preflight
+        if: always()
+        run: |
+          npm install --ignore-scripts --no-save addons-linter@10.18.0
+          for f in work/dist/*.zip; do
+            node_modules/.bin/addons-linter "$f" --output=json > lint.json || true
+            python3 -c 'import json;r=json.load(open("lint.json"));print(r["summary"]);print([(e["code"],e.get("file")) for e in r["errors"]+r["warnings"]][:10]);assert not r["errors"]'
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChessA-${{ matrix.edition }}
+          path: work/dist/
+          compression-level: 0
+          if-no-files-found: error
