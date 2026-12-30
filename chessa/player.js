@@ -49,6 +49,7 @@ class Player {
     if(!this.ready){
       await this.exchange(['uci'],l=>l.trim()==='uciok'?true:undefined);
       const startup=['ucinewgame'];
+      if(board.chess960===true)startup.unshift('setoption name UCI_Chess960 value true');
       if(key==='stockfish')startup.push('setoption name Hash value 32');
       await this.exchange([...startup,'isready'],l=>l.trim()==='readyok'?true:undefined);
       this.ready=true;

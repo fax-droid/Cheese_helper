@@ -26,7 +26,7 @@ function display(f,history){
  const list=document.querySelector('dv2x');
  list.replaceChildren();
  if(exact==='missing'||exact==='short')return;
- for(const s of history.slice(1)){
+ for(const s of history.slice(1,exact==='stale'?3:undefined)){
    if(s.ply%2){const n=document.createElement('ukxz');n.textContent=(s.ply+1)/2;list.append(n)}
    const el=document.createElement('aux8');
    el.textContent=s.san;

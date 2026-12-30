@@ -1,7 +1,5 @@
 name: Check released ChessA Compact in Firefox
 on:
-  push:
-    paths: ['qa3326/**','.github/workflows/test-compact.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +16,11 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          curl -fsSL --retry 4 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.3.26/ChessA_3.3.26_compact_Universal.zip' -o compact.zip
-          echo '9c861a1a5203ac7edb46293a6cb1b7edea7066b99d097de1e7f35ca772c93577  compact.zip' | sha256sum --check
+          base='https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.3.28'
+          name=ChessA_3.3.28_compact_Universal.zip
+          curl -fsSL --retry 4 "$base/$name" -o "$name"
+          curl -fsSL --retry 4 "$base/SHA256SUMS.txt" | grep -F "$name" | sha256sum -c
+          cp "$name" compact.zip
           python3 -m pip install selenium chess
       - uses: browser-actions/setup-firefox@v1
         id: firefox

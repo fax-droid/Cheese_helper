@@ -22,12 +22,12 @@ edit(bg,"['built-in','custom','patricia'].includes(values.engineType)","['built-
 edit(bg,"s.engineType==='patricia'?21:20","s.engineType==='maia'?9:(s.engineType==='patricia'||isPacked(s.engineType)?21:20)")
 edit(bg,"function resetEngine(){","function resetEngine(){cancelPackedSearch(true);")
 edit(bg," seq++;\n if(waitingTimer)"," seq++;cancelPackedSearch();\n if(waitingTimer)")
-edit(bg,"if(prefs.engineType==='custom'){analyzeCustom","""if(isPacked(prefs.engineType)&&!state.chess960){void runPackedSearch(seq,lastFen,effectiveThinkForPosition);}
+edit(bg,"if(prefs.engineType==='custom'){analyzeCustom","""if(usesPackedPlayer(prefs.engineType,state.chess960)){void runPackedSearch(seq,lastFen,effectiveThinkForPosition);}
   else if(prefs.engineType==='custom'){analyzeCustom""")
-edit(bg,"else if(prefs.engineType==='patricia'){\n   if(!patriciaSession)","""else if(prefs.engineType==='patricia'||(state.chess960&&isPacked(prefs.engineType))){
+edit(bg,"else if(prefs.engineType==='patricia'){\n   if(!patriciaSession)","""else if(prefs.engineType==='patricia'||(state.chess960&&isPacked(prefs.engineType)&&prefs.engineType!=='stockfish')){
    if(!patriciaSession)""")
 edit(bg,"if(sideMatches(lastFen)&&prefs.skill<=20){","if(prefs.engineType==='patricia'&&sideMatches(lastFen)&&prefs.skill<=20){")
-edit(bg,"if(prefs.engineType==='patricia'&&prefs.skill<=20){","""if(isPacked(prefs.engineType)&&!state.chess960){
+edit(bg,"if(prefs.engineType==='patricia'&&prefs.skill<=20){","""if(usesPackedPlayer(prefs.engineType,state.chess960)){
    const r=lastAnalysisResult;
    state.suggestion='';
    if(r.packedKey!==prefs.engineType||r.packedLevel!==prefs.skill||!r.packedChoice)return;
@@ -41,7 +41,7 @@ edit(bg,"if(prefs.engineType==='patricia'&&prefs.skill<=20){","""if(isPacked(pre
    state.strengthMethod='Chess960 · Patricia 5.1 full-strength fallback';
   }else if(prefs.engineType==='patricia'&&prefs.skill<=20){""")
 edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition();","""if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition();
-     if(isPacked(prefs.engineType)&&!state.chess960&&old.skill!==prefs.skill){
+     if(usesPackedPlayer(prefs.engineType,state.chess960)&&old.skill!==prefs.skill){
        cancelPackedSearch();seq++;lastCompleted='';lastAnalysisResult=null;queued=false;state.thinking=false;
        state.suggestion='';waitingPlan=null;
        if(waitingTimer){clearTimeout(waitingTimer);waitingTimer=null;}

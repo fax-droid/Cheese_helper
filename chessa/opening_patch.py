@@ -15,13 +15,16 @@ def apply(bg,edit):
        numbers.every((el,i)=>Number(String(el.textContent).trim().replace(/\.+$/,''))===i+1) &&
        rows.every(el=>!['','…','...'].includes(String(el.textContent).trim())) &&
        (!active.length||(active.length===1 && active[0]===rows[n-1]));
-     if(complete && out.fen.split(' ')[1]===(n%2?'b':'w'))out.openingMove=1+Math.floor(n/2);
+     if(complete && out.fen.split(' ')[1]===(n%2?'b':'w')){
+       out.openingLine=rows.map(el=>String(el.textContent).trim().slice(0,20));
+     }
    }
  }
  out.source='Rendered board / '""")
-    edit(bg,"  if(snap.fen!==lastFen){", """  if(snap.fen!==lastFen || (prefs.bongcloud && state.openingMove!==snap.openingMove)){""")
+    edit(bg,"  if(snap.fen!==lastFen){", """  if(snap.fen!==lastFen || state.analyzed960!==state.chess960 || (prefs.bongcloud && state.openingMove!==snap.openingMove)){""")
     # Keep metadata current even if the opening switch is off.
-    edit(bg,"  if(snap.fen===lastFen)positionDetectedAt=0;", """  state.openingMove=snap.openingMove;
+    edit(bg,"  if(snap.fen===lastFen)positionDetectedAt=0;", """  state.analyzed960=state.chess960;
+  state.openingMove=snap.openingMove;
   if(snap.fen===lastFen)positionDetectedAt=0;""")
     edit(bg,"if(Number(fields[5]||1)<=3&&all.includes(target))", """const white=fields[1]==='w';
   const rank=fields[0].split('/')[white?7:0].replace(/[1-8]/g,n=>' '.repeat(Number(n)));
@@ -33,3 +36,27 @@ def apply(bg,edit):
       clearTimeout(waitingTimer);waitingTimer=null;waitingPlan=null;
       state.live=state.live.split(' · remaining analysis ')[0].replace(/ · Automove off$/,'')+' · Automove off';
     }""")
+    edit(bg," snap.confidence='recovered';",""" snap.openingMove=state.openingMove??null;
+ snap.confidence='recovered';""")
+    edit(bg,"function recoverConfirmedPosition(snap,gamePath){", """// Validate the short SAN history against the current board before trusting
+// the opening number. During a redraw the list can lag behind the pieces.
+let checkedOpeningKey='',checkedOpeningMove=null;
+function openingNumber(snap){
+ if(!snap.openingLine)return snap.openingMove??null;
+ const key=JSON.stringify([snap.fen,snap.openingLine]);
+ if(key===checkedOpeningKey)return checkedOpeningMove;
+ checkedOpeningKey=key;checkedOpeningMove=null;
+ try{
+  const board=new ChessAPosition();
+  for(const san of snap.openingLine)if(!board.move(san,{strict:true}))return null;
+  const actual=board.fen().split(' '),expected=snap.fen.split(' ');
+  if(actual[0]===expected[0]&&actual[1]===expected[1])checkedOpeningMove=Number(actual[5]);
+ }catch(_ignored){return null;}
+ return checkedOpeningMove;
+}
+function recoverConfirmedPosition(snap,gamePath){""")
+    edit(bg,"  if(lastFen&&snap.confidence==='estimated'", """  snap.openingMove=openingNumber(snap);
+  if(lastFen&&snap.confidence==='estimated'""")
+    edit(bg,"if((previousChess960&&(!normalStart||forcedChess960))",r"""if(/chess960/i.test(location.pathname||'') ||
+     !!document.querySelector?.('[data-variant="chess960"], .variant-chess960') ||
+     (previousChess960&&(!normalStart||forcedChess960))""")

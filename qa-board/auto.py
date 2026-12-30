@@ -126,10 +126,14 @@ def check960(key,case):
     except TimeoutException:raise AssertionError((key,case,diag(d),get_status()['state'].get('fen')))
     prefs=get_status()['prefs']
     assert prefs['engineType']==key and not prefs['forceChess960']
-    fallback=key not in ('built-in','patricia')
+    fallback=key not in ('built-in','patricia','stockfish')
     print('ROUTE',case,key,'960=',s['chess960'],'worker=',s['engineName'],'method=',s['strengthMethod'],'suggestion=',s['suggestion'],'cp=',s.get('cp'),flush=True)
     assert s['chess960'] and isinstance(s['cp'],(float,int)),(key,case,s.get('cp'))
-    assert ('Patricia' in s['engineName'])==(key!='built-in'),s['engineName']
+    actual='Built-in' if key=='built-in' else 'Stockfish' if key=='stockfish' else 'Patricia'
+    assert actual in s['engineName'],s['engineName']
+    def controls(w):
+        return d.execute_script("return [document.getElementById('skill').disabled,document.getElementById('analysisEngine').textContent,document.getElementById('searchStats').textContent]")
+    WebDriverWait(d,4,.1).until(lambda w:controls(w)[0]==fallback and actual in controls(w)[2] and (not fallback or 'Patricia' in controls(w)[1]))
     assert ('fallback' in s['strengthMethod'].lower())==fallback
     assert s['suggestion'] in [m.uci() for m in pos.legal_moves],s['suggestion']
     if expect:assert s['suggestion']==expect,s['suggestion']
@@ -216,7 +220,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
                 raise
             end()
     if 'cutoff' in sys.argv[2:]:
-        for explicit in [True,False,'missing','short']:
+        for explicit in [True,False,'missing','short','stale']:
             configure(d,'stockfish','white',level=21)
             setup(w+' g1f3 b8c6 f1c4 f8c5','white',exact=explicit)
             played=accepted()

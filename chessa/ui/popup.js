@@ -28,7 +28,8 @@ async function focusedWebsiteTab(){
 function settings(){const s={};for(const key of keys){const el=$(key);s[key]=el.type==='checkbox'?el.checked:['range','number'].includes(el.type)?Number(el.value):el.value;}return s;}
 const packagedProfiles=new Set(['stockfish','maia','reckless','rodent','zahak']);
 const rememberedLevels=new Map();
-let displayedEngine='built-in';
+let displayedEngine='built-in',show960=false;
+const usingFallback=()=>show960&&packagedProfiles.has($('engineType').value)&&$('engineType').value!=='stockfish';
 function maxSkill(key){
  return key==='maia'?9:key==='patricia'||packagedProfiles.has(key)?21:20;
 }
@@ -66,6 +67,16 @@ function showValues(){
  note.textContent=maia?'Nine human move models trained on Lichess games. The rating selects the training group.':
   key==='patricia'?'CCRL Blitz lists Patricia 5.0 at 3541 Elo on one CPU. ChessA uses 5.1.':
   'Native CCRL Blitz 2+1 · 25 Dec 2026. '+(key==='reckless'?'* Provisional. ':'')+'Browser strength varies with hardware and time.';
+ const fallback=usingFallback();
+ slider.disabled=fallback;
+ if(fallback){
+  $('analysisEngine').textContent='Patricia 5.1 · Full strength';
+  $('skillLabel').textContent='Chess960 · Patricia fallback';
+  $('skillValue').textContent='Full';
+  slider.setAttribute('aria-valuetext','Full strength Patricia, Chess960');
+  note.hidden=false;
+  note.textContent='Patricia handles Chess960 moves and evaluation. Your chosen engine and level resume in standard chess.';
+ }
  $('thinkValue').textContent=(Number($('think').value)/1000).toFixed(2).replace(/0$/,'')+' s';$('uciRow').hidden=$('engineType').value!=='custom';$('autoNewGameLimit').disabled=!$('autoNewGameLimitEnabled').checked;const speedUp=$('halveAtTen').checked;$('clockBoostControls').classList.toggle('is-disabled',!speedUp);for(const key of ['clockBoostThreshold','clockBoostDivisor'])$(key).disabled=!speedUp;const threshold=Number($('clockBoostThreshold').value);$('clockBoostThresholdValue').textContent=threshold>=60?Math.floor(threshold/60)+'m '+String(threshold%60).padStart(2,'0')+'s':threshold+' s';$('clockBoostDivisorValue').textContent=$('clockBoostDivisor').value+'×';}
 function materialEstimate(fen){
  const rows=String(fen||'').trim().split(/\s+/)[0].split('/');
@@ -85,7 +96,9 @@ function materialEstimate(fen){
  }
  return kings==='Kk'||kings==='kK'?cp:null;
 }
-function displayState(s){platform=s.platform||'desktop';const android=platform==='android';$('platformNote').hidden=!android;$('customEngineOption').disabled=android;$('testNative').disabled=android;$('state').textContent=s.live||'Ready';if(s.autoNewGameLimitReached&&!pendingKeys.has('autoNewGame')&&!busy)$('autoNewGame').checked=false;const relative=['top','bottom'].includes($('side').value);$('sideInfo').hidden=!relative;$('sideInfo').textContent=relative?(s.resolvedSide?'Currently plays '+s.resolvedSide+' · '+(s.boardOrientation==='black'?'Black':'White')+' at bottom':'Waiting for board orientation'):'';const hasEval=s.cp!=null&&Number.isFinite(Number(s.cp))&&s.whiteChance!=null&&Number.isFinite(Number(s.whiteChance));const currentEval=hasEval&&!!s.fen&&s.evalFen===s.fen;const staleEval=hasEval&&!currentEval;
+function displayState(s){
+ if(show960!==!!s.chess960){show960=!!s.chess960;showValues();}
+ platform=s.platform||'desktop';const android=platform==='android';$('platformNote').hidden=!android;$('customEngineOption').disabled=android;$('testNative').disabled=android;$('state').textContent=s.live||'Ready';if(s.autoNewGameLimitReached&&!pendingKeys.has('autoNewGame')&&!busy)$('autoNewGame').checked=false;const relative=['top','bottom'].includes($('side').value);$('sideInfo').hidden=!relative;$('sideInfo').textContent=relative?(s.resolvedSide?'Currently plays '+s.resolvedSide+' · '+(s.boardOrientation==='black'?'Black':'White')+' at bottom':'Waiting for board orientation'):'';const hasEval=s.cp!=null&&Number.isFinite(Number(s.cp))&&s.whiteChance!=null&&Number.isFinite(Number(s.whiteChance));const currentEval=hasEval&&!!s.fen&&s.evalFen===s.fen;const staleEval=hasEval&&!currentEval;
  const material=!currentEval?materialEstimate(s.fen):null;
  const pc=material!=null?50+45*Math.tanh(material/500):hasEval?Math.max(0,Math.min(100,Number(s.whiteChance))):50;
  $('evalTitle').textContent=material!=null?'Material':'Winning chance';
@@ -97,7 +110,7 @@ function displayState(s){platform=s.platform||'desktop';const android=platform==
  else $('percentage').textContent=s.thinking?'Evaluating first position…':'Evaluation unavailable';
  $('score').textContent=material!=null?'≈ '+(material>=0?'+':'')+(material/100).toFixed(2):!hasEval?'—':(Math.abs(Number(s.cp))>=30000?(Number(s.cp)>=0?'Mate +':'Mate −'):(Number(s.cp)>=0?'+':'')+(Number(s.cp)/100).toFixed(2))+(staleEval?' ↻':'');$('source').textContent=s.source||'No position';$('lastmove').textContent=s.bestMove?'Best: '+s.bestMove+' · Play: '+(s.suggestion||'—'):'—';$('playSelected').disabled=!s.suggestion||!s.fen;
  $('latencyStats').textContent='Response: detect '+(s.detectLatencyMs??0)+' ms · analyze '+(s.analysisLatencyMs??0)+' ms · verify '+(s.submissionLatencyMs??0)+' ms';
- $('searchStats').textContent=(s.chess960?'Chess960 · ':'Standard chess · ')+(s.engineName||'Engine')+' · depth '+(s.depth??0)+'/'+(s.requestedDepth??'—')+' · analysis: full strength · play strength '+(s.skill??'—')+'/'+maxSkill($('engineType').value)+' · '+(s.strengthMethod||'')+' · nodes '+(s.engineNodes??0);
+ $('searchStats').textContent=(s.chess960?'Chess960 · ':'Standard chess · ')+(s.engineName||'Engine')+' · depth '+(s.depth??0)+'/'+(s.requestedDepth??'—')+' · analysis: full strength'+(usingFallback()?'':' · play strength '+(s.skill??'—')+'/'+maxSkill($('engineType').value))+' · '+(s.strengthMethod||'')+' · nodes '+(s.engineNodes??0);
  $('clockStatus').hidden=!$('halveAtTen').checked;
  $('clockStatus').textContent='Low-clock speed-up (≤ '+$('clockBoostThreshold').value+'s, ÷'+$('clockBoostDivisor').value+'): '+(s.clockRapid?'ACTIVE':s.clockSeconds==null?'waiting for clock':'watching · '+s.clockSeconds.toFixed(1)+'s left')+' · thinking '+((s.effectiveThinkMs??Number($('think').value))/1000).toFixed(2)+'s';
  $('postGameStatus').textContent='Post-game: '+(s.postGame||'waiting');$('nativeStatus').textContent=s.nativeStatus||'Helper not tested';$('tabGuard').textContent='Game tab: '+(android?'Android may suspend background tabs':s.tabProtected?'protected against automatic unloading':'not protected yet')+(s.tabHidden?' · hidden/minimized':' · visible');

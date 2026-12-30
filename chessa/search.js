@@ -22,20 +22,31 @@
       if(player)player.close();
     }
     close(){this.closed=true;this.cancel();}
-    async run({key,fen='startpos',moves=[],level,ms,score,history}={}){
+    async run({key,fen='startpos',moves=[],level,ms,score,history,frcMoves}={}){
       if(this.closed)throw aborted();
-      if(this.active||key!==this.key||(key==='zahak'&&level!==this.lastLevel))this.cancel();
+      const frc=frcMoves!==undefined;
+      if(this.active||frc!==this.frc||key!==this.key||(key==='zahak'&&level!==this.lastLevel))this.cancel();
       this.lastLevel=level;
+      this.frc=frc;
       if(typeof key!=='string'||!Object.prototype.hasOwnProperty.call(limits,key))throw Error('Unknown local engine');
       if(typeof fen!=='string'||!fen.trim())throw Error('Expected startpos or FEN');
       const start=fen.trim();
-      const board=start==='startpos'?new globalThis.ChessAPosition():new globalThis.ChessAPosition(start);
-      const list=typeof moves==='string'?moves.trim().split(/\s+/).filter(Boolean):moves;
-      if(!Array.isArray(list))throw Error('Expected an array or string of moves');
-      for(const token of list){
-        if(!board.move(token))throw Error('Invalid move in position history');
+      let board;
+      if(frc){
+        // ChessMoveCheck supplies legal king-to-rook castle coordinates. Preserve Shredder-FEN for UCI.
+        if(key!=='stockfish'||!Array.isArray(frcMoves)||moves.length)throw Error('Unsupported variant request');
+        if(!frcMoves.length)return '0000';
+        const allowed=frcMoves.map(m=>({from:m.slice(0,2),to:m.slice(2,4),promotion:m.slice(4)}));
+        board={chess960:true,fen:()=>start,history:()=>[],turn:()=>start.split(' ')[1],moves:()=>allowed};
+      }else{
+        board=start==='startpos'?new globalThis.ChessAPosition():new globalThis.ChessAPosition(start);
+        const list=typeof moves==='string'?moves.trim().split(/\s+/).filter(Boolean):moves;
+        if(!Array.isArray(list))throw Error('Expected an array or string of moves');
+        for(const token of list){
+          if(!board.move(token))throw Error('Invalid move in position history');
+        }
+        if(board.isCheckmate()||board.isStalemate()||board.isInsufficientMaterial())return '0000';
       }
-      if(board.isCheckmate()||board.isStalemate()||board.isInsufficientMaterial())return '0000';
       const strength=bound(level,1,limits[key],key==='maia'?5:21);
       const duration=bound(ms,0,60000,750);
       if(!this.player){

@@ -4,6 +4,7 @@
 const packedEngines={maia:'Maia',stockfish:'Stockfish 19',rodent:'Rodent V',zahak:'Zahak',reckless:'Reckless'};
 let packedGeneration=0,packedPlay=null,packedEval=null,packedHistory=[];
 function isPacked(key){return Object.hasOwn(packedEngines,key);}
+function usesPackedPlayer(key,frc){return isPacked(key)&&(!frc||key==='stockfish');}
 function cancelPackedSearch(release=false){
  packedGeneration++;
  for(const engine of [packedPlay,packedEval]){
@@ -32,9 +33,9 @@ function maiaHistory(fen){
 }
 async function runPackedSearch(id,fen,time){
  cancelPackedSearch();
- const generation=packedGeneration,key=prefs.engineType,skill=prefs.skill;
+ const generation=packedGeneration,key=prefs.engineType,skill=prefs.skill,frc=!!state.chess960;
  const active=()=>generation===packedGeneration&&id===seq&&state.fen===fen&&prefs.enabled&&
-   !state.gameFinished&&prefs.engineType===key&&prefs.skill===skill;
+   !state.gameFinished&&!!state.chess960===frc&&prefs.engineType===key&&prefs.skill===skill;
  const name=packedEngines[key],reference=packedEngines.stockfish;
  state.engineName=name;
  state.live='Analyzing with '+reference+' · '+name+' for moves';
@@ -42,9 +43,11 @@ async function runPackedSearch(id,fen,time){
   const evaluation=packedEval??=new ChessASearch();
   const doPlay=sideMatches(fen),same=key==='stockfish'&&skill===21;
   const history=key==='maia'?maiaHistory(fen):null;
-  const legal=ChessMoveCheck.legal(ChessMoveCheck.fenRead(fen,false)).map(ChessMoveCheck.uci);
+  const legal=ChessMoveCheck.legal(ChessMoveCheck.fenRead(fen,frc)).map(ChessMoveCheck.uci);
   if(!legal.length){
-   const mate=new ChessAPosition(fen).isCheckmate();
+   // No moves are legal, so castling rights have no effect on check status.
+   const cols=fen.split(' ');cols[2]='-';
+   const mate=new ChessAPosition(cols.join(' ')).isCheck();
    stopForTerminal(fen,mate?'Checkmate.':'Stalemate.');
    if(mate){state.cp=fen.split(' ')[1]==='w'?-30000:30000;state.whiteChance=state.cp>0?100:0;}
    return;
@@ -58,8 +61,9 @@ async function runPackedSearch(id,fen,time){
    state.cp=cp;state.evalFen=fen;state.whiteChance=chance(cp);
    state.depth=value.depth;state.engineNodes=result.nodes;
   };
-  const full=evaluation.run({key:'stockfish',fen,level:21,ms:time,score});
-  const play=doPlay&&!same?(packedPlay??=new ChessASearch()).run({key,fen,level:skill,ms:time,history}):null;
+  const frcMoves=frc?legal:undefined;
+  const full=evaluation.run({key:'stockfish',fen,level:21,ms:time,score,frcMoves});
+  const play=doPlay&&!same?(packedPlay??=new ChessASearch()).run({key,fen,level:skill,ms:time,history,frcMoves}):null;
   const [best,chosen]=await Promise.all([full,play]);
   if(!active())return;
   if(!legal.includes(best)||play&&!legal.includes(chosen))throw Error('Position and local engine disagree about a legal move.');
