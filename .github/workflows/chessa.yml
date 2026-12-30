@@ -1,0 +1,24 @@
+name: ChessA engines
+on:
+  push:
+    paths: ['chessa/**','.github/workflows/chessa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.1/Cheese_Plus_1.7.1_Firefox.zip' -o cheese.zip
+          python3 chessa/extract.py cheese.zip
+          python3 -m pip install selenium
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: python3 chessa/firefox.py
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
