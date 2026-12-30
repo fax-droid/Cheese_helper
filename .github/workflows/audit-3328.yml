@@ -1,0 +1,87 @@
+name: ChessA 3.3.28 released package audit
+on:
+  push:
+    paths: ['qa-release/**','.github/workflows/audit-3328.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [compact, full]
+        tests: [regression, Android, workers, board, variant]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fetch and verify published ChessA package
+        env:
+          EDITION: ${{ matrix.edition }}
+          CHECKS: ${{ matrix.tests }}
+        run: |
+          set -euo pipefail
+          name=ChessA_3.3.28_${EDITION}_Universal.zip
+          if [[ $CHECKS == Android ]]; then name=${name/Universal/Android}; fi
+          curl -fsSL --retry 4 "https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.3.28/$name" -o "$name"
+          grep -F "$name" qa-release/SHA256SUMS.txt | sha256sum --check
+          cp "$name" addon.zip
+          python3 -m pip install selenium chess
+          npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
+      - name: Build Lichess client modules from the pinned upstream sources
+        env:
+          LILA: 68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3
+          CHESSGROUND: b4f605018e1043640c917e82a74b214cb58e4a05
+        run: |
+          set -euo pipefail
+          mkdir -p cg ui/round/src ui/lib/src/game
+          curl -fsSL --retry 3 "https://codeload.github.com/lichess-org/chessground/tar.gz/$CHESSGROUND" -o cg.tar.gz
+          tar -xzf cg.tar.gz --strip-components=1 -C cg
+          for f in ui/round/src/{ground,util,premove}.ts ui/lib/src/game/{chess,status}.ts ui/lib/src/prefs.ts; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/lichess-org/lila/$LILA/$f" -o "$f"
+          done
+          sha256sum ui/round/src/*.ts cg/src/chessground.ts
+          node qa-board/bundle.mjs
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - name: Regression tests on published files
+        if: matrix.tests == 'regression'
+        run: |
+          python3 chessa/prepare.py 3.3.28
+          python3 qa-release/extract.py addon.zip
+          cd work/ChessA
+          set -o pipefail
+          node --test --test-reporter=tap --test-force-exit tests/*.test.js | tee ../results.log
+          node tests/smoke-patricia.cjs
+      - name: Desktop UCI bridge tests
+        if: always() && matrix.tests == 'regression'
+        working-directory: work/ChessA
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Run extension tests in Firefox
+        if: matrix.tests != 'regression'
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+          CHECKS: ${{ matrix.tests }}
+          PYTHONUNBUFFERED: 1
+        run: |
+          case "$CHECKS" in
+            Android)
+              python3 chessa/popup_test.py addon.zip
+              python3 tools/continuation.py addon.zip maia ;;
+            workers)
+              python3 chessa/popup_test.py addon.zip
+              for test in edge ui direct; do python3 qa3326/probes.py addon.zip "qa3326/$test.js"; done
+              python3 tools/continuation.py addon.zip stockfish ;;
+            board)
+              python3 qa-board/auto.py addon.zip round prefs cutoff
+              python3 qa-board/auto.py addon.zip patricia built-in reckless rodent zahak maia stockfish ;;
+            variant)
+              python3 qa-board/oracle.py addon.zip
+              python3 qa-board/auto.py addon.zip 960 stockfish patricia built-in maia reckless rodent zahak ;;
+          esac
