@@ -29,20 +29,24 @@ def configure(d,key,color,bong=True,auto=True,delay=0,level=11):
 def diag(d):
     return d.execute_script("return ['state','diag','searchStats','lastmove','score'].map(id=>document.getElementById(id)?.textContent)")
 
+def report_fen(b):
+    return b.shredder_fen() if b.chess960 else b.fen()
+
 def position(b):
     steps=[]
     g=b.root()
-    steps.append(dict(ply=g.ply(),fen=g.fen()))
+    steps.append(dict(ply=g.ply(),fen=report_fen(g)))
     for move in b.move_stack:
         san=g.san(move)
         g.push(move)
-        steps.append(dict(ply=g.ply(),fen=g.fen(),uci=move.uci(),san=san,check=g.is_check()))
+        steps.append(dict(ply=g.ply(),fen=report_fen(g),uci=move.uci(),san=san,check=g.is_check()))
     assert b.fen()==g.fen()
     assert b.is_valid()
     moves={}
     for m in b.legal_moves:
+        san=b.san(m)
         b.push(m)
-        moves[m.uci()]=b.fen()
+        moves[m.uci()]=dict(fen=report_fen(b),san=san,check=b.is_check())
         b.pop()
     return steps,moves
 
@@ -51,10 +55,10 @@ def game(line):
     for u in line.split(): b.push_uci(u)
     return b
 
-def setup(line,orientation,exact=False,mode='ClickOrDrag',player=None):
-    b=game(line)
+def setup(line,orientation,exact=False,mode='ClickOrDrag',player=None,marked=True):
+    b=line if isinstance(line,chess.Board) else game(line)
     steps,moves=position(b)
-    data=dict(fen=b.fen(),orientation=orientation,next=moves,steps=steps,exact=exact,mode=mode,
+    data=dict(fen=report_fen(b),variant='chess960' if b.chess960 else 'standard',marked=marked,orientation=orientation,next=moves,steps=steps,exact=exact,mode=mode,
               player=player or ('white' if b.turn else 'black'))
     (root/'index.html').write_text(page.replace('CONFIG',json.dumps(data)))
     d.switch_to.new_window('tab')
@@ -79,6 +83,63 @@ def accepted(count=1):
     assert result['legal'] and result['observed']==result['expected'] and len(result['moves'])==count,result
     return result['move']
 
+def get_status():
+    return d.execute_async_script("const done=arguments[0];browser.runtime.sendMessage({type:'GET'}).then(done,e=>done({error:String(e)}))")
+
+def check960(key,case):
+    exact=False
+    marked=True
+    expect=None
+    if case=='start':
+        pos=chess.Board.from_chess960_pos(0)
+        marked=False
+    elif case=='reply':
+        pos=chess.Board.from_chess960_pos(959)
+        pos.push_uci('e2e4')
+    elif case=='marker':
+        pos=chess.Board('r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 8',chess960=True)
+        exact=True
+    elif case in ('castle','blackcastle'):
+        white=case=='castle'
+        pos=chess.Board(('2rkr3/2p1p3/8/8/8/8/8/RK6 w A' if white else 'rk6/8/8/8/8/8/2P1P3/2RKR3 b a')+' - 0 1',chess960=True)
+        exact=True
+        expect='b1a1' if white else 'b8a8'
+        mates=[]
+        for m in list(pos.legal_moves):
+            pos.push(m)
+            if pos.is_checkmate():mates.append(m.uci())
+            pos.pop()
+        assert mates==[expect],mates
+    else: raise ValueError(case)
+    color='white' if pos.turn else 'black'
+    level=20 if key=='built-in' else 5 if key=='maia' else 21 if expect else 11
+    configure(d,key,color,bong=False,auto=False,level=level)
+    tab=setup(pos,color,exact=exact,marked=marked)
+    url=d.current_url
+    time.sleep(1.7)
+    assert not audit()
+    d.switch_to.window(popup)
+    def ready(w):
+        s=get_status()['state']
+        return s if s.get('tabUrl')==url and s.get('fen','').split(' ')[0]==pos.board_fen() and not s.get('thinking') and s.get('evalFen')==s['fen'] and s.get('suggestion') else False
+    try:s=WebDriverWait(d,12,.2).until(ready)
+    except TimeoutException:raise AssertionError((key,case,diag(d),get_status()['state'].get('fen')))
+    prefs=get_status()['prefs']
+    assert prefs['engineType']==key and not prefs['forceChess960']
+    fallback=key not in ('built-in','patricia')
+    print('ROUTE',case,key,'960=',s['chess960'],'worker=',s['engineName'],'method=',s['strengthMethod'],'suggestion=',s['suggestion'],'cp=',s.get('cp'),flush=True)
+    assert s['chess960'] and isinstance(s['cp'],(float,int)),(key,case,s.get('cp'))
+    assert ('Patricia' in s['engineName'])==(key!='built-in'),s['engineName']
+    assert ('fallback' in s['strengthMethod'].lower())==fallback
+    assert s['suggestion'] in [m.uci() for m in pos.legal_moves],s['suggestion']
+    if expect:assert s['suggestion']==expect,s['suggestion']
+    d.execute_script("document.getElementById('automove').click()")
+    d.switch_to.window(tab)
+    move=accepted()
+    assert move==s['suggestion']
+    print('ACCEPTED',case,key,color,move,audit()['observed'],flush=True)
+    end()
+
 w='e2e4 e7e5'
 b=w+' g1f3'
 opts=FirefoxOptions()
@@ -101,6 +162,24 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':5,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
+    if sys.argv[2]=='960':
+        errors=[]
+        for k in sys.argv[3:]:
+            for case in (['start','reply','castle','blackcastle']+(['marker'] if k=='maia' else [])):
+                try:check960(k,case)
+                except Exception as e:
+                    errors.append((k,case,type(e).__name__,str(e)[:280]))
+                    print('FAIL',errors[-1],flush=True)
+                    for t in d.window_handles:
+                        if t!=popup:
+                            d.switch_to.window(t)
+                            d.close()
+                    d.switch_to.window(popup)
+                    time.sleep(.45)
+        assert not errors,errors
+        print('PASS 960 routing, position evaluation, actual moves and resulting positions.')
+        server.shutdown()
+        sys.exit(0)
     assert all(k in entries or k in ('round','prefs','cutoff') for k in sys.argv[2:])
     if 'round' in sys.argv[2:]:
         configure(d,'stockfish','white',bong=False,level=21)
@@ -185,10 +264,13 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
         assert not audit(),audit()
         print('CANCELLED queued move absent after deadline',flush=True)
         d.switch_to.window(popup)
+        started=time.time()
         d.execute_script("document.getElementById('automove').click()")
         d.switch_to.window(tab)
         assert accepted()=='e1e2'
-        print('RE-ENABLED played exactly once',flush=True)
+        elapsed=audit()['ms']/1000-started
+        print('RE-ENABLED played exactly once after',round(elapsed,3),'seconds',flush=True)
+        assert 3.95<=elapsed<8.5,elapsed
         end()
     server.shutdown()
     print('PASS: intact ZIP, Lichess round source, independent legality and final position checks')

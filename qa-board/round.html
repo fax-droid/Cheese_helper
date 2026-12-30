@@ -10,8 +10,9 @@
 <output id="result"></output>
 <script type="module">
 import {render,init,sync,MoveEvent} from '/round.js';
-const {fen,next,orientation,steps,exact,mode,player}=CONFIG;
+const {fen,next,orientation,steps,exact,mode,player,variant,marked}=CONFIG;
 const app=document.querySelector('.round__app');
+if(marked)app.className='round__app variant-'+variant;
 const opposite=c=>c==='white'?'black':'white';
 const side=f=>f.split(' ')[1]==='w'?'white':'black';
 function display(f,history){
@@ -44,18 +45,18 @@ function encode(legal){
 }
 const moves=[];
 let legal=next;
-const data={game:{variant:{key:'standard'},status:{id:20,name:'started'}},
+const data={game:{variant:{key:variant},status:{id:20,name:'started'}},
  player:{color:player},opponent:{color:opposite(player)},steps,
  possibleMoves:encode(next),pref:{rookCastle:true,coords:1,resizeHandle:0,highlight:true,
  destination:true,animationDuration:200,enablePremove:true,moveEvent:MoveEvent[mode],is3d:false}};
 const ctrl={data,ply:steps.at(-1).ply,flip:player!==orientation,isPlaying:()=>true,
- blindfold:()=>false,lastPly:()=>steps.at(-1).ply,setChessground(cg){this.chessground=cg},
+ blindfold:()=>false,lastPly:()=>data.steps.at(-1).ply,setChessground(cg){this.chessground=cg},
  makeCgHooks:()=>({onUserMove(from,to){
     const move=from+to;
     moves.push(move);
-    const pos=legal[move];
-    window.audit={moves,move,legal:!!pos,observed:ctrl.chessground.getFen(),expected:pos?.split(' ')[0]};
-    if(pos)display(pos,steps);
+    const candidate=legal[move],pos=candidate?.fen;
+    window.audit={moves,move,ms:Date.now(),legal:!!pos,observed:ctrl.chessground.getFen(),expected:pos?.split(' ')[0]};
+    if(pos)display(pos,[...data.steps,{...candidate,ply:ctrl.ply+1,uci:move}]);
     document.querySelector('#result').textContent=JSON.stringify(window.audit);
  }})};
 display(fen,steps);

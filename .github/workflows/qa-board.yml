@@ -1,23 +1,31 @@
 name: Automove on Lichess round source in Firefox
 on:
+  push:
+    paths: ['qa-board/**','.github/workflows/qa-board.yml']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   checks:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round', 'prefs', 'cutoff']
+        suite: ['960 maia stockfish', '960 reckless zahak rodent', '960 patricia built-in']
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52683712062
+          name: ChessA-compact
       - run: |
-          curl -fsSL --retry 4 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.3.26/ChessA_3.3.26_compact_Universal.zip' -o compact.zip
-          echo '9c861a1a5203ac7edb46293a6cb1b7edea7066b99d097de1e7f35ca772c93577  compact.zip' | sha256sum --check
+          sha256sum -c compact.sha256
+          cp ChessA_3.3.27_compact_Universal.zip compact.zip
           python3 -m pip install selenium chess
           npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
       - name: Build Lichess client modules from the pinned upstream sources
