@@ -1,0 +1,33 @@
+name: Automove on local Chessground
+on:
+  push:
+    paths: ['qa-board/**','.github/workflows/qa-board.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          curl -fsSL --retry 4 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.3.26/ChessA_3.3.26_compact_Universal.zip' -o compact.zip
+          echo '9c861a1a5203ac7edb46293a6cb1b7edea7066b99d097de1e7f35ca772c93577  compact.zip' | sha256sum --check
+          python3 -m pip install selenium chess
+          npm install --ignore-scripts --no-save @lichess-org/chessground@10
+          npm list @lichess-org/chessground
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - name: Run Firefox checks
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+          SUITE: ${{ matrix.suite }}
+        run: |
+          python3 qa-board/auto.py compact.zip $SUITE
