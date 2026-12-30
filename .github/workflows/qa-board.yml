@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['960 maia stockfish', '960 reckless zahak rodent', '960 patricia built-in']
+        suite: ['oracle','capability','round prefs cutoff']
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -49,4 +49,8 @@ jobs:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
           SUITE: ${{ matrix.suite }}
         run: |
-          python3 qa-board/auto.py compact.zip $SUITE
+          case "$SUITE" in
+            oracle) python3 qa-board/oracle.py compact.zip ;;
+            capability) python3 qa3326/probes.py compact.zip qa-board/capabilities.js ;;
+            *) python3 qa-board/auto.py compact.zip $SUITE ;;
+          esac
