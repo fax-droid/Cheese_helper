@@ -68,7 +68,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends lld
           fi
           python3 webbuild/maia.py
-          python3 chessa/prepare.py 3.3.28
+          python3 chessa/prepare.py 3.3.29
           if [ "${{ matrix.edition }}" = compact ]; then
             sudo apt-get install -y --no-install-recommends binaryen
             python3 chessa/optimize.py
@@ -80,6 +80,10 @@ jobs:
           node --test --test-reporter=tap --test-force-exit tests/*.test.js > ../results.log || { grep -A18 '^not ok' ../results.log | cut -c1-300 | head -150; tail -10 ../results.log; exit 1; }
           tail -10 ../results.log
           node tests/smoke-patricia.cjs
+          node tests/smoke-native-levels.cjs
+          node tests/smoke-patricia-chess960.cjs
+          node tests/check-patricia-chess960-matrix.cjs
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Package both Firefox editions
         working-directory: work/ChessA
         if: always()
@@ -89,8 +93,8 @@ jobs:
           python3 rebuild_upload.py
           python3 rebuild_upload.py --android-standalone
           mkdir ../dist
-          mv distribution/*Universal*.zip ../dist/ChessA_3.3.28_${{ matrix.edition }}_Universal.zip
-          mv distribution/*Standalone*.zip ../dist/ChessA_3.3.28_${{ matrix.edition }}_Android.zip
+          mv distribution/*Universal*.zip ../dist/ChessA_3.3.29_${{ matrix.edition }}_Universal.zip
+          mv distribution/*Standalone*.zip ../dist/ChessA_3.3.29_${{ matrix.edition }}_Android.zip
           cd ../dist; wc -c *.zip; sha256sum *.zip | tee ${{ matrix.edition }}.sha256
       - uses: browser-actions/setup-firefox@v1
         if: always()
@@ -127,7 +131,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ChessA-source
-          path: ChessA_3.3.28_Sources.zip
+          path: ChessA_3.3.29_Sources.zip
           compression-level: 0
   verify:
     needs: edition
@@ -136,7 +140,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960']
+        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960', 'once', 'range', 'results', 'clock', 'timing-on', 'timing-off', 'drag', 'hold', 'settings']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -146,7 +150,7 @@ jobs:
           name: ChessA-${{ matrix.suite == 'full960' && 'full' || 'compact' }}
       - run: |
           sha256sum -c *.sha256
-          cp ChessA_3.3.28_*_Universal.zip candidate.zip
+          cp ChessA_3.3.29_*_Universal.zip candidate.zip
           python3 -m pip install selenium chess
           npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
       - name: Build Lichess client modules from the pinned upstream sources
@@ -172,6 +176,10 @@ jobs:
         run: |
           if [ "$SUITE" = full960 ]; then
             python3 qa-board/auto.py candidate.zip 960 stockfish
+          elif [ "$SUITE" = settings ]; then
+            for probe in settings levels delay; do
+              python3 qa3326/probes.py candidate.zip "qa-extra/$probe.js"
+            done
           elif [ "$SUITE" = probes ]; then
             python3 qa-board/oracle.py candidate.zip
             for probe in edge ui direct; do
@@ -182,7 +190,7 @@ jobs:
           fi
   publish:
     needs: [edition,source,verify]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release ChessA 3.3.28]')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release ChessA 3.3.29]')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -200,4 +208,4 @@ jobs:
           sha256sum -c full.sha256
           sha256sum -c compact.sha256
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create chessa-3.3.28 --target "$GITHUB_SHA" --title "ChessA 3.3.28 · Full and compact" --notes "Bongcloud now checks the king and a verified move number. If the opening cannot be confirmed the engine keeps its move. Fixed stale Automove timer status. Compact Universal passed local Lila round tests in Firefox. Choose compact Universal for the smaller offline add-on or full Universal for original model precision. The separate Android ID is for standalone installations. Use one edition at a time. Both include Patricia 5.1, Stockfish 19, Rodent, Zahak, Reckless, nine Maia models and the original built-in engine. Compact uses Stockfish Lite and lower-precision Reckless threat weights. No engine downloads at runtime. Stockfish runs Chess960 directly alongside Patricia and built-in. In Chess960, Maia, Reckless, Rodent and Zahak use Patricia for moves and evaluation. The popup identifies this fallback and disables the inactive strength slider. Unsigned. Source includes build instructions." *.zip SHA256SUMS.txt
+          gh release create chessa-3.3.29 --target "$GITHUB_SHA" --title "ChessA 3.3.29 · Full and compact" --notes "One confirmed Bongcloud per game, shared by both colors. Preserves delay settings on quick close. Remembers drag-only boards, checks fast legal replies and rechecks input after a piece is released. Fixes final results, postgame controls and German continuation. Use one ZIP. Compact keeps all models with Stockfish Lite and lower-precision Reckless weights. For Chess960 the four other added players use Patricia. Both Universal and standalone Android IDs are unsigned." *.zip SHA256SUMS.txt

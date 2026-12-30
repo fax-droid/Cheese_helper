@@ -4,7 +4,7 @@ if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '
 const $=id=>document.getElementById(id);
 const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud'];
 let busy=false,changed=false,platform='desktop';
-const pendingKeys=new Set();
+const pendingKeys=new Set(),drafts=new Set();
 function isBoardUrl(url){
  try{
   const u=new URL(url);
@@ -50,7 +50,7 @@ function displaySettings(p){
  displayedEngine=$('engineType').value;
  $('skill').max=String(maxSkill(displayedEngine));
  if(p.skill==null)p.skill=displayedEngine==='maia'?5:maxSkill(displayedEngine);
- for(const key of keys){const el=$(key);if(el.type==='checkbox')el.checked=!!p[key];else if(p[key]!==undefined)el.value=p[key];}
+ for(const key of keys){if(drafts.has(key))continue;const el=$(key);if(el.type==='checkbox')el.checked=!!p[key];else if(p[key]!==undefined)el.value=p[key];}
  showValues();$('uciRow').hidden=$('engineType').value!=='custom';
 }
 function showValues(){
@@ -108,20 +108,74 @@ function displayState(s){
  else if(staleEval&&s.thinking)$('percentage').textContent='White '+pc.toFixed(1)+'% · Black '+(100-pc).toFixed(1)+'% · updating…';
  else if(staleEval)$('percentage').textContent='White '+pc.toFixed(1)+'% · Black '+(100-pc).toFixed(1)+'% · last result';
  else $('percentage').textContent=s.thinking?'Evaluating first position…':'Evaluation unavailable';
- $('score').textContent=material!=null?'≈ '+(material>=0?'+':'')+(material/100).toFixed(2):!hasEval?'—':(Math.abs(Number(s.cp))>=30000?(Number(s.cp)>=0?'Mate +':'Mate −'):(Number(s.cp)>=0?'+':'')+(Number(s.cp)/100).toFixed(2))+(staleEval?' ↻':'');$('source').textContent=s.source||'No position';$('lastmove').textContent=s.bestMove?'Best: '+s.bestMove+' · Play: '+(s.suggestion||'—'):'—';$('playSelected').disabled=!s.suggestion||!s.fen;
+ $('score').textContent=material!=null?'≈ '+(material>=0?'+':'')+(material/100).toFixed(2):!hasEval?'—':(Math.abs(Number(s.cp))>=30000?(Number(s.cp)>=0?'Mate +':'Mate −'):(Number(s.cp)>=0?'+':'')+(Number(s.cp)/100).toFixed(2))+(staleEval?' ↻':'');
+ const finished=s.gameFinished&&String(s.terminalReason||'').match(/^Game finished: (white|black|draw|puzzle)\./);
+ if(finished){
+  const result=finished[1];
+  $('evalTitle').textContent=result==='puzzle'?'Puzzle':'Final result';
+  $('score').textContent={white:'1–0',black:'0–1',draw:'½–½',puzzle:'✓'}[result];
+  $('percentage').textContent={white:'White wins',black:'Black wins',draw:'Draw',puzzle:'Completed'}[result];
+  $('whitebar').style.width=result==='white'?'100%':result==='black'?'0%':'50%';
+ }
+ $('source').textContent=s.source||'No position';$('lastmove').textContent=s.bestMove?'Best: '+s.bestMove+' · Play: '+(s.suggestion||'—'):'—';$('playSelected').disabled=!s.suggestion||!s.fen;
  $('latencyStats').textContent='Response: detect '+(s.detectLatencyMs??0)+' ms · analyze '+(s.analysisLatencyMs??0)+' ms · verify '+(s.submissionLatencyMs??0)+' ms';
  $('searchStats').textContent=(s.chess960?'Chess960 · ':'Standard chess · ')+(s.engineName||'Engine')+' · depth '+(s.depth??0)+'/'+(s.requestedDepth??'—')+' · analysis: full strength'+(usingFallback()?'':' · play strength '+(s.skill??'—')+'/'+maxSkill($('engineType').value))+' · '+(s.strengthMethod||'')+' · nodes '+(s.engineNodes??0);
  $('clockStatus').hidden=!$('halveAtTen').checked;
  $('clockStatus').textContent='Low-clock speed-up (≤ '+$('clockBoostThreshold').value+'s, ÷'+$('clockBoostDivisor').value+'): '+(s.clockRapid?'ACTIVE':s.clockSeconds==null?'waiting for clock':'watching · '+s.clockSeconds.toFixed(1)+'s left')+' · thinking '+((s.effectiveThinkMs??Number($('think').value))/1000).toFixed(2)+'s';
  $('postGameStatus').textContent='Post-game: '+(s.postGame||'waiting');$('nativeStatus').textContent=s.nativeStatus||'Helper not tested';$('tabGuard').textContent='Game tab: '+(android?'Android may suspend background tabs':s.tabProtected?'protected against automatic unloading':'not protected yet')+(s.tabHidden?' · hidden/minimized':' · visible');
  $('diag').textContent=(s.puzzleFallbackStatus?s.puzzleFallbackStatus+' · ':'')+(s.tabAccess?s.tabAccess+' · ':'')+(s.lastError?'Move error: '+s.lastError:s.lastMethod?'Move method: '+s.lastMethod:'Board: '+(s.bridge||'not detected')+' · '+(s.attempts?.length?s.attempts.map(a=>a.method+': '+(a.ok?'sent':a.error)).join(' · '):'no move attempted'));}
-async function submit(){changed=true;if(busy)return;busy=true;try{while(changed){changed=false;const changedKeys=[...pendingKeys];pendingKeys.clear();const t=await focusedWebsiteTab();const res=await browser.runtime.sendMessage({type:'UPDATE',prefs:settings(),changedKeys,tabId:t?.id??null});if(!changed&&!pendingKeys.size)displaySettings(res.prefs);displayState(res.state);}}catch(e){$('state').textContent='Error: '+e.message;}finally{busy=false;}}
+let targetTab=null;
+focusedWebsiteTab().then(t=>{if(isBoardUrl(t?.url))targetTab=t.id}).catch(()=>{});
+function sendPending(){
+ const changedKeys=[...pendingKeys];
+ const message=browser.runtime.sendMessage({type:'UPDATE',prefs:settings(),changedKeys,tabId:targetTab});
+ pendingKeys.clear();
+ return message;
+}
+async function submit(){
+ changed=true;if(busy)return;busy=true;
+ try{
+  while(changed&&pendingKeys.size){
+   changed=false;
+   const res=await sendPending();
+   if(!changed&&!pendingKeys.size)displaySettings(res.prefs);displayState(res.state);
+  }
+ }catch(e){$('state').textContent='Error: '+e.message;}finally{busy=false;}
+}
+function commitDelay(key){
+ const el=$(key),value=el.valueAsNumber;
+ if(!Number.isFinite(value))return false;
+ el.value=String(Math.max(0,Math.min(600,Math.round(value*10)/10)));
+ drafts.delete(key);pendingKeys.add(key);
+ const other=key==='delayFrom'?'delayTo':'delayFrom';
+ if(!drafts.has(other)&&$('delayFrom').valueAsNumber>$('delayTo').valueAsNumber){
+  $(other).value=el.value;
+  pendingKeys.add(other);
+ }
+ return true;
+}
+window.addEventListener('pagehide',()=>{
+ clearTimeout(debounce);
+ for(const key of [...drafts])if(key==='delayFrom'||key==='delayTo')commitDelay(key);
+ if(pendingKeys.size)sendPending().catch(()=>{});
+});
 try{$('versionLabel').textContent='Firefox v'+browser.runtime.getManifest().version;}catch(_e){}
 (async()=>{try{const r=await browser.runtime.sendMessage({type:'GET'});if(!busy&&!pendingKeys.size)displaySettings(r.prefs);displayState(r.state);}catch(e){$('state').textContent=e.message;}})();
 let debounce;
 for(const key of keys){
  const el=$(key);
- const saveChange=()=>{pendingKeys.add(key);showValues();clearTimeout(debounce);debounce=setTimeout(submit,120);};
+ if(key==='delayFrom'||key==='delayTo'){
+  el.addEventListener('input',()=>drafts.add(key));
+  el.addEventListener('change',()=>{
+   if(commitDelay(key)){clearTimeout(debounce);void submit();}
+  });
+  continue;
+ }
+ const saveChange=()=>{
+  drafts.delete(key);pendingKeys.add(key);showValues();clearTimeout(debounce);
+  if(el.type==='range'&&key!=='clockBoostThreshold'&&key!=='clockBoostDivisor')debounce=setTimeout(submit,120);
+  else void submit();
+ };
  // The cross-platform manifest makes nativeMessaging optional, since it is
  // unsupported on Android. Ask only after a desktop user's explicit choice.
  if(key==='engineType'){
@@ -139,7 +193,7 @@ for(const key of keys){
  }
  if(key==='clockBoostThreshold'||key==='clockBoostDivisor'){
   // Preview the value while dragging; persist/restart analysis only on release.
-  el.addEventListener('input',showValues);
+  el.addEventListener('input',()=>{drafts.add(key);showValues();});
   el.addEventListener('change',saveChange);
  }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
 }

@@ -48,6 +48,9 @@ edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition()
      }""")
 import opening_patch
 opening_patch.apply(bg,edit)
+import round_patch
+round_patch.apply(bg,edit)
+with bg.open('a') as f:f.write('\n'+(here/'round-state.js').read_text()+'\n')
 with bg.open('a') as f:f.write('\n'+(here/'controller.js').read_text())
 pack.mkdir()
 for name in ['player.js','search.js']:shutil.copyfile(here/name,pack/name)

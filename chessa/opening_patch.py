@@ -4,7 +4,7 @@ def apply(bg,edit):
  // move number. An engine FEN with placeholder counters is not evidence.
  const fields=found?found.split(/\s+/):[];
  out.openingMove=fields.length===6 ? Number(fields[5]) : null;
- if(out.openingMove===null && out.fen){
+ if(out.fen && (out.openingMove===null || out.openingMove<=3)){
    const list=gameScope.querySelector('r7lv dv2x, .round__moves');
    if(list && !list.querySelector('aux8:nth-of-type(6), move:nth-of-type(6)')){
      const rows=[...list.querySelectorAll('aux8, move')];
@@ -21,7 +21,7 @@ def apply(bg,edit):
    }
  }
  out.source='Rendered board / '""")
-    edit(bg,"  if(snap.fen!==lastFen){", """  if(snap.fen!==lastFen || state.analyzed960!==state.chess960 || (prefs.bongcloud && state.openingMove!==snap.openingMove)){""")
+    edit(bg,"  if(snap.fen!==lastFen){", """  if(snap.fen!==lastFen || state.analyzed960!==state.chess960 || (prefs.bongcloud && !playingRound.used && state.openingMove!==snap.openingMove)){""")
     # Keep metadata current even if the opening switch is off.
     edit(bg,"  if(snap.fen===lastFen)positionDetectedAt=0;", """  state.analyzed960=state.chess960;
   state.openingMove=snap.openingMove;
@@ -40,18 +40,23 @@ def apply(bg,edit):
  snap.confidence='recovered';""")
     edit(bg,"function recoverConfirmedPosition(snap,gamePath){", """// Validate the short SAN history against the current board before trusting
 // the opening number. During a redraw the list can lag behind the pieces.
-let checkedOpeningKey='',checkedOpeningMove=null;
+let checkedOpeningKey='',checkedOpeningMove=null,checkedKings=[];
 function openingNumber(snap){
  if(!snap.openingLine)return snap.openingMove??null;
  const key=JSON.stringify([snap.fen,snap.openingLine]);
- if(key===checkedOpeningKey)return checkedOpeningMove;
- checkedOpeningKey=key;checkedOpeningMove=null;
+ if(key===checkedOpeningKey){snap.validatedKings=checkedKings;return checkedOpeningMove;}
+ checkedOpeningKey=key;checkedOpeningMove=snap.openingMove??null;checkedKings=[];
  try{
   const board=new ChessAPosition();
-  for(const san of snap.openingLine)if(!board.move(san,{strict:true}))return null;
+  const kings=[];
+  for(const san of snap.openingLine){
+   const move=board.move(san,{strict:true});
+   if(!move)return checkedOpeningMove;
+   if(move.piece==='k')kings.push(move.from+move.to);
+  }
   const actual=board.fen().split(' '),expected=snap.fen.split(' ');
-  if(actual[0]===expected[0]&&actual[1]===expected[1])checkedOpeningMove=Number(actual[5]);
- }catch(_ignored){return null;}
+  if(actual[0]===expected[0]&&actual[1]===expected[1]&&(checkedOpeningMove===null||checkedOpeningMove===Number(actual[5]))){checkedOpeningMove=Number(actual[5]);snap.validatedKings=checkedKings=kings;}
+ }catch(_ignored){return checkedOpeningMove;}
  return checkedOpeningMove;
 }
 function recoverConfirmedPosition(snap,gamePath){""")

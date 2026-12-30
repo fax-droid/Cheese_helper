@@ -1,0 +1,97 @@
+"""Apply position, input, and postgame fixes to the pinned upstream add-on."""
+def apply(bg,edit):
+    # One opening override per verified game, shared by manual and automatic play.
+    edit(bg," if(bongcloud){"," if(bongcloud && !(playingRound?.used && fen===state.fen)){")
+    edit(bg,"function updatePlayedMove(){",r"""function updatePlayedMove(){
+ state.isBongcloud=false;""")
+    edit(bg,"  state.live='Best analysis: '",r"""  state.isBongcloud=/^Bongcloud/.test(state.strengthMethod||'');
+  if(state.isBongcloud&&playingRound)playingRound.offered=state.suggestion;
+  state.live='Best analysis: '""")
+    edit(bg,"  state.gameFinished=false;state.terminalReason='';",r"""  observeRound(snap);
+  state.gameFinished=false;state.terminalReason='';""")
+    edit(bg," state.gameFinished=true;state.terminalReason=reason;",r""" markRoundFinished();
+ state.gameFinished=true;state.terminalReason=reason;""")
+    edit(bg,r""" movePending=true;
+ try{""",r""" const round=playingRound;
+ const override=!!state.isBongcloud&&move===state.suggestion&&fen===state.fen;
+ if(override&&round?.used)return {ok:false,error:'Opening move already played.',attempts:[]};
+ movePending=true;
+ try{""")
+    edit(bg,r""" return await commitLocal(id,fen,move,maySubmit);
+ }finally{movePending=false;}""",r""" const result=await commitLocal(id,fen,move,maySubmit);
+ if(result.ok&&result.verified&&override&&round){
+  round.used=true;
+  if(round===playingRound){
+   state.bongcloudPlayed=true;state.isBongcloud=false;
+   if(state.fen===fen){state.suggestion='';lastCompleted='';lastFen='';}
+  }
+ }
+ return result;
+ }finally{movePending=false;requestFastPoll(25);}""")
+    edit(bg,"observedAt=0;movePending=false;analysisStartedAt=0;","observedAt=0;state.suggestion='';state.isBongcloud=false;analysisStartedAt=0;")
+    # Move preflight and verification.
+    edit(bg,"if(!start.fen||!samePosition(start.fen,fen))","if(!snapshotMatches(start,fen))")
+    edit(bg,"if(!fresh.fen||!samePosition(fresh.fen,fen))","if(!snapshotMatches(fresh,fen))")
+    edit(bg,"targetPlacement,deadlineMs=3200){",r"""targetPlacement,deadlineMs=3200,reply=null,tabUrl=''){
+ let nextBoard='',replySeenAt=0;""")
+    edit(bg,"  await settleDelay(160);","  await settleDelay(85);")
+    edit(bg,"  if(snap.placement===targetPlacement){",r"""  if(tabUrl&&state.tabUrl!==tabUrl)return {ok:false,reason:'Game changed during verification.',abort:true};
+  if(reply&&snap.placement!==targetPlacement&&snap.placement!==initialPlacement&&reply(snap)){
+   if(nextBoard!==snap.placement){nextBoard=snap.placement;replySeenAt=Date.now();}
+   else if(Date.now()-replySeenAt>=150)return {ok:true,reply:true};
+   continue;
+  }
+  nextBoard='';
+  if(snap.placement===targetPlacement){""")
+    edit(bg,"   if(sawTarget)return {ok:false,reason:'The board briefly showed the move but reverted. Server may have rejected it.',abort:true};","   if(sawTarget&&snap.placement===initialPlacement)return {ok:false,reason:'The board briefly showed the move but reverted. Server may have rejected it.',abort:true};")
+    edit(bg," return {ok:false,reason:sawTarget?"," return {ok:false,abort:sawTarget,reason:sawTarget?")
+    edit(bg," const methods=t.hidden||start.hidden?['DOM click']:['DOM click','DOM drag'];",r""" const game=playingRound;
+ const methods=t.hidden||start.hidden?['DOM click']:game?.inputMethod==='DOM drag'?['DOM drag','DOM click']:['DOM click','DOM drag'];
+ const isReply=replyValidator(fen,uci,state.chess960);
+ const boardUrl=state.tabUrl;""")
+    edit(bg,"if(!res.ok){attempts.push({method,ok:false,error:res.error||'Failed to dispatch input.'});if(res.retryable)return {ok:false,error:res.error,retryable:true,attempts};continue;}",r"""if(!res.ok){
+     if(res.retryable)return {ok:false,error:res.error,retryable:true,attempts};
+     attempts.push({method,ok:false,error:res.error||'Failed to dispatch input.'});continue;
+   }""")
+    edit(bg,"   const verification=await verifyAttempt(id,start.placement,targetPlacement);",r"""   // If the visible board did not react to a click, verify the original position
+   // again before falling back to drag. A changing board must never be clicked twice.
+   const timeout=method==='DOM click'&&methods.length===2&&!uci[4]?900:3200;
+   const verification=await verifyAttempt(id,start.placement,targetPlacement,timeout,isReply,boardUrl);""")
+    edit(bg,"   if(verification.ok)return {ok:true,method,verified:true,attempts};",r"""   if(verification.ok){
+    if(game)game.inputMethod=method;
+    return {ok:true,method,verified:true,attempts};
+   }""")
+    edit(bg," const backoff=Math.min(6000,700*Math.pow(1.65,Math.min(retries,5)));",r""" if(requestId!==seq||permissionGeneration!==movePermissionGeneration||state.tabId!==tabId||!prefs.enabled||!prefs.automove||state.suggestion!==move)return;
+ if(didAttempt&&puzzleMoveFailedAttempts.count>=4){
+  state.live='Move not confirmed after four attempts. Use Refresh to retry.';return;
+ }
+ const backoff=didAttempt?Math.min(6000,700*Math.pow(1.65,Math.min(retries,5))):350;""")
+    # Invalidate old plans before the first async settings write.
+    edit(bg," const thinkBudget=ChessClockRules.budget(prefs.think,rapid,prefs.clockBoostDivisor);"," const thinkBudget=Math.min(plan.appliedBudget??Infinity,ChessClockRules.budget(prefs.think,rapid,prefs.clockBoostDivisor));")
+    edit(bg,"analysisAt:analysisStartedAt,queuedAt:Date.now(),rawExtraDelayMs:","analysisAt:analysisStartedAt,appliedBudget:clockRapidActive?effectiveThinkForPosition:undefined,queuedAt:Date.now(),rawExtraDelayMs:")
+    edit(bg,"  if(['enabled','automove','side','skill','bongcloud','engineType','enginePath','forceChess960'].some(k=>old[k]!==prefs[k]))movePermissionGeneration++;",r"""  if(['enabled','automove','side','skill','bongcloud','engineType','enginePath','forceChess960','delayFrom','delayTo','think','halveAtTen','clockBoostThreshold','clockBoostDivisor'].some(k=>old[k]!==prefs[k])){
+   movePermissionGeneration++;
+   if(waitingTimer){clearTimeout(waitingTimer);waitingTimer=null;}
+   waitingPlan=null;
+  }""")
+    edit(bg,r"""if(!prefs.automove&&waitingTimer){
+      clearTimeout(waitingTimer);waitingTimer=null;waitingPlan=null;""",r"""if(!prefs.automove&&old.automove&&state.suggestion){
+      waitingPlan=null;""")
+    edit(bg,"delayChanged&&prefs.automove)&&state.suggestion&&state.fen&&sideMatches(state.fen)&&!state.thinking)","delayChanged&&prefs.automove)&&state.suggestion&&state.fen&&sideMatches(state.fen)&&!state.thinking&&!movePending&&lastAnalysisResult&&state.fen===lastCompleted)")
+    edit(bg,"setInterval(()=>{poll().catch(()=>{});},1800);",r"""setInterval(()=>{poll().catch(()=>{});},1800);
+// A clock-only change may not mutate the board. Sample it while acceleration is enabled.
+setInterval(()=>{if(prefs.enabled&&prefs.halveAtTen&&state.tabId!=null&&!state.gameFinished&&!pollBusy)poll().catch(()=>{});},400);""")
+    # Localized puzzle and postgame controls.
+    edit(bg,"continue(?: training)?|next puzzle|next exercise|weiter(?:trainieren)?","continue(?: training| the streak)?|next puzzle|next exercise|training fortsetzen|erfolgsserie fortsetzen|weiter(?:trainieren)?")
+    edit(bg,r"""  for(const el of candidates){
+   const labels=[el.textContent""",r"""  const presets=[...document.querySelectorAll('.mchat__presets > span')].filter(el=>visible(el)&&!el.classList?.contains?.('disabled'));
+  for(const el of [...presets,...candidates]){
+   const labels=[el.textContent""")
+    edit(bg,"  const {el,scope}=found;",r"""  const {el,scope}=found;
+  if(String(el.isContentEditable?el.textContent:el.value||'').trim())return {ok:false,error:'Chat draft left untouched.'};""")
+    edit(bg,"  const label=labelOf(el), low=label.toLowerCase();",r"""  const label=labelOf(el), low=label.toLowerCase();
+  if(el.matches?.('.follow-up .rematch.me'))return {score:0,mode:'',label};
+  if(el.matches?.('.follow-up .rematch.glowing:not(.me)')&&/rematch|revanche|rückspiel/i.test(label))return {score:1000,mode:'accept-rematch',label};""")
+    edit(bg,"|returmatch|revanch)","|returmatch|revanch(?:e)?)")
+    edit(bg,"state.strengthMethod='Chess960 · Patricia 5.1 full-strength fallback';","state.strengthMethod=(/^Bongcloud/.test(choice.method)?'Bongcloud · ':'')+'Chess960 · Patricia 5.1 full-strength fallback';")
+    edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition();","if(prefs.engineType==='patricia'&&old.skill!==prefs.skill)restartPatriciaMoveAtCurrentPosition();")
