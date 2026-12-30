@@ -64,7 +64,7 @@ function showWalk(){
  const relative=$('kingRelative').checked;
  const target=relative&&bottom==='black'?'hgfedcba'['abcdefgh'.indexOf(square[0])]+(9-Number(square[1])):square;
  $('walkInfo').textContent=relative&&!bottom?'Waiting for board orientation':
-  'Target '+target+(walkView.walkStatus?' · '+walkView.walkStatus:' · Stockfish checks risk');
+  'Target '+target+(walkView.walkStatus?' · '+walkView.walkStatus:walkView.walkReady?' · Stockfish checks risk':' · Preparing Stockfish…');
 }
 function showValues(){
  showWalk();
@@ -138,6 +138,7 @@ function displayState(s){
   'Last move '+timing.move+' · '+timing.total+' ms from '+timing.source+' change to input · detection '+timing.detected+' ms · engine '+timing.search+' ms (budget '+timing.budget+' ms) · sampled '+timing.delay+' ms · planned wait '+timing.wait+' ms · input lag '+timing.late+' ms · confirmation afterward '+timing.verify+' ms':
   'Detection '+(s.detectLatencyMs??0)+' ms · analysis '+(s.analysisLatencyMs??0)+' ms';
  $('searchStats').textContent=(s.chess960?'Chess960 · ':'Standard chess · ')+(s.engineName||'Engine')+' · depth '+(s.depth??0)+'/'+(s.requestedDepth??'—')+' · analysis: full strength'+(usingFallback()?'':' · play strength '+(s.skill??'—')+'/'+maxSkill($('engineType').value))+' · '+(s.strengthMethod||'')+' · nodes '+(s.engineNodes??0);
+ if(s.searchRestarts)$('latencyStats').textContent+=' · engine restarts '+s.searchRestarts;
  $('clockStatus').hidden=!$('halveAtTen').checked&&s.clockSeconds==null;
  $('clockStatus').textContent=!$('halveAtTen').checked?'Clock '+(s.clockSeconds??'—')+' s · boost off':'Low-clock speed-up (≤ '+$('clockBoostThreshold').value+'s, ÷'+$('clockBoostDivisor').value+'): '+(s.clockRapid?'ACTIVE · '+(s.clockSeconds??'—')+'s left':s.clockSeconds==null?'waiting for clock':'watching · '+s.clockSeconds.toFixed(1)+'s left')+' · thinking '+((s.effectiveThinkMs??Number($('think').value))/1000).toFixed(2)+'s';
  $('postGameStatus').textContent='Post-game: '+(s.postGame||'waiting')+(s.chatStatus?' · '+s.chatStatus:'');$('nativeStatus').textContent=s.nativeStatus||'Helper not tested';$('tabGuard').textContent='Game tab: '+(android?'Android may suspend background tabs':s.tabProtected?'protected against automatic unloading':'not protected yet')+(s.tabHidden?' · hidden/minimized':' · visible');

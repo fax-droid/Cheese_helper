@@ -56,6 +56,8 @@ analysis budget. Turning this off keeps the full engine time after detection.
 The random pause follows the analysis, including any search overrun. Input
 and network latency, cold starts, manual interaction, animation and low time
 can still affect elapsed clock time. Debug reports the last confirmed move.
+King walk preloads a separate worker when enabled. If it is still starting
+or cannot confirm safety in time, normal play continues.
 King walk uses the bundled Stockfish to compare a king step or clearance
 against an unrestricted reference. It skips overrides in check, at five seconds
 or less, or on missing scores. The relative target rotates by 180 degrees.

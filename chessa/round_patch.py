@@ -211,3 +211,15 @@ function scheduleAutoMove""")
   await settleDelay(Math.max(10,Math.min(nextBoard?85:160,remaining)));""")
     edit(bg,"if(nextBoard!==snap.placement){nextBoard=snap.placement;replySeenAt=Date.now();}","if(nextBoard!==snap.placement){nextBoard=snap.placement;replySeenAt=Date.now();until=Math.max(until,replySeenAt+300);}")
     edit(bg,"endSeenAt=Date.now();state.postGame='Result detected; verifying…';return true;","endSeenAt=Date.now();state.postGame='Result detected; verifying…';requestFastPoll(655);return true;")
+    edit(bg,"  requestFastPoll(3);return {ok:true};","  requestFastPoll(m.running==='w'||m.running==='b'?3:25);return {ok:true};")
+    edit(bg,"  if(lastCompleted===lastFen||queued)return;",r"""  if(lastCompleted===lastFen||queued){
+   if(!recoverStalledSearch())return;
+  }""")
+    edit(bg,"worker.onerror=e=>{state.live='Engine worker failed: '+e.message;state.thinking=false;queued=false;};",r"""const activeWorker=worker;
+ worker.onerror=e=>{
+  if(worker!==activeWorker)return;
+  state.live='Engine worker failed: '+e.message;activeWorker.terminate();worker=null;state.thinking=false;queued=false;
+ };""")
+    edit(bg,"state.lastTiming=null;clearWalk(true);cancelPackedSearch(true);","state.lastTiming=null;clearWalk(!prefs.enabled||!prefs.kingWalk);cancelPackedSearch(true);")
+    edit(bg,"function prewarmPatriciaWorkers(){",r"""function prewarmPatriciaWorkers(){
+ if(prefs.enabled&&prefs.kingWalk&&!state.gameFinished)warmWalk();""")

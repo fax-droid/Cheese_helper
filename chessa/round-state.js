@@ -51,3 +51,29 @@ function replyValidator(fen,uci,variant){
   }catch(_err){return false;}
  };
 }
+
+// Recover only a missing engine result. An input rejection or a pending move
+// must never be treated as a stalled search or sent again by this watchdog.
+let restartedSearch=-1;
+function recoverStalledSearch(now=Date.now()){
+ if(!prefs.enabled||prefs.engineType==='custom'||!state.fen||state.fen!==lastFen||
+    state.gameFinished||movePending||waitingTimer||puzzleTransitionPending||
+    !analysisStartedAt||restartedSearch===seq||state.suggestion)return false;
+ const missingLevel=prefs.engineType==='patricia'&&prefs.skill<=20&&sideMatches(lastFen)&&
+  lastCompleted===lastFen&&lastAnalysisResult?.id===seq&&!patriciaMoveResult;
+ if(!queued&&!missingLevel)return false;
+ // Cold large models get extra time to initialize. Limit retries to one for
+ // an unchanged search and prefer any timely legal answer over restarting.
+ const grace=missingLevel?2250:isPacked(prefs.engineType)?9500:5200;
+ if(now-analysisStartedAt<effectiveThinkForPosition+grace)return false;
+ seq++;restartedSearch=seq;
+ clearWalk(true);cancelPackedSearch(true);
+ if(worker){worker.terminate();worker=null;}
+ if(patriciaSession){patriciaSession.destroy();patriciaSession=null;}
+ if(patriciaMoveSession){patriciaMoveSession.destroy();patriciaMoveSession=null;}
+ patriciaMoveSkill=null;patriciaMoveResult=null;lastAnalysisResult=null;
+ lastCompleted='';queued=false;state.thinking=false;state.detectLatencyMs=0;
+ state.searchRestarts=(state.searchRestarts||0)+1;
+ state.lastError='Restarted a stalled engine for this position.';
+ return true;
+}

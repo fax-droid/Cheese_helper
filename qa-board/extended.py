@@ -82,6 +82,9 @@ def run(env,suite):
         configure(d,'built-in','white',auto=False,level=20)
         edit(kingTarget='a3',kingWalk=True,kingRelative=True)
         expect(not status()['prefs']['bongcloud'],'King walk cancels ordinary Bongcloud')
+        start_ready=time.monotonic()
+        WebDriverWait(d,18,.1).until(lambda _:status()['state'].get('walkReady'))
+        print('Safety worker warmed in',round(time.monotonic()-start_ready,2),'seconds after selection',flush=True)
         expect(d.execute_script("return document.getElementById('kingTarget').options.length")==64,'64 target squares')
         for side,fen,want,reply,finish,back,target,key in [
             ('white','7k/8/8/8/8/8/7P/2K5 w - - 0 34','c1b2','h8g8','b2a3','g8h8','a3','built-in'),

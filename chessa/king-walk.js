@@ -8,9 +8,25 @@ function walkGoal(orientation=state.boardOrientation){
  if(orientation!=='black')return '';
  return 'hgfedcba'['abcdefgh'.indexOf(q[0])] + (9-Number(q[1]));
 }
+function warmWalk(){
+ if(!prefs.enabled||!prefs.kingWalk||walkWorker)return;
+ try{
+  const player=walkWorker=new ChessAPlayer('stockfish');
+  state.walkReady=false;
+  player.readyTask=player.exchange(['uci'],l=>l.trim()==='uciok'?true:undefined,15000).then(()=>{
+   if(walkWorker!==player)return false;
+   state.walkReady=true;
+   return true;
+  }).catch(()=>{
+   if(walkWorker===player){state.walkReady=false;state.walkStatus='Safety check unavailable';}
+   return false;
+  });
+ }catch(_err){state.walkReady=false;state.walkStatus='Safety check unavailable';}
+}
 function clearWalk(dispose=false){
- if(walkWorker&&(dispose||walkJob?.busy))walkWorker.close();
- if(dispose||walkJob?.busy)walkWorker=null;
+ if(dispose||(walkJob?.busy&&walkJob.searching)){
+  walkWorker?.close();walkWorker=null;state.walkReady=false;
+ }
  walkJob=null;state.walkStatus='';
 }
 function walkOptions(fen,frc,goal,round){
@@ -84,11 +100,11 @@ async function assessWalk(job,fen,frc,goal,round){
  if(effectiveThinkForPosition<=0)return {status:'No time for safety check'};
  if(!sideMatches(fen))return {status:'Waiting for turn'};
  if(Number.isFinite(state.clockSeconds)&&state.clockSeconds<=5)return {status:'Low clock'};
- const player=walkWorker??=new ChessAPlayer('stockfish');
- if(!player.ready){
-  await player.exchange(['uci'],l=>l.trim()==='uciok'?true:undefined,9500);
-  player.ready=true;
- }
+ warmWalk();
+ const player=walkWorker;
+ if(!player||!await player.readyTask)throw Error('Safety worker unavailable');
+ if(player!==walkWorker||job!==walkJob)return {};
+ job.searching=true;
  await player.exchange(['setoption name Hash value 8','setoption name Skill Level value 20',
   'setoption name UCI_Chess960 value '+String(!!frc),'isready'],l=>l.trim()==='readyok'?true:undefined,4000);
  const ref=await walkSearch(player,fen);
@@ -104,7 +120,7 @@ function startWalk(){
  if(!goal||!playingRound)return;
  const job=walkJob={busy:true,id:seq,fen:state.fen,goal};
  job.result=assessWalk(job,state.fen,state.chess960,goal,playingRound).catch(()=>{
-  if(job===walkJob){walkWorker?.close();walkWorker=null;}
+  if(job===walkJob){walkWorker?.close();walkWorker=null;state.walkReady=false;}
   return {status:'Safety check unavailable'};
  }).finally(()=>{job.busy=false;});
 }
