@@ -67,8 +67,8 @@ def end():
     time.sleep(.25)
 def audit():
     return d.execute_script('return window.audit||null')
-def accepted():
-    try:WebDriverWait(d,14,.1).until(lambda w:audit())
+def accepted(count=1):
+    try:WebDriverWait(d,14,.1).until(lambda w:len((audit() or {}).get('moves',[]))>=count)
     except TimeoutException:
         print('TIMEOUT:',d.execute_script("return [document.querySelectorAll('piece').length,document.querySelector('cg-board').getBoundingClientRect().width,document.title]"))
         d.switch_to.window(popup)
@@ -76,7 +76,7 @@ def accepted():
         raise AssertionError(diag(d))
     time.sleep(.6)
     result=audit()
-    assert result['legal'] and result['observed']==result['expected'] and len(result['moves'])==1,result
+    assert result['legal'] and result['observed']==result['expected'] and len(result['moves'])==count,result
     return result['move']
 
 w='e2e4 e7e5'
@@ -101,7 +101,49 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':5,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
-    for key in sys.argv[2:]:
+    if 'round' in sys.argv[2:]:
+        configure(d,'stockfish','white',bong=False,level=21)
+        line=game('e2e4')
+        tab=setup('e2e4','white',player='white')
+        def update():
+            steps,legal=position(line)
+            d.execute_script('window.updateRound(arguments[0],arguments[1])',steps,legal)
+        time.sleep(2.0)
+        assert not audit(),audit()
+        print('OPPONENT TURN no input accepted',flush=True)
+        for n in range(1,5):
+            replies=['e7e5','b8c6','g8f6','d7d6']
+            reply=chess.Move.from_uci(replies[n-1])
+            if reply not in line.legal_moves:reply=next(iter(line.legal_moves))
+            line.push(reply)
+            update()
+            played=accepted(n)
+            line.push_uci(played)
+            update()
+            time.sleep(.8)
+            assert len(audit()['moves'])==n
+            print('ROUND',n,reply,played,'confirmed',line.fen(),flush=True)
+        end()
+    if 'prefs' in sys.argv[2:]:
+        for mode in ('Click','Drag'):
+            configure(d,'built-in','white',level=20)
+            setup(w,'white',mode=mode)
+            try:
+                assert accepted()=='e1e2'
+                print('Preference',mode,'PASS',flush=True)
+            except AssertionError as e:
+                print('Preference',mode,'FAIL',e,flush=True)
+                raise
+            end()
+    if 'cutoff' in sys.argv[2:]:
+        for explicit in [True,False]:
+            configure(d,'stockfish','white',level=21)
+            setup(w+' g1f3 b8c6 f1c4 f8c5','white',exact=explicit)
+            played=accepted()
+            print('MOVE FOUR, explicit FEN',explicit,played,flush=True)
+            assert played!='e1e2','Late Bongcloud on move four'
+            end()
+    for key in (k for k in sys.argv[2:] if k in entries):
         level=entries[key]
         for color,fen,target in [('white',w,'e1e2'),('black',b,'e8e7')]:
             configure(d,key,color,level=level)

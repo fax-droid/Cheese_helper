@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in']
+        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round', 'prefs', 'cutoff']
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
