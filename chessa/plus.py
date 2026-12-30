@@ -46,6 +46,7 @@ edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition()
        state.suggestion='';waitingPlan=null;
        if(waitingTimer){clearTimeout(waitingTimer);waitingTimer=null;}
      }""")
+edit(ext/'postgame.js',"if (prefs.wpOnWin && winner===side)actions.push('wp');","if (winner===side && (prefs.ggOnWin || prefs.wpOnWin))actions.push(prefs.ggOnWin?'gg':'wp');")
 import opening_patch
 opening_patch.apply(bg,edit)
 import round_patch

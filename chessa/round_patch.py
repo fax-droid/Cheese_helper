@@ -34,7 +34,7 @@ def apply(bg,edit):
     edit(bg,"if(!fresh.fen||!samePosition(fresh.fen,fen))","if(!snapshotMatches(fresh,fen))")
     edit(bg,"targetPlacement,deadlineMs=3200){",r"""targetPlacement,deadlineMs=3200,reply=null,tabUrl=''){
  let nextBoard='',replySeenAt=0;""")
-    edit(bg,"  await settleDelay(160);","  await settleDelay(85);")
+    edit(bg,"  await settleDelay(160);","  await settleDelay(115);")
     edit(bg,"  if(snap.placement===targetPlacement){",r"""  if(tabUrl&&state.tabUrl!==tabUrl)return {ok:false,reason:'Game changed during verification.',abort:true};
   if(reply&&snap.placement!==targetPlacement&&snap.placement!==initialPlacement&&reply(snap)){
    if(nextBoard!==snap.placement){nextBoard=snap.placement;replySeenAt=Date.now();}
@@ -68,7 +68,7 @@ def apply(bg,edit):
  const backoff=didAttempt?Math.min(6000,700*Math.pow(1.65,Math.min(retries,5))):350;""")
     # Invalidate old plans before the first async settings write.
     edit(bg," const thinkBudget=ChessClockRules.budget(prefs.think,rapid,prefs.clockBoostDivisor);"," const thinkBudget=Math.min(plan.appliedBudget??Infinity,ChessClockRules.budget(prefs.think,rapid,prefs.clockBoostDivisor));")
-    edit(bg,"analysisAt:analysisStartedAt,queuedAt:Date.now(),rawExtraDelayMs:","analysisAt:analysisStartedAt,appliedBudget:clockRapidActive?effectiveThinkForPosition:undefined,queuedAt:Date.now(),rawExtraDelayMs:")
+    edit(bg,"analysisAt:analysisStartedAt,queuedAt:Date.now(),rawExtraDelayMs:","analysisAt:analysisStartedAt,appliedBudget:clockRapidActive&&state.clockSeconds>0&&state.clockSeconds<=20&&state.fen===lastFen?effectiveThinkForPosition:undefined,queuedAt:Date.now(),rawExtraDelayMs:")
     edit(bg,"  if(['enabled','automove','side','skill','bongcloud','engineType','enginePath','forceChess960'].some(k=>old[k]!==prefs[k]))movePermissionGeneration++;",r"""  if(['enabled','automove','side','skill','bongcloud','engineType','enginePath','forceChess960','delayFrom','delayTo','think','halveAtTen','clockBoostThreshold','clockBoostDivisor'].some(k=>old[k]!==prefs[k])){
    movePermissionGeneration++;
    if(waitingTimer){clearTimeout(waitingTimer);waitingTimer=null;}
@@ -84,7 +84,11 @@ setInterval(()=>{if(prefs.enabled&&prefs.halveAtTen&&state.tabId!=null&&!state.g
     # Localized puzzle and postgame controls.
     edit(bg,"continue(?: training)?|next puzzle|next exercise|weiter(?:trainieren)?","continue(?: training| the streak)?|next puzzle|next exercise|training fortsetzen|erfolgsserie fortsetzen|weiter(?:trainieren)?")
     edit(bg,r"""  for(const el of candidates){
-   const labels=[el.textContent""",r"""  const presets=[...document.querySelectorAll('.mchat__presets > span')].filter(el=>visible(el)&&!el.classList?.contains?.('disabled'));
+   const labels=[el.textContent""",r"""  const quick=[...document.querySelectorAll('.mchat__presets > span')];
+  const matchesQuick=el=>[el.textContent,el.getAttribute?.('title')].some(s=>exact.test(String(s||'').trim()));
+  const disabled=el=>el.disabled||el.classList?.contains?.('disabled')||el.getAttribute?.('aria-disabled')==='true';
+  if(quick.some(el=>matchesQuick(el)&&disabled(el)))return {ok:true,action:text.toLowerCase(),mode:'already-used'};
+  const presets=quick.filter(el=>visible(el)&&!disabled(el));
   for(const el of [...presets,...candidates]){
    const labels=[el.textContent""")
     edit(bg,"  const {el,scope}=found;",r"""  const {el,scope}=found;
@@ -95,3 +99,28 @@ setInterval(()=>{if(prefs.enabled&&prefs.halveAtTen&&state.tabId!=null&&!state.g
     edit(bg,"|returmatch|revanch)","|returmatch|revanch(?:e)?)")
     edit(bg,"state.strengthMethod='Chess960 · Patricia 5.1 full-strength fallback';","state.strengthMethod=(/^Bongcloud/.test(choice.method)?'Bongcloud · ':'')+'Chess960 · Patricia 5.1 full-strength fallback';")
     edit(bg,"if(prefs.engineType==='patricia')restartPatriciaMoveAtCurrentPosition();","if(prefs.engineType==='patricia'&&old.skill!==prefs.skill)restartPatriciaMoveAtCurrentPosition();")
+    edit(bg," const until=Date.now()+deadlineMs;"," let until=Date.now()+deadlineMs;")
+    edit(bg,"   if(!targetSince)targetSince=Date.now();","   if(!targetSince){targetSince=Date.now();until=Math.max(until,targetSince+850);}")
+    edit(bg,"ggOnLoss:false,wpOnWin:false,","ggOnLoss:false,wpOnWin:false,ggOnWin:false,")
+    edit(bg,"'ggOnLoss','wpOnWin','halveAtTen'","'ggOnLoss','wpOnWin','ggOnWin','halveAtTen'")
+    edit(bg," !prefs.ggOnLoss && !prefs.wpOnWin)return false;"," !prefs.ggOnLoss && !prefs.wpOnWin && !prefs.ggOnWin)return false;")
+    edit(bg,"  prefs=normalizeSettings(patch);",r"""  if(patch.ggOnWin===true)patch.wpOnWin=false;
+  else if(patch.wpOnWin===true)patch.ggOnWin=false;
+  prefs=normalizeSettings(patch);""")
+    edit(bg,"    }else{state.postGame='Pressed '+action+detail+'.';await sleep(120);}",r"""    }else{
+     state.postGame=result.mode==='already-used'?'Chat preset was already used.':'Requested '+action.toUpperCase()+detail+'. Delivery is not confirmed.';
+     await sleep(120);
+    }""")
+    edit(bg,"   state.postGame='Waiting for '+stillPending.join(', ')+' continuation control…';","   state.postGame=stillPending.some(a=>a==='gg'||a==='wp')?'Waiting for an available chat preset or writable chat…':'Waiting for '+stillPending.join(', ')+' continuation control…';")
+    edit(bg,r"""  endHandled=fingerprint;
+  state.postGame='Post-game continuation timed out after '""",r"""  endHandled=fingerprint;
+  if(stillPending.every(a=>a==='gg'||a==='wp')){state.postGame='Chat unavailable. No message sent.';return true;}
+  state.postGame='Post-game continuation timed out after '""")
+    edit(bg,"  state.gameFinished=false;state.terminalReason='';","  state.gameFinished=false;state.terminalReason='';state.chatStatus='';")
+    edit(bg,r"""    }else{
+     state.postGame=result.mode==='already-used'?""",r"""    }else{
+     state.chatStatus=state.postGame=result.mode==='already-used'?""")
+    edit(bg,"   }else pending.push(action);",r"""   }else{
+    if(action==='gg'||action==='wp')state.chatStatus=result.error||'No available chat control.';
+    pending.push(action);
+   }""")

@@ -27,7 +27,45 @@ def run(env,suite):
             return s if s.get('fen','').split(' ')[0]==placement and not s.get('thinking') and s.get('evalFen')==s['fen'] and s.get('suggestion') else False
         try:return WebDriverWait(d,10,.15).until(current)
         except Exception:raise AssertionError((placement,diag(d)))
-    if suite=='range':
+    if suite=='anonymous':
+        configure(d,'built-in','white',auto=False,level=20)
+        edit(wpOnWin=True)
+        edit(ggOnWin=True)
+        expect(not status()['prefs']['wpOnWin'],'one greeting per win')
+        for mode,want in [('anonymous',['Good game']),('disabled',[]),('unavailable',[]),('draft',[])]:
+            tab=setup(w,'white')
+            time.sleep(1.65)
+            d.execute_script("""
+              const mode=arguments[0],app=document.querySelector('.round__app');
+              window.hits=[];
+              const side=document.createElement('div');
+              side.className='round__side';
+              side.innerHTML='<div class="mchat"><input type="text" class="mchat__say" placeholder="Log in to chat" disabled><div class="mchat__presets"></div></div>';
+              document.body.prepend(side);
+              if(mode==='anonymous'||mode==='disabled'){
+                for(const [key,title] of [['gg','Good game'],['wp','Well played']]){
+                  const control=document.createElement('span');
+                  control.textContent=key;
+                  control.title=title;
+                  if(mode==='disabled')control.className='disabled';
+                  control.onclick=()=>{hits.push(title);control.className='disabled'};
+                  side.querySelector('.mchat__presets').append(control);
+                }
+              }
+              if(mode==='draft'){
+                const box=side.querySelector('input');box.disabled=false;box.value='unsent draft';
+              }
+              app.insertAdjacentHTML('beforeend','<div class="result-wrap"><p class="result">1-0</p></div>');
+            """,mode)
+            time.sleep(3)
+            hits=d.execute_script('return hits')
+            expect(hits==want,('anonymous controls',mode,hits,want))
+            if mode=='draft':expect(d.execute_script("return document.querySelector('.mchat__say').value")=='unsent draft','preserve unsent draft')
+            switch(popup);s=status()['state'];print('CHAT',mode,s.get('chatStatus'),flush=True)
+            switch(tab);end()
+        edit(wpOnWin=True)
+        expect(not status()['prefs']['ggOnWin'],'switch back to WP')
+    elif suite=='range':
         configure(d,'built-in','white',bong=False,auto=False,delay=5,level=20)
         d.execute_script("let e=document.getElementById('delayTo');e.value='2';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))")
         time.sleep(.65)

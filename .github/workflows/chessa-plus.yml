@@ -135,12 +135,13 @@ jobs:
           compression-level: 0
   verify:
     needs: edition
+    if: always() && !cancelled() && needs.edition.result != 'skipped'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960', 'once', 'range', 'results', 'clock', 'timing-on', 'timing-off', 'drag', 'hold', 'settings']
+        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960', 'once', 'range', 'results', 'clock', 'timing-on', 'timing-off', 'drag', 'hold', 'settings', 'anonymous']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -208,4 +209,4 @@ jobs:
           sha256sum -c full.sha256
           sha256sum -c compact.sha256
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create chessa-3.3.29 --target "$GITHUB_SHA" --title "ChessA 3.3.29 · Full and compact" --notes "One confirmed Bongcloud per game, shared by both colors. Preserves delay settings on quick close. Remembers drag-only boards, checks fast legal replies and rechecks input after a piece is released. Fixes final results, postgame controls and German continuation. Use one ZIP. Compact keeps all models with Stockfish Lite and lower-precision Reckless weights. For Chess960 the four other added players use Patricia. Both Universal and standalone Android IDs are unsigned." *.zip SHA256SUMS.txt
+          gh release create chessa-3.3.29 --target "$GITHUB_SHA" --title "ChessA 3.3.29 · Full and compact" --notes "One confirmed Bongcloud per game, shared by both colors. Preserves delay settings on quick close. Remembers drag-only boards, checks fast legal replies and rechecks input after a piece is released. Fixes final results, GG and WP quick messages, and German continuation. Select GG after win to use the Good game preset when the game offers it. Use one ZIP. Compact keeps all models with Stockfish Lite and lower-precision Reckless weights. For Chess960 the four other added players use Patricia. Both Universal and standalone Android IDs are unsigned." *.zip SHA256SUMS.txt
