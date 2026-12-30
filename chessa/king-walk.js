@@ -81,6 +81,7 @@ async function assessWalk(job,fen,frc,goal,round){
  const {choices,legal,status}=walkOptions(fen,frc,goal,round);
  if(status)return {status};
  if(!choices.length)return {status:'No safe route to '+goal};
+ if(effectiveThinkForPosition<=0)return {status:'No time for safety check'};
  if(!sideMatches(fen))return {status:'Waiting for turn'};
  if(Number.isFinite(state.clockSeconds)&&state.clockSeconds<=5)return {status:'Low clock'};
  const player=walkWorker??=new ChessAPlayer('stockfish');
@@ -110,7 +111,15 @@ function startWalk(){
 function awaitWalk(msg){
  const job=walkJob;
  if(!job||msg.kingPlan||msg.error||!msg.move||job.id!==msg.id||job.fen!==state.fen)return false;
- job.result.then(plan=>{
+ // A slow check must never stall normal play. Use only a complete result
+ // available by the search deadline or when the engine becomes ready.
+ const left=Math.max(0,analysisStartedAt+effectiveThinkForPosition-Date.now());
+ let timer;
+ const budget=new Promise(resolve=>{
+  timer=setTimeout(()=>resolve({status:'Safety check timed out'}),left);
+ });
+ Promise.race([job.result,budget]).then(plan=>{
+  clearTimeout(timer);
   if(job===walkJob&&job.id===seq&&job.fen===state.fen&&walkGoal()===job.goal)
    receiveEngineResult({...msg,kingPlan:{...plan,goal:job.goal}});
  });

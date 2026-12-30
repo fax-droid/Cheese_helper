@@ -1,3 +1,4 @@
+let turnSignal=null;
 // Match state belongs to a game, not to an analysis worker. Keep the keys in
 // memory only. Store the public game ID without any private player suffix.
 const recentGames=new Map();

@@ -18,6 +18,7 @@ def edit(file,old,new):
     if old not in s:raise RuntimeError('Missing source anchor '+old)
     file.write_text(s.replace(old,new))
 bg=ext/'background.js'
+shutil.copyfile(here/'board-watch.js',ext/'board-watch.js')
 edit(bg,"['built-in','custom','patricia'].includes(values.engineType)","['built-in','custom','patricia','maia','stockfish','rodent','zahak','reckless'].includes(values.engineType)")
 edit(bg,"s.engineType==='patricia'?21:20","s.engineType==='maia'?9:(s.engineType==='patricia'||isPacked(s.engineType)?21:20)")
 edit(bg,"function resetEngine(){","function resetEngine(){cancelPackedSearch(true);")

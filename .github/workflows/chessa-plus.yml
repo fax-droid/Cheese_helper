@@ -77,7 +77,6 @@ jobs:
       - name: Run existing and new regressions
         working-directory: work/ChessA
         run: |
-          sed -n '/^async function verifyAttempt/,/^async function commitLocal/p' extension/background.js
           node --test --test-reporter=tap --test-force-exit tests/*.test.js > ../results.log || { grep -A18 '^not ok' ../results.log | cut -c1-300 | head -150; tail -10 ../results.log; exit 1; }
           tail -10 ../results.log
           node tests/smoke-patricia.cjs
@@ -213,4 +212,4 @@ jobs:
           sha256sum -c full.sha256
           sha256sum -c compact.sha256
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create chessa-3.3.29 --target "$GITHUB_SHA" --title "ChessA 3.3.29 · Full and compact" --notes "Optional King walk aims for a chosen square, rotated 180 degrees with Black below if selected. Stockfish checks risk but cannot guarantee the result. One confirmed Bongcloud per game, shared by both colors. Preserves delay settings on quick close. Remembers drag-only boards, checks fast legal replies and rechecks input after a piece is released. Fixes final results, GG and WP quick messages, and German continuation. Select GG after win to use the Good game preset when the game offers it. Use one ZIP. Compact keeps all models with Stockfish Lite and lower-precision Reckless weights. For Chess960 the four other added players use Patricia. Both Universal and standalone Android IDs are unsigned." *.zip SHA256SUMS.txt
+          gh release create chessa-3.3.29 --target "$GITHUB_SHA" --title "ChessA 3.3.29 · Full and compact" --notes "Include board time counts observed board or clock changes toward the search budget while keeping the random delay separate. Turn it off for the full search duration. Debug shows timing for the last confirmed move. Optional King walk aims for a chosen square, rotated 180 degrees with Black below if selected. Stockfish checks risk but cannot guarantee the result. One confirmed Bongcloud per game, shared by both colors. Preserves delay settings on quick close. Remembers drag-only boards, checks fast legal replies and rechecks input after a piece is released. Fixes final results, GG and WP quick messages, and German continuation. Select GG after win to use the Good game preset when the game offers it. Use one ZIP. Compact keeps all models with Stockfish Lite and lower-precision Reckless weights. For Chess960 the four other added players use Patricia. Both Universal and standalone Android IDs are unsigned." *.zip SHA256SUMS.txt

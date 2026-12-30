@@ -2,7 +2,7 @@
 // Fix desktop Firefox popup sizing while retaining a responsive full-page Android popup.
 if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '')) document.documentElement.classList.add('android-popup');
 const $=id=>document.getElementById(id);
-const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud','kingWalk','kingTarget','kingRelative'];
+const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime'];
 let busy=false,changed=false,platform='desktop';
 const pendingKeys=new Set(),drafts=new Set();
 function isBoardUrl(url){
@@ -133,10 +133,13 @@ function displayState(s){
   $('whitebar').style.width=result==='white'?'100%':result==='black'?'0%':'50%';
  }
  $('source').textContent=s.source||'No position';$('lastmove').textContent=s.bestMove?'Best: '+s.bestMove+' · Play: '+(s.suggestion||'—'):'—';$('playSelected').disabled=!s.suggestion||!s.fen;
- $('latencyStats').textContent='Response: detect '+(s.detectLatencyMs??0)+' ms · analyze '+(s.analysisLatencyMs??0)+' ms · verify '+(s.submissionLatencyMs??0)+' ms';
+ const timing=s.lastTiming;
+ $('latencyStats').textContent=timing?
+  'Last move '+timing.move+' · '+timing.total+' ms from '+timing.source+' change to input · detection '+timing.detected+' ms · engine '+timing.search+' ms (budget '+timing.budget+' ms) · sampled '+timing.delay+' ms · planned wait '+timing.wait+' ms · input lag '+timing.late+' ms · confirmation afterward '+timing.verify+' ms':
+  'Detection '+(s.detectLatencyMs??0)+' ms · analysis '+(s.analysisLatencyMs??0)+' ms';
  $('searchStats').textContent=(s.chess960?'Chess960 · ':'Standard chess · ')+(s.engineName||'Engine')+' · depth '+(s.depth??0)+'/'+(s.requestedDepth??'—')+' · analysis: full strength'+(usingFallback()?'':' · play strength '+(s.skill??'—')+'/'+maxSkill($('engineType').value))+' · '+(s.strengthMethod||'')+' · nodes '+(s.engineNodes??0);
- $('clockStatus').hidden=!$('halveAtTen').checked;
- $('clockStatus').textContent='Low-clock speed-up (≤ '+$('clockBoostThreshold').value+'s, ÷'+$('clockBoostDivisor').value+'): '+(s.clockRapid?'ACTIVE':s.clockSeconds==null?'waiting for clock':'watching · '+s.clockSeconds.toFixed(1)+'s left')+' · thinking '+((s.effectiveThinkMs??Number($('think').value))/1000).toFixed(2)+'s';
+ $('clockStatus').hidden=!$('halveAtTen').checked&&s.clockSeconds==null;
+ $('clockStatus').textContent=!$('halveAtTen').checked?'Clock '+(s.clockSeconds??'—')+' s · boost off':'Low-clock speed-up (≤ '+$('clockBoostThreshold').value+'s, ÷'+$('clockBoostDivisor').value+'): '+(s.clockRapid?'ACTIVE · '+(s.clockSeconds??'—')+'s left':s.clockSeconds==null?'waiting for clock':'watching · '+s.clockSeconds.toFixed(1)+'s left')+' · thinking '+((s.effectiveThinkMs??Number($('think').value))/1000).toFixed(2)+'s';
  $('postGameStatus').textContent='Post-game: '+(s.postGame||'waiting')+(s.chatStatus?' · '+s.chatStatus:'');$('nativeStatus').textContent=s.nativeStatus||'Helper not tested';$('tabGuard').textContent='Game tab: '+(android?'Android may suspend background tabs':s.tabProtected?'protected against automatic unloading':'not protected yet')+(s.tabHidden?' · hidden/minimized':' · visible');
  $('diag').textContent=(s.puzzleFallbackStatus?s.puzzleFallbackStatus+' · ':'')+(s.tabAccess?s.tabAccess+' · ':'')+(s.lastError?'Move error: '+s.lastError:s.lastMethod?'Move method: '+s.lastMethod:'Board: '+(s.bridge||'not detected')+' · '+(s.attempts?.length?s.attempts.map(a=>a.method+': '+(a.ok?'sent':a.error)).join(' · '):'no move attempted'));}
 let targetTab=null;
@@ -219,7 +222,7 @@ for(const key of keys){
   el.addEventListener('input',()=>drafts.add(key));
   el.addEventListener('input',showValues);
   el.addEventListener('change',saveChange);
- }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','kingWalk','kingTarget','kingRelative','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
+ }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
 }
 $('playSelected').addEventListener('click',async()=>{
  const button=$('playSelected');let received=false;button.disabled=true;

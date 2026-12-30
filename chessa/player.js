@@ -34,6 +34,7 @@ class Player {
     });
   }
   async play(board,level,ms,score,frames){
+    const deadline=Date.now()+ms;
     const key=this.key,fen=board.fen(),moves=board.moves({verbose:true}),legal=moves.map(uci);
     const history=board.history({verbose:true});
     const moveMs=Math.max(25,Math.round(ms*(level===21||['maia','rodent','zahak'].includes(key)?1:.12+.88*(level/21)**2)));
@@ -57,7 +58,10 @@ class Player {
     const option=key==='stockfish'?'Skill Level value '+(level-1):'Skill_Level value '+level;
     const position=history.length?'position fen '+history[0].before+' moves '+history.map(uci).join(' '):'position fen '+fen;
     const factor=board.turn()==='w'?1:-1;
-    return this.exchange(['setoption name '+option,position,ms===0?'go depth 1':'go movetime '+moveMs],line=>{
+    // A cold UCI startup is part of the budget. Zero movetime has different
+    // meanings across engines, so use a bounded depth if the budget is spent.
+    const left=Math.min(moveMs,Math.max(0,deadline-Date.now()));
+    return this.exchange(['setoption name '+option,position,left===0?'go depth 1':'go movetime '+left],line=>{
       const match=line.match(/\bbestmove\s+(\S+)/);
       if(match){
         if(!legal.includes(match[1]))throw Error('Illegal engine reply '+match[1]);

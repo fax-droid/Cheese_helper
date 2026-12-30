@@ -87,6 +87,7 @@ def run(env,suite):
             ('white','7k/8/8/8/8/8/7P/2K5 w - - 0 34','c1b2','h8g8','b2a3','g8h8','a3','built-in'),
             ('black','5k2/p7/8/8/8/8/8/K7 b - - 0 34','f8g7','a1b1','g7h6','b1a1','h6','patricia')]:
             configure(d,key,side,bong=False,auto=True,level=13)
+            edit(think=2200)
             line=chess.Board(fen)
             tab=setup(line,side,exact=True)
             for i,(wanted,other) in enumerate([(want,reply),(finish,back)]):
@@ -117,6 +118,7 @@ def run(env,suite):
                                 ('black','8/6k1/6r1/5K2/6Q1/8/5n2/8 b - - 0 25','g7h6'),
                                 ('white','7k/8/8/8/8/8/1P6/2K5 w - - 0 1','')]:
             configure(d,'stockfish',side,bong=False,auto=False,level=21)
+            edit(think=2200)
             line=chess.Board(fen)
             tab=setup(line,side,exact=True)
             time.sleep(1.5);switch(popup);s=ready(line.board_fen())
@@ -128,6 +130,12 @@ def run(env,suite):
             switch(tab);end()
         edit(bongcloud=True)
         expect(not status()['prefs']['kingWalk'],'ordinary Bongcloud cancels King walk')
+        expect(d.execute_script("return getComputedStyle(document.getElementById('walkInfo')).display")== 'none','hide inactive walk status')
+        configure(d,'built-in','white',bong=False,auto=True,level=20)
+        edit(kingWalk=True,think=0)
+        tab=setup(w,'white',exact=True)
+        expect(bool(accepted()),'zero budget never blocks normal automove')
+        switch(tab);end()
     elif suite=='once':
         for auto in [True,False]:
             configure(d,'stockfish','both',auto=auto,level=21)
@@ -258,13 +266,27 @@ def run(env,suite):
         on=suite!='timing-off'
         drag=suite=='drag'
         configure(d,'built-in','white',bong=on,auto=True,level=20)
-        edit(delayFrom=.1,delayTo=.9,think=100,halveAtTen=False)
+        tracked=suite in ('timing-on','timing-off')
+        think=800 if tracked else 100
+        edit(delayFrom=.1,delayTo=.9,think=think,halveAtTen=False,includeBoardTime=True)
         line=game('e2e4')
         tab=setup(line,'white',mode='Drag' if drag else 'ClickOrDrag',player='white',exact=True)
         time.sleep(1.4)
         start=[];observed=[]
         def update():
-            return d.execute_script("window.updateRound(arguments[0],arguments[1]);return Date.now()",*position(line))
+            return d.execute_script("""
+              const t=Date.now();
+              window.updateRound(arguments[0],arguments[1]);
+              if(document.querySelector('.rclock-bottom.running')){
+                clearInterval(window.testWatch);
+                const clock=document.querySelector('.rclock-bottom .time');
+                window.testWatch=setInterval(()=>{
+                  if(window.audit?.ms>=t){clearInterval(window.testWatch);return;}
+                  clock.textContent='00:'+(58-(Date.now()-t)/1000).toFixed(2);
+                },25);
+              }
+              return t;
+            """,*position(line))
         for n in range(1, (4 if drag or suite=='hold' else 13)):
             u=['e7e5','b8c6','g8f6','f8c5','d7d6','c8g4','h7h6','a7a6','b7b6','a6a5','b6b5','c6b4'][n-1]
             if u not in [m.uci() for m in line.legal_moves]:
@@ -294,11 +316,21 @@ def run(env,suite):
         if len(rows)==len(observed):
             for name,values in {
               'chosen_ms':[r['extra'] for r in rows],
+              'search_ms':[r['queued']-r['analysis'] for r in rows],
+              'wakeup_ms':[r['attempts'][0]-r['due'] for r in rows],
+              'vs_clock_ms':[t-a-r['extra']-think for t,a,r in zip(observed,start,rows)],
               'turn_to_search_ms':[r['analysis']-t for r,t in zip(rows,start)],
               'time_after_due_ms':[t-r['due'] for r,t in zip(rows,observed)],
               'total_ms':[t-a for t,a in zip(observed,start)]}.items():
                 print(name,'median',statistics.median(values),'samples',values,flush=True)
             expect(all(100<=r['extra']<=900 for r in rows),'all random waits bounded')
+            expect(all(r['due']>=r['queued']+r['extra']-2 for r in rows),'sampled pause independent of search and detection')
+            if tracked:
+                drift=[t-a-r['extra']-think for t,a,r in zip(observed,start,rows)]
+                expect(statistics.median(abs(e) for e in drift)<85,'median clock error below 85 ms')
+                timing=status()['state'].get('lastTiming',{})
+                print('LAST TIMING',timing,flush=True)
+                expect(timing.get('delay')==rows[-1]['extra'] and timing.get('verify',0)>0,'popup records correct sample with separate verification')
             expect(all(len(r['attempts'])==1 for r in rows) or suite=='hold','one attempt per turn')
         switch(tab);end()
     else: raise ValueError(suite)

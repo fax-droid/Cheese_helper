@@ -152,3 +152,62 @@ setInterval(()=>{if(prefs.enabled&&prefs.halveAtTen&&state.tabId!=null&&!state.g
    if(!snapshotMatches(start,fen))""")
     edit(bg,"if(!snapshotMatches(fresh,fen))",r"""if(prefs.kingWalk&&prefs.kingRelative&&walkGoal(fresh.orientation)!==walkGoal())return {ok:false,error:'King target changed with board orientation.',attempts};
    if(!snapshotMatches(fresh,fen))""")
+    edit(bg,"kingRelative:true,kingTarget:","kingRelative:true,includeBoardTime:true,kingTarget:")
+    edit(bg,"'kingWalk','kingRelative','forceChess960'","'kingWalk','kingRelative','includeBoardTime','forceChess960'")
+    edit(bg,"'kingTarget','kingRelative','engineType'","'kingTarget','kingRelative','includeBoardTime','engineType'")
+    edit(bg,"old.kingRelative!==prefs.kingRelative)resetEngine();","old.kingRelative!==prefs.kingRelative||old.includeBoardTime!==prefs.includeBoardTime)resetEngine();")
+    edit(bg,"function resetEngine(){clearWalk(true);","function resetEngine(){turnSignal=null;positionDetectedAt=0;state.turnTiming=null;state.lastTiming=null;clearWalk(true);")
+    edit(bg,r"""  if(!positionDetectedAt)positionDetectedAt=Date.now();
+  prewarmPatriciaWorkers();
+  requestFastPoll(25);""",r"""  const now=Date.now(),stamp=Number(m.changedAt);
+  if(!positionDetectedAt)positionDetectedAt=stamp>now-1800&&stamp<=now?stamp:now;
+  if(m.running==='w'||m.running==='b')turnSignal={side:m.running,at:stamp>now-1800&&stamp<=now?stamp:now,tab:sourceId};
+  prewarmPatriciaWorkers();
+  requestFastPoll(3);""")
+    edit(bg,"if(/animat|incomplete|side to move/i.test(state.live))requestFastPoll(90);","if(/animat|incomplete|side to move/i.test(state.live))requestFastPoll(38);")
+    edit(bg,"   state.detectLatencyMs=positionDetectedAt?Math.max(0,Date.now()-positionDetectedAt):0;positionDetectedAt=0;",r"""   const now=Date.now();
+   const clockStart=turnSignal?.tab===state.tabId&&turnSignal.side===snap.fen.split(' ')[1]&&now-turnSignal.at<1800?turnSignal.at:0;
+   const firstChange=positionDetectedAt&&now-positionDetectedAt<1300?positionDetectedAt:0;
+   const start=clockStart||firstChange||observedAt;
+   state.detectLatencyMs=start>0&&start<=now&&now-start<1800?now-start:0;
+   state.turnSignal=clockStart?'clock':'board';
+   turnSignal=null;positionDetectedAt=0;""")
+    edit(bg,"effectiveThinkForPosition=state.effectiveThinkMs;startWalk();",r"""effectiveThinkForPosition=state.effectiveThinkMs;
+  // Charge the local turn detection overhead to analysis only. The random
+  // wait is always sampled separately and never used to pay for an overrun.
+  const detected=state.detectLatencyMs||0;
+  if(prefs.includeBoardTime&&sideMatches(lastFen))
+   effectiveThinkForPosition=Math.max(0,effectiveThinkForPosition-detected);
+  state.turnTiming={id:seq,analysis:analysisStartedAt,detected,source:state.turnSignal,requested:prefs.think,
+    effective:state.effectiveThinkMs,budget:effectiveThinkForPosition};
+  startWalk();""")
+    edit(bg,"appliedBudget:clockRapidActive&&state.clockSeconds>0&&state.clockSeconds<=20&&state.fen===lastFen?effectiveThinkForPosition:undefined","appliedBudget:state.turnTiming?.id===seq?effectiveThinkForPosition:undefined")
+    edit(bg," plan.armedDueAt=Date.now()+timing.wait;",r""" const now=Date.now();
+ plan.armedDueAt=Math.min(plan.armedDueAt??Infinity,now+timing.wait);
+ const stats=state.turnTiming;
+ if(stats?.id===plan.requestId){
+  stats.search=plan.queuedAt-plan.analysisAt;
+  stats.delay=timing.extraDelay;
+  stats.due=plan.armedDueAt;
+  stats.wait=Math.max(0,plan.armedDueAt-Math.max(plan.queuedAt,plan.analysisAt+Math.min(plan.appliedBudget??Infinity,ChessClockRules.budget(prefs.think,clockRapidActive,prefs.clockBoostDivisor))));
+ }""")
+    edit(bg,r""" },timing.wait);
+}
+function scheduleAutoMove""",r""" },Math.max(0,plan.armedDueAt-Date.now()));
+}
+function scheduleAutoMove""")
+    edit(bg,"if(movePending)return {ok:false,error:'A move is already being submitted or verified.',attempts:[]};","if(movePending)return {ok:false,error:'A move is already being submitted or verified.',retryable:true,attempts:[]};")
+    edit(bg,r"""   let res;
+   try{
+     const outputs=await browser.scripting.executeScript({target:{tabId:id},world:'MAIN',func:putLocalMove""",r"""   let res;
+   const sentAt=Date.now(),stats=state.turnTiming;
+   try{
+     const outputs=await browser.scripting.executeScript({target:{tabId:id},world:'MAIN',func:putLocalMove""")
+    edit(bg,"    if(game)game.inputMethod=method;",r"""    if(game)game.inputMethod=method;
+    if(stats?.id===seq&&stats.due&&stats===state.turnTiming){
+     state.lastTiming={...stats,move:uci,total:sentAt-stats.analysis+stats.detected,late:sentAt-stats.due,verify:Date.now()-sentAt};
+    }""")
+    edit(bg,"  await settleDelay(nextBoard?85:160);",r"""  const remaining=nextBoard?150-(Date.now()-replySeenAt):targetSince?650-(Date.now()-targetSince):160;
+  await settleDelay(Math.max(10,Math.min(nextBoard?85:160,remaining)));""")
+    edit(bg,"if(nextBoard!==snap.placement){nextBoard=snap.placement;replySeenAt=Date.now();}","if(nextBoard!==snap.placement){nextBoard=snap.placement;replySeenAt=Date.now();until=Math.max(until,replySeenAt+300);}")
+    edit(bg,"endSeenAt=Date.now();state.postGame='Result detected; verifying…';return true;","endSeenAt=Date.now();state.postGame='Result detected; verifying…';requestFastPoll(655);return true;")

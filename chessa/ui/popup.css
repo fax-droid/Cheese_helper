@@ -82,3 +82,6 @@ html.android-popup .delay-row{flex-wrap:wrap}
 html.android-popup .selectline{min-width:0}
 html.android-popup .selectline select{max-width:100%;min-width:0}
 html.android-popup .auto-new-limit{flex-wrap:wrap;padding-left:0}
+
+#walkInfo[hidden]{display:none}
+#walkInfo{font-size:11px;color:#bed0e6;overflow-wrap:anywhere}
