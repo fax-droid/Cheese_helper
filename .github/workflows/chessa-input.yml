@@ -1,0 +1,38 @@
+name: Extract ChessA input for source review
+on:
+  push:
+    paths: ['.github/workflows/chessa-input.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eu
+          test "$(git rev-parse HEAD:ChessA_3.3.24_Desktop_Android_PuzzleTransitionRecovery_Bundle.zip)" = 335b22ee0623a2a53c4750300f71faf0c27eed99
+          python3 - <<'PY'
+          import zipfile,io,pathlib
+          def collect(data,folder,depth=0):
+              assert depth<5
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  print(folder,len(z.infolist()))
+                  for entry in z.infolist():
+                      n=entry.filename.replace('\\','/')
+                      if entry.is_dir():continue
+                      assert not n.startswith('/') and '..' not in n.split('/') and entry.file_size<50000000
+                      p=folder/n
+                      if depth<2 or n.endswith(('manifest.json','.js','.html','.css')):print(n,entry.file_size)
+                      if n.lower().endswith(('.zip','.xpi')):
+                          collect(z.read(entry),p.with_name(p.name+'-contents'),depth+1)
+                      elif n.lower().endswith(('.js','.mjs','.json','.html','.css','.md','.txt','.py','.cjs')) and entry.file_size<800000:
+                          p.parent.mkdir(parents=True,exist_ok=True)
+                          p.write_bytes(z.read(entry))
+          collect(next(pathlib.Path('.').glob('ChessA_3.3.24*.zip')).read_bytes(),pathlib.Path('inspection'))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f inspection
+          git commit -m "Review original ChessA scripts and tests from 3.3.24"
+          git push origin HEAD:refs/heads/chessa-input-3324
