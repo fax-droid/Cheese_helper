@@ -1,5 +1,7 @@
 # Cheese Plus for Firefox
 
+For the separate **ChessA** add-on, see [ChessA downloads and installation](docs/ChessA.md). Version 3.3.25 keeps the original engines. Version 3.3.26 comes in Compact (47 MB) and Full (140 MB) editions.
+
 **[Cheese_Plus_1.7.1_Firefox.zip](https://github.com/fax-droid/Cheese_helper/releases/download/v1.7.1/Cheese_Plus_1.7.1_Firefox.zip)** contains the engines and models. Keep this ZIP intact. For built-in play and evaluation, Firefox needs no Python installation, native companion or additional engine download.
 
 The popup is 520 × 592 CSS pixels. This release keeps all six engines and nine Maia networks, using lossless compression and startup integrity checks for Stockfish and Reckless. The ZIP is unsigned. For an unlisted Mozilla signature, choose **On your own** in the [Mozilla developer portal](https://addons.mozilla.org/en-US/developers/addon/submit/distribution) and provide the matching Sources ZIP when prompted.
