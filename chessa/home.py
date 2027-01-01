@@ -1,6 +1,7 @@
 """Repackage the verified local engines with one board adapter per extension."""
 import json, subprocess, zipfile
 import com
+from copy import copy
 
 def compact(data):
     return subprocess.run(['node_modules/.bin/esbuild','--minify','--legal-comments=inline'],
@@ -47,7 +48,7 @@ def build(source,site,domain):
         for info in source.infolist():
             if wc and info.filename=='input-bridge.js':continue
             data=changes[info.filename] if info.filename in changes else source.read(info)
-            out.writestr(info,data,compress_type=info.compress_type,compresslevel=9)
+            out.writestr(copy(info),data,compress_type=info.compress_type,compresslevel=9)
     print(dest, 'JS bytes for background + watcher + popup',sum(len(d) for n,d in changes.items() if n.endswith('.js')))
 
 with zipfile.ZipFile('base.zip') as source:
