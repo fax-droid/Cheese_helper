@@ -77,6 +77,49 @@ def run(env,suite):
         d.execute_script("document.getElementById('delayTo').dispatchEvent(new Event('change',{bubbles:true}))")
         time.sleep(.6)
         p=status()['prefs'];expect(p['delayFrom']==.5 and p['delayTo']==2.7,('both endpoints saved',p['delayFrom'],p['delayTo']))
+    elif suite=='giveback':
+        import chess
+        configure(d,'built-in','white',auto=False,level=5)
+        edit(giveBack=True)
+        expect(not status()['prefs']['bongcloud'],'Give back cancels Bongcloud')
+        WebDriverWait(d,23,.1).until(lambda _:status()['state'].get('walkReady'))
+        edit(kingWalk=True)
+        expect(not status()['prefs']['giveBack'],'King walk cancels give back')
+        edit(giveBack=True)
+        expect(not status()['prefs']['kingWalk'],'Return mode cancels king walk')
+        d.refresh()
+        WebDriverWait(d,6,.1).until(lambda _:d.execute_script("return document.getElementById('giveBack')?.checked"))
+        for side,fen,want in [
+            ('white','k7/1RK5/8/8/8/8/8/8 w - - 0 1','b7a7'),
+            ('black','8/8/8/8/8/8/1rk5/K7 b - - 0 1','b2a2'),
+            ('white','7k/8/8/8/8/8/4PPP1/1Q3RK1 w - - 0 1','b1h7'),
+            ('white','k7/1RK5/8/8/8/8/7p/8 w - - 0 1',None)]:
+            configure(d,'built-in',side,bong=False,auto=False,level=5)
+            edit(think=3000)
+            line=chess.Board(fen)
+            tab=setup(line,side,exact=True)
+            time.sleep(.5)
+            switch(popup)
+            state=ready(line.board_fen())
+            print('GIVE BACK',fen,state['suggestion'],state.get('strengthMethod'),state.get('walkStatus'),state.get('cp'),flush=True)
+            if want:
+                expect(state['suggestion']==want,('verified choice',side,want,state['suggestion']))
+                expect(state['strengthMethod'].startswith('Give back'),'playing policy used')
+                edit(automove=True)
+                switch(tab)
+                move=accepted()
+                expect(move==want,('actual material offer',move))
+                line.push_uci(move)
+                captures=[m for m in line.legal_moves if line.is_capture(m)]
+                expect(len(captures)==1,'offer can be accepted')
+                if captures:
+                    line.push(captures[0])
+                    expect(line.is_insufficient_material() if want!='b1h7' else line.piece_at(chess.F1)==chess.Piece(chess.ROOK,chess.WHITE),'verified result')
+            else:
+                expect('Offering' not in state['strengthMethod'] and state['suggestion']==state['bestMove'],'refuse unsafe pawn promotion')
+                switch(tab)
+            end()
+        edit(giveBack=False)
     elif suite=='walk':
         import chess
         configure(d,'built-in','white',auto=False,level=20)

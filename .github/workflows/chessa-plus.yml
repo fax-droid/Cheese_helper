@@ -68,12 +68,9 @@ jobs:
             sudo apt-get install -y --no-install-recommends lld
           fi
           python3 webbuild/maia.py
-          python3 chessa/prepare.py 3.4.2
-          if [ "${{ matrix.edition }}" = compact ]; then
-            sudo apt-get install -y --no-install-recommends binaryen
-            python3 chessa/optimize.py
-          fi
+          python3 chessa/prepare.py 3.5.0
           python3 chessa/plus.py ${{ matrix.edition }}
+          node qa-board/restore.cjs
       - name: Run existing and new regressions
         working-directory: work/ChessA
         run: |
@@ -82,6 +79,7 @@ jobs:
           node ../../qa-board/openings-test.js extension/chessa-pack/engines/chess.js extension/openings.js
           node ../../qa-board/human-test.js extension/human.js
           node ../../qa-board/tempo-test.js
+          node ../../qa-board/give-test.js
           node tests/smoke-patricia.cjs
           node tests/smoke-native-levels.cjs
           node tests/smoke-patricia-chess960.cjs
@@ -96,8 +94,8 @@ jobs:
           python3 rebuild_upload.py
           python3 rebuild_upload.py --android-standalone
           mkdir ../dist
-          mv distribution/*Universal*.zip ../dist/ChessA_3.4.2_${{ matrix.edition }}_Universal.zip
-          mv distribution/*Standalone*.zip ../dist/ChessA_3.4.2_${{ matrix.edition }}_Android.zip
+          mv distribution/*Universal*.zip ../dist/ChessA_3.5.0_${{ matrix.edition }}_Universal.zip
+          mv distribution/*Standalone*.zip ../dist/ChessA_3.5.0_${{ matrix.edition }}_Android.zip
           python3 ../../chessa/com.py ../dist
           cd ../dist; wc -c *.zip; sha256sum *.zip | tee ${{ matrix.edition }}.sha256
       - uses: browser-actions/setup-firefox@v1
@@ -136,7 +134,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ChessA-source
-          path: ChessA_3.4.2_Sources.zip
+          path: ChessA_3.5.0_Sources.zip
           compression-level: 0
   verify:
     needs: edition
@@ -146,7 +144,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960', 'once', 'range', 'results', 'clock', 'timing-on', 'timing-off', 'drag', 'hold', 'settings', 'anonymous', 'walk', 'fullwalk', 'tempo', '960 human', 'com', 'com960', 'efficiency', 'comfull']
+        suite: ['giveback', 'maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960', 'once', 'range', 'results', 'clock', 'timing-on', 'timing-off', 'drag', 'hold', 'settings', 'anonymous', 'walk', 'fullwalk', 'tempo', '960 human', 'com', 'com960', 'efficiency', 'comfull']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -156,7 +154,7 @@ jobs:
           name: ChessA-${{ (matrix.suite == 'full960' || matrix.suite == 'fullwalk' || matrix.suite == 'comfull') && 'full' || 'compact' }}
       - run: |
           sha256sum -c *.sha256
-          cp ChessA_3.4.2_*_Universal.zip candidate.zip
+          cp ChessA_3.5.0_*_Universal.zip candidate.zip
           python3 -m pip install selenium chess
           npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
       - name: Build Lichess client modules from the pinned upstream sources
@@ -207,9 +205,30 @@ jobs:
           else
             python3 qa-board/auto.py candidate.zip $SUITE
           fi
+  parity:
+    needs: edition
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'ChessA-{full,compact}'
+          merge-multiple: true
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: |
+          sha256sum -c full.sha256
+          sha256sum -c compact.sha256
+          python3 -m pip install selenium
+          python3 -u qa-board/compare-builds.py
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
   publish:
-    needs: [edition,source,verify]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release ChessA 3.4.2]')
+    needs: [edition,source,verify,parity]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release ChessA 3.5.0]')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -227,4 +246,4 @@ jobs:
           sha256sum -c full.sha256
           sha256sum -c compact.sha256
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create chessa-3.4.2 --target "$GITHUB_SHA" --title "ChessA 3.4.2 · Full and compact" --notes "Two separate Firefox add-ons. Universal is for private Chessground practice. ChessCom is for computer games, analysis and solo practice. Choose Compact or Full per site. Unsigned. Features include Maia Hybrid, 21 practice levels per bundled engine, Rapid move-quality estimates from offline Firefox benchmarks at 100 ms and an optional calibrated scale, preferred openings and daily hours. Dynamic play adjusts to visible clock readings. Stockfish supplies Chess960 castling for models without native support. The independent Chess.com edition uses a DOM adapter tested on a local fixture. No online opponent play. See https://github.com/fax-droid/Cheese_helper/blob/chessa-3.4.2/chessa/CALIBRATION.md for comparison limits." *.zip SHA256SUMS.txt
+          gh release create chessa-3.5.0 --target "$GITHUB_SHA" --title "ChessA 3.5.0 · Full and compact" --notes "Adds the Alien Gambit, optional Give back material and full-strength Compact. All engines and models are local. Compact and Full now have identical engine binaries, active Maia parameters and level curves. No Stockfish Lite or three-bit Reckless. The larger Compact size compared with 3.4.2 buys full engine parity. Independent add-on IDs for private Chessground and Chess.com computer practice. Unsigned. See https://github.com/fax-droid/Cheese_helper/blob/chessa-3.5.0/chessa/RELEASE.md for safety checks and limitations." *.zip SHA256SUMS.txt

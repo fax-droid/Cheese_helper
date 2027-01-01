@@ -12,6 +12,7 @@
  ['french','French Defense','e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7'],
  ['winawer','French · Winawer','e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3'],
  ['caro','Caro-Kann','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6'],
+ ['alien','Caro-Kann · Alien Gambit','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3','e4 c6 d4 d5 Nd2 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3'],
  ['najdorf','Sicilian · Najdorf','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5'],
  ['dragon','Sicilian · Dragon','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7'],
  ['sv','Sicilian · Sveshnikov','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6'],
@@ -37,10 +38,14 @@
  const list=repertoire.map(([id,name])=>({id,name})),cache=new Map();
  function key(fen){return fen.split(' ').slice(0,4).join(' ')}
  function compile(id){
-  const [,name,line]=repertoire.find(r=>r[0]===id),b=new ChessAPosition(),moves=new Map();
-  for(const san of line.split(' ')){
-   const fen=key(b.fen()),m=b.move(san,{strict:true});
-   moves.set(fen,{name,move:m.from+m.to+(m.promotion||'')});
+  const [,name,...lines]=repertoire.find(r=>r[0]===id),moves=new Map();
+  for(const line of lines){
+   const b=new ChessAPosition();
+   for(const san of line.split(' ')){
+    const fen=key(b.fen()),m=b.move(san,{strict:true});
+    // A transposition can join the same repertoire without changing the primary route.
+    if(!moves.has(fen))moves.set(fen,{name,move:m.from+m.to+(m.promotion||'')});
+   }
   }
   cache.set(id,moves);return moves;
  }

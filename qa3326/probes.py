@@ -57,3 +57,7 @@ with tempfile.TemporaryDirectory() as work, http.server.ThreadingHTTPServer(('12
     if sys.argv[2].endswith('edge.js'):
         assert sum(x.get('step')=='rule' for x in results)==16
         assert not next(x for x in results if x.get('step')=='edgeResults')['failures']
+
+    if sys.argv[2].endswith('parity.js'):
+        data=next(x for x in results if x['step']=='parity')
+        Path(archive.stem+'.json').write_text(json.dumps(data))

@@ -205,7 +205,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
         run(globals(),sys.argv[2])
         server.shutdown()
         sys.exit(0)
-    if sys.argv[2] in ('walk','anonymous','range','results','once','clock','timing-on','timing-off','drag','hold'):
+    if sys.argv[2] in ('giveback','walk','anonymous','range','results','once','clock','timing-on','timing-off','drag','hold'):
         from extended import run
         run(globals(),sys.argv[2])
         server.shutdown()

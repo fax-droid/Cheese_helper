@@ -7,7 +7,7 @@
  */
 globalThis.maiaMove = (() => {
   'use strict';
-  const unpackedBytes = 1738564;
+  const unpackedBytes = 1738564, policyBytes = 1208716;
   const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
   const directions = [8, 9, 1, -7, -8, -9, -1, 7];
   const knights = [17, 10, -6, -15, -17, -10, 6, 15];
@@ -75,7 +75,7 @@ globalThis.maiaMove = (() => {
   }
 
   function decode(bytes) {
-    if (bytes.length !== unpackedBytes) fail('expected original 1100–1900 weights');
+    if (bytes.length !== unpackedBytes && bytes.length !== policyBytes) fail('invalid policy model size');
     const root = fields(bytes);
     const format = fields(fields(root[4]?.[0])[2]?.[0]);
     if ([1, 2, 4, 2, 2].some((v, i) => format[i+1]?.[0] !== v))
@@ -283,8 +283,8 @@ globalThis.maiaMove = (() => {
         used += value.length;
       }
     } finally { reader.releaseLock(); }
-    if (used !== out.length) fail('truncated model');
-    return out;
+    if (used !== out.length && used !== policyBytes) fail('truncated model');
+    return out.subarray(0,used);
   }
 
   // Hold a single compiled model. A different byte object switches profiles.

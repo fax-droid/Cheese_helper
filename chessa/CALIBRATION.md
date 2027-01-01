@@ -1,10 +1,10 @@
-# ChessA 3.4.2 · Rapid strength comparison
+# ChessA 3.5.0 · Rapid strength comparison
 
 These numbers answer a specific question. Which group of Chess.com Rapid players had a similar average move-quality loss in this test? They cannot establish an account rating, tournament Elo or expected win rate. Chess.com uses [Glicko](https://support.chess.com/en/articles/8566476-how-do-ratings-work-on-chess-com) and game outcomes. No account or public game was operated to obtain the results.
 
 ## Native engine settings
 
-Use the same table in both site editions. Lite and Q3 are the Compact build. Other rows without a separate Compact variant use the same model in both builds. A ≥ or ≤ marks a result outside the range of the fitted human bands. The boundary value is a comparison limit, with no extrapolation beyond that limit.
+Use the same table in both site editions. Full and Compact now use the same regular Stockfish 19, Reckless 0.9 and Maia Hybrid columns. The Lite and Q3 columns are retained only as historical measurements for 3.4.2 Compact. Give back material intentionally changes play and has no separate rating. A ≥ or ≤ marks a result outside the range of the fitted human bands. The boundary value is a comparison limit, with no extrapolation beyond that limit.
 
 | Level | Built-in | Patricia 5.1 | Maia | Maia Hybrid | Maia Hybrid Lite |
 |---:|---:|---:|---:|---:|---:|

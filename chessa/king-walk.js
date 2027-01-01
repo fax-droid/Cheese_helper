@@ -1,6 +1,7 @@
 // Optional king walk. The worker is independent of play strength and the eval bar.
 let walkWorker=null,walkJob=null;
 function walkGoal(orientation=state.boardOrientation){
+ if(prefs.giveBack)return 'giveback';
  const q=prefs.kingTarget;
  if(!prefs.kingWalk||!/^[a-h][1-8]$/.test(q))return '';
  if(!prefs.kingRelative)return q;
@@ -9,7 +10,7 @@ function walkGoal(orientation=state.boardOrientation){
  return 'hgfedcba'['abcdefgh'.indexOf(q[0])] + (9-Number(q[1]));
 }
 function warmWalk(){
- if(!prefs.enabled||!prefs.kingWalk||walkWorker)return;
+ if(!prefs.enabled||!(prefs.kingWalk||prefs.giveBack)||walkWorker)return;
  try{
   const player=walkWorker=new ChessAPlayer('stockfish');
   state.walkReady=false;
@@ -63,10 +64,10 @@ function walkOptions(fen,frc,goal,round){
  }
  return {choices:first.concat(rest).slice(0,6),legal:legal.map(ChessMoveCheck.uci)};
 }
-function walkSearch(player,fen,roots){
+function walkSearch(player,fen,roots,replyTo=''){
  const lines=new Map(),count=roots?.length||1;
- const command=roots?'go depth 10 nodes 80000 searchmoves '+roots.join(' '):'go depth 10 nodes 30000';
- return player.exchange(['setoption name MultiPV value '+count,'position fen '+fen,command],line=>{
+ const command=replyTo?'go depth 13 nodes 60000':roots?'go depth 10 nodes 80000 searchmoves '+roots.join(' '):'go depth 10 nodes 30000';
+ return player.exchange(['setoption name MultiPV value '+count,'position fen '+fen+(replyTo?' moves '+replyTo:''),command],line=>{
   if(line.startsWith('bestmove ')){
    for(const depth of [...lines.keys()].sort((a,b)=>b-a)){
     const row=lines.get(depth);
@@ -80,7 +81,7 @@ function walkSearch(player,fen,roots){
   const score=line.match(/\bscore (cp|mate) (-?\d+)/);
   if(!m||!score||!d)return;
   if(!lines.has(d))lines.set(d,new Map());
-  lines.get(d).set(m,{mate:score[1]==='mate',n:Number(score[2])});
+  lines.get(d).set(m,{mate:score[1]==='mate',n:Number(score[2]),pv:line.split(/\bpv /)[1]?.trim().split(/\s+/)});
  },4500);
 }
 function pickWalk(options,baseline,row,goal){
@@ -119,7 +120,8 @@ function startWalk(){
  const goal=walkGoal();
  if(!goal||!playingRound)return;
  const job=walkJob={busy:true,id:seq,fen:state.fen,goal};
- job.result=assessWalk(job,state.fen,state.chess960,goal,playingRound).catch(()=>{
+ job.result=(prefs.giveBack?assessReturn(job,state.fen,state.chess960):
+  assessWalk(job,state.fen,state.chess960,goal,playingRound)).catch(()=>{
   if(job===walkJob){walkWorker?.close();walkWorker=null;state.walkReady=false;}
   return {status:'Safety check unavailable'};
  }).finally(()=>{job.busy=false;});

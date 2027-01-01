@@ -111,3 +111,5 @@ html.android-popup #bookList label,html.android-popup .fold button{min-height:40
 .rating-grid button[aria-pressed=true]{border-color:#65d5bf;background:#16453c;color:#edfffd}
 #ratingsPanel small{display:block;line-height:1.45;margin:6px 0}
 #evidence{color:#b5eee2}#practiceRating{font-size:13px;font-variant-numeric:tabular-nums}
+
+#returnInfo{padding:7px 9px;margin:6px 0;background:#192a30;color:#b5eee2;font:500 11px/1.45 system-ui;border-radius:7px;overflow-wrap:anywhere}

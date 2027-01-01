@@ -1,6 +1,7 @@
 // Dedicated network workers. Never fetch any asset outside this add-on.
 'use strict';
-let weights, name;
+// Intermediate Maia levels alternate between two models. Keep both warm.
+const policies=new Map();
 const checked = async file => {
   const r=await fetch(new URL(file, self.location.href));
   if(!r.ok)throw Error('Missing local engine file '+file);
@@ -13,8 +14,11 @@ self.onmessage=async({data:d})=>{
     if(d.engine==='maia'){
       if(!self.maiaMove)importScripts('maia.js');
       const file='maia-'+(1000+d.level*100)+'.pb.gz';
-      if(name!==file){weights=await checked(file);name=file;}
-      move=await self.maiaMove(weights,d.history,d.legal);
+      let predict=policies.get(file);
+      if(!predict)predict=await self.maiaMove.prepare(await checked(file));
+      policies.delete(file);policies.set(file,predict);
+      if(policies.size>2)policies.delete(policies.keys().next().value);
+      move=predict(d.history,d.legal);
     }else if(d.engine==='reckless'){
       if(!binary){importScripts('unpack.js');binary=await WebAssembly.compile(await self.restoreEngine('reckless'));}
       const {exports:e}=await WebAssembly.instantiate(binary,{env:{monotonic_ms:()=>performance.now()}});

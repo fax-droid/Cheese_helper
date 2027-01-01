@@ -43,7 +43,7 @@ function scheduleCheck(){
  return true;
 }
 function tempoPrefs(s,values){
- for(const k of ['dynamic','schedule','rapidScale'])if(typeof values[k]==='boolean')s[k]=values[k];
+ for(const k of ['dynamic','schedule','rapidScale','giveBack'])if(typeof values[k]==='boolean')s[k]=values[k];
  for(const k of ['moveStart','moveEnd','gameStart','gameEnd'])
   if(typeof values[k]==='string'&&minuteIndex(values[k])>=0)s[k]=values[k];
  if(Array.isArray(values.openings)){

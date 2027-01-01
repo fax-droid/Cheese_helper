@@ -17,7 +17,7 @@ def load_tables(name):
     reference=json.loads((here/name).read_text())
     tables={key:reference[key] for key in ('built-in','patricia','maia','rodent','zahak')}
     for key in ('human','stockfish','reckless'):
-        tables[key]=reference[key+('-compact' if tiny else '-full')]
+        tables[key]=reference[key+'-full']
     assert len(tables)==8 and all(len(v)==21 for v in tables.values())
     return json.dumps(tables,separators=(',',':'))
 human=ext/'human.js'
@@ -71,35 +71,28 @@ import tempo_patch
 tempo_patch.apply(bg,edit)
 with bg.open('a') as f:f.write('\n'+(here/'tempo.js').read_text()+'\n')
 with bg.open('a') as f:f.write('\n'+(here/'round-state.js').read_text()+'\n'+(here/'king-walk.js').read_text()+'\n')
-with bg.open('a') as f:f.write('\n'+(here/'controller.js').read_text())
+with bg.open('a') as f:f.write('\n'+(here/'give-back.js').read_text()+'\n'+(here/'controller.js').read_text())
 pack.mkdir()
 for name in ['player.js','search.js']:shutil.copyfile(here/name,pack/name)
 for name in ('maia.js','policy-worker.js','unpack.js','weights-rans.js','stockfish-worker.js'):
     shutil.copyfile(Path('webbuild')/name,assets/name)
 edit(assets/'chess.js','globalThis.Chess=','globalThis.ChessAPosition=')
 shutil.copyfile('webbuild/NOTICES.txt',pack/'NOTICES.txt')
+# All playing engines, reference scores and level tables are full precision.
+sys.path.insert(0,'webbuild')
+from compact import pack as compress
+from maia_policy import prepare as export_policy
+_,policy_size=export_policy(assets,tiny)
+assert policy_size==1208716
 if tiny:
-    for old in assets.glob('stockfish-19-single.*'):old.unlink()
-    (assets/'stockfish-worker.js').unlink()
-    for extn,sha in [('js','2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c'),('wasm','ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de')]:
-        p=assets/('stockfish-19-lite-single.'+extn)
-        subprocess.run(['curl','-fsSL','--retry','4','https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/'+p.name,'-o',str(p)],check=True)
-        assert hashlib.sha256(p.read_bytes()).hexdigest()==sha
-    edit(pack/'player.js','stockfish-worker.js','stockfish-19-lite-single.js')
-    edit(bg,"stockfish:'Stockfish 19'","stockfish:'Stockfish 19 Lite'")
-    edit(ext/'popup.html','Stockfish 19 · 3805 Elo · 8 CPU','Stockfish 19 Lite')
-    edit(ext/'popup.html','Reckless 0.9.0 · 3811 Elo* · 8 CPU','Reckless 0.9 Q3')
-    edit(ext/'popup.js','Stockfish 19 · Full strength','Stockfish 19 Lite · Full strength')
-    edit(ext/'popup.js',"key==='patricia'?'CCRL", """key==='stockfish'?'The strength estimate uses the Lite network.':
-  key==='reckless'?'The strength estimate uses the three-bit model.':
-  key==='patricia'?'CCRL""")
-    with (pack/'NOTICES.txt').open('a') as f:f.write('\nCompact edition: Stockfish 19 Lite single-thread. Reckless threat weights are quantized to 3 bits. Original native ratings do not apply.\n')
-    shutil.copyfile(here/'reckless-q3.js',assets/'reckless-q3.js')
-    edit(assets/'unpack.js','if(stride===1)',"if(stride===3){importScripts('reckless-q3.js');self.decodeRecklessQ3(block,weights.subarray(offset,offset+size));}else if(stride===1)")
-    from compact_q3 import pack as compress
-else:
-    sys.path.insert(0,'webbuild')
-    from compact import pack as compress
+    with (pack/'NOTICES.txt').open('a') as f:
+        f.write('\nCompact exports the nine Maia move policies without unused evaluation tensors. Full-strength evaluation uses the identical Stockfish 19 model in both builds.\n')
+# Avoid an additional Deflate pass when it would grow already coded data.
+edit(root/'rebuild_upload.py',"with ZipFile(dest,'w'", "import zlib\nwith ZipFile(dest,'w'")
+edit(root/'rebuild_upload.py','  out.writestr(zi,data,compress_type=ZIP_DEFLATED,compresslevel=9)',"""  if rel.endswith(('.bin','.pb.gz')) and len(zlib.compress(data,9))>=len(data):
+   out.writestr(zi,data,compress_type=0)
+  else:out.writestr(zi,data,compress_type=ZIP_DEFLATED,compresslevel=9)""")
+
 compress(assets)
 assert len(list(assets.glob('maia-*.pb.gz')))==9
 shutil.copytree(assets,pack/'engines')

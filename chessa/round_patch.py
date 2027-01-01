@@ -127,6 +127,10 @@ setInterval(()=>{if(prefs.enabled&&prefs.halveAtTen&&state.tabId!=null&&!state.g
     edit(bg,"bongcloud:false,side:","bongcloud:false,kingWalk:false,kingRelative:true,kingTarget:'a3',side:")
     edit(bg,"'voice','bongcloud','forceChess960'","'voice','bongcloud','kingWalk','kingRelative','forceChess960'")
     edit(bg," if(typeof values.enginePath==='string')",r""" if(typeof values.kingTarget==='string'&&/^[a-h][1-8]$/i.test(values.kingTarget.trim()))s.kingTarget=values.kingTarget.trim().toLowerCase();
+ if(s.giveBack&&(s.kingWalk||s.bongcloud)){
+  if(values.giveBack===true){s.kingWalk=false;s.bongcloud=false;}
+  else s.giveBack=false;
+ }
  if(s.kingWalk&&s.bongcloud){if(values.bongcloud===true&&values.kingWalk!==true)s.kingWalk=false;else s.bongcloud=false;}
  if(typeof values.enginePath==='string')""")
     edit(bg,"'side','skill','bongcloud','engineType','enginePath','forceChess960','delayFrom'","'side','skill','bongcloud','kingWalk','kingTarget','kingRelative','engineType','enginePath','forceChess960','delayFrom'")
@@ -139,7 +143,7 @@ setInterval(()=>{if(prefs.enabled&&prefs.halveAtTen&&state.tabId!=null&&!state.g
     edit(bg,"effectiveThinkForPosition=state.effectiveThinkMs;state.live=","effectiveThinkForPosition=state.effectiveThinkMs;startWalk();state.live=")
     edit(bg,r""" if(msg.id!==seq||!prefs.enabled||state.gameFinished)return;
  state.thinking=false;""",r""" if(msg.id!==seq||!prefs.enabled||state.gameFinished)return;
- if(prefs.kingWalk&&awaitWalk(msg))return;
+ if((prefs.kingWalk||prefs.giveBack)&&awaitWalk(msg))return;
  state.walkStatus=msg.kingPlan?.status||'';
  state.thinking=false;""")
     edit(bg,"  state.isBongcloud=/^Bongcloud/",r"""  const plan=lastAnalysisResult.kingPlan;
@@ -220,6 +224,6 @@ function scheduleAutoMove""")
   if(worker!==activeWorker)return;
   state.live='Engine worker failed: '+e.message;activeWorker.terminate();worker=null;state.thinking=false;queued=false;
  };""")
-    edit(bg,"state.lastTiming=null;clearWalk(true);cancelPackedSearch(true);","state.lastTiming=null;clearWalk(!prefs.enabled||!prefs.kingWalk);cancelPackedSearch(true);")
+    edit(bg,"state.lastTiming=null;clearWalk(true);cancelPackedSearch(true);","state.lastTiming=null;clearWalk(!prefs.enabled||!(prefs.kingWalk||prefs.giveBack));cancelPackedSearch(true);")
     edit(bg,"function prewarmPatriciaWorkers(){",r"""function prewarmPatriciaWorkers(){
  if(prefs.enabled&&prefs.kingWalk&&!state.gameFinished)warmWalk();""")

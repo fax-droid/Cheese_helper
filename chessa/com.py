@@ -39,5 +39,5 @@ for source in directory.glob('*_Universal.zip'):
     with zipfile.ZipFile(source) as inp,zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as out:
         for entry in inp.infolist():
             if entry.filename!='input-bridge.js':
-                out.writestr(entry,change(entry.filename,inp.read(entry)),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+                out.writestr(entry,change(entry.filename,inp.read(entry)),compress_type=entry.compress_type,compresslevel=9)
     print('Chess.com practice:',dest.name,dest.stat().st_size)
