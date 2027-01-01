@@ -15,7 +15,6 @@ jobs:
           curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.1/ChessA_3.5.1_compact_Universal.zip' -o base.zip
           echo 'e910e0aa3bd67304ed4bdffeda01efef6da9fb7ca9ee6cb1470eef491251b51a  base.zip' | sha256sum -c -
           unzip -p base.zip background.js > bg.js
-          grep -nE '^(async )?function |lichess\.org|https?://|browser\.scripting\.|browser\.tabs\.sendMessage|nativeMessaging|speechSynthesis' bg.js | cut -c1-210
-          unzip -p base.zip input-bridge.js | tail -52
-          unzip -p base.zip postgame.js
-          unzip -p base.zip popup.js | grep -nE 'lichess|https?://|isBoardUrl|Hostnames'
+          sed -n '1,10p;39,57p;174,214p;435,443p;653,672p;705,722p;934,949p;1186,1191p;1495,1518p' bg.js
+          grep -nE '(^[^ /{}*]|^  const )' bg.js | head -32
+          unzip -p base.zip input-bridge.js | head -22
