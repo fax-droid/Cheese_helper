@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Offline computer board fixture</title>
+<style>
+ body { margin: 8px; background:#282c31; color: white; font: 16px system-ui; }
+ wc-chess-board { display:block; position:relative; width: min(440px, 85vh); aspect-ratio:1; background: repeating-conic-gradient(#e9ead8 0 25%,#639769 0 50%) 0 0/25% 25%; }
+ .piece { position:absolute; width:12.5%; height:12.5%; display:grid;place-items:center; font-size:min(34px,6.6vh); cursor:pointer; }
+ .clock-component {width:9em;height:1.6em}
+ .clock-player-turn{font-weight:bold;background:#5d6452}
+ .game-over-modal-content{position:absolute;top:80px;left:470px}
+</style>
+<body>
+ <div class="clock-component clock-black"><span class="clock-time-monospace">5:00.0</span></div>
+ <wc-chess-board id="board-single" class="board"></wc-chess-board>
+ <div class="clock-component clock-white"><span class="clock-time-monospace">4:58.3</span></div>
+ <aside id="result"></aside>
+<script>
+'use strict';
+const board=document.querySelector('wc-chess-board'),result=document.getElementById('result');
+const startFen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+let allowed={},selected='',pressed='',initial=null;
+function render(fen,orientation,variant){
+ const flipped=orientation==='black';
+ board.dataset.fen=fen;board.dataset.variant=variant;
+ board.classList.toggle('flipped',flipped);
+ const fields=fen.split(' '),rows=fields[0].split('/');
+ board.replaceChildren();
+ for(const [rank,row] of rows.entries()){
+  let file=0;
+  for(const p of row){
+   if(/\d/.test(p)){file+=Number(p);continue;}
+   const piece=document.createElement('div'),white=p===p.toUpperCase();
+   piece.className='piece '+(white?'w':'b')+p.toLowerCase()+' square-'+(file+1)+(8-rank);
+   piece.style.left=12.5*(flipped?7-file:file)+'%';
+   piece.style.top=12.5*(flipped?7-rank:rank)+'%';
+   piece.style.color=white?'#fff':'#15191b';
+   piece.textContent='♚♛♜♝♞♟'['kqrbnp'.indexOf(p.toLowerCase())];
+   board.append(piece);file++;
+  }
+ }
+ for(const color of ['white','black']){
+  const clock=document.querySelector('.clock-'+color);
+  clock.classList.toggle('clock-player-turn',fields[1]===color[0]);
+  if(color===orientation)board.after(clock);else board.before(clock);
+ }
+}
+window.loadPosition=(fen,orientation='white',legal={},variant='standard')=>{
+ window.audit={moves:[],move:'',legal:false,ms:0,expected:'',observed:'',restarted:0};
+ result.replaceChildren();selected='';pressed='';allowed=legal;initial={fen,orientation,legal,variant};
+ render(fen,orientation,variant);
+ return true;
+};
+window.updatePosition=(fen,legal={})=>{
+ allowed=legal;selected='';pressed='';result.replaceChildren();
+ render(fen,initial.orientation,initial.variant);
+};
+window.setClocks=(white,black)=>{
+ document.querySelector('.clock-white span').textContent=white;
+ document.querySelector('.clock-black span').textContent=black;
+};
+window.finishGame=(winner='white')=>{
+ result.innerHTML='<div class="game-over-modal-content" data-cy="game-over-modal-content"><h2></h2><button data-cy="rematch-button">Rematch</button></div>';
+ result.querySelector('h2').textContent={white:'White wins',black:'Black wins',draw:'Draw'}[winner];
+ result.querySelector('button').onclick=()=>{
+  window.audit.restarted++;
+  window.updatePosition(initial.fen,initial.legal);
+ };
+};
+function square(e){
+ const r=board.getBoundingClientRect(),black=board.classList.contains('flipped');
+ let f=Math.floor(8*(e.clientX-r.left)/r.width),y=Math.floor(8*(e.clientY-r.top)/r.height);
+ if(f<0||f>7||y<0||y>7)return '';
+ return 'abcdefgh'[black?7-f:f]+(black?y+1:8-y);
+}
+function submit(move){
+ const candidate=allowed[move],fen=typeof candidate==='string'?candidate:candidate?.fen;
+ const a=window.audit;
+ a.move=move;a.moves.push(move);a.ms=Date.now();a.legal=!!fen;
+ if(!fen)return;
+ a.expected=fen.split(' ')[0];
+ render(fen,initial.orientation,initial.variant);
+ a.observed=board.dataset.fen.split(' ')[0];allowed={};
+}
+board.addEventListener('mousedown',e=>{pressed=square(e);});
+board.addEventListener('mouseup',e=>{
+ const to=square(e);if(!pressed||!to)return;
+ const from=pressed!==to?pressed:selected;
+ pressed='';
+ if(!from||from===to){selected=to;return;}
+ selected='';
+ const move=from+to;
+ if(allowed[move+'q']){
+  const popup=document.createElement('div');popup.className='promotion-window';
+  for(const p of 'qrbn'){
+   const button=document.createElement('button');button.textContent=p;
+   button.className='promotion-piece '+(to[1]==='8'?'w':'b')+p;
+   button.onclick=()=>submit(move+p);popup.appendChild(button);
+  }
+  board.appendChild(popup);
+ }else submit(move);
+});
+window.loadPosition(startFen,'white',{'e2e4':{fen:'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1'}});
+window.loaded=true;
+</script></body></html>
