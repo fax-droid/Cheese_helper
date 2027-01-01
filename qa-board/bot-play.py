@@ -51,10 +51,62 @@ with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-a
  assert d.current_url.split('?')[0]=='https://www.chess.com/play/computer'
  choose('Start')
  board()
- print('Practice game setup',d.execute_script("""
+ items=d.execute_script("""
   const button=[...document.querySelectorAll('button')].find(el=>el.innerText.trim()==='Play'&&el.getBoundingClientRect().width);
-  if(!button)return 'Play button not present';
+  if(!button)return [];
   const area=button.parentElement.parentElement.parentElement;
   return [...area.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&!e.closest('wc-chess-board'))
-    .map(e=>[e.tagName,e.className?.toString()?.slice(0,55),e.getAttribute('aria-label'),e.getAttribute('value'),e.dataset?.cy,e.getAttribute('alt')]).slice(-60);
- """))
+    .filter(e=>!e.closest('.mode-selection-container-section')&&!e.closest('[class*=time-selector]'))
+    .map(e=>[e,e.tagName,e.getAttribute('class')?.slice(0,55),e.getAttribute('aria-label'),e.getAttribute('value'),e.dataset?.cy,e.getAttribute('alt'),e.getAttribute('src')?.split('/').pop()?.slice(0,48),getComputedStyle(e).backgroundImage.split('/').pop().slice(0,40),e.getAttribute('data-tooltip-target')]).slice(-85);
+ """)
+ print('setup', [ [v for v in x[1:] if v and v!='none'] for x in items])
+ picked=False
+ for el,*desc in items:
+  fields=' '.join(str(v) for v in desc if v).lower()
+  if any(k in fields for k in ('black','bk.png','bk.svg','bk.webp','bp.png','bp.svg','bp.webp','bking')) and el.is_displayed():
+   print('Choose Black',fields)
+   try:
+    el.click()
+    time.sleep(1)
+    picked=True
+    break
+   except Exception as e: print(type(e).__name__)
+ if not picked:raise RuntimeError('No unambiguous Black choice in setup')
+
+ assert d.execute_script("return !!document.querySelector('#board-play-computer')")
+ choose('Play')
+ time.sleep(1)
+ board()
+ print('Orientation after choosing',picked,d.execute_script("return document.getElementById('board-play-computer').className"))
+ d.switch_to.window(popup)
+ d.execute_script("document.getElementById('automove').click()")
+ time.sleep(.6)
+ d.switch_to.window(tab)
+ def read():
+  return d.execute_script("return document.getElementById('board-play-computer')?.game?.getFEN?.()")
+ b=chess.Board()
+ start=time.monotonic()
+ moves=[]
+ try:
+  while time.monotonic()-start<45 and len(moves)<12:
+   fen=read()
+   if fen and fen.split()[0]!=b.board_fen():
+    target=chess.Board(fen)
+    match=None
+    for m in b.legal_moves:
+     b.push(m)
+     if b.board_fen()==target.board_fen() and b.turn==target.turn:
+      match=m
+      break
+     b.pop()
+    assert match,(b.fen(),fen)
+    moves.append(match.uci())
+    print('legal',len(moves),match.uci(),round(time.monotonic()-start,2))
+   time.sleep(.08)
+ finally:
+  diag()
+  board()
+ print('Sequence',moves)
+ assert len(moves)>=8
+ assert d.execute_script("return document.getElementById('board-play-computer').classList.contains('flipped')")
+ print('PASS repeated legal moves as Black')
