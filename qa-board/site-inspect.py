@@ -45,50 +45,48 @@ with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-a
      return True
     except Exception as e: print('Did not select',text,type(e).__name__)
   return False
- d.get('https://www.chess.com/play/computer')
+ d.get('https://www.chess.com/analysis')
  time.sleep(6)
  print(d.title)
- assert d.current_url.split('?')[0]=='https://www.chess.com/play/computer'
- choose('Start')
+ assert d.current_url.split('?')[0]=='https://www.chess.com/analysis'
+ choose('Ok')
  board()
- print('colors',d.execute_script("""return [...document.querySelectorAll('button,[role=radio],label,[title],[aria-label]')].filter(n=>n.getBoundingClientRect().width>0).map(n=>[n.tagName,n.className.toString().slice(0,55),n.title,n.ariaLabel]).filter(x=>/white|black|color|random/i.test(x.join(' '))).slice(-15)"""))
- for el in d.find_elements('css selector','button[aria-label="Black"], [role=radio][aria-label="Black"], button[title="Black"], button[aria-label="Play as Black"], button[title="Play as Black"]'):
-  if el.is_displayed():
-   el.click()
-   print('Selected Black')
-   break
- assert d.execute_script("return !!document.querySelector('#board-play-computer')")
- choose('Play')
- time.sleep(1)
- board()
- d.switch_to.window(popup)
- d.execute_script("document.getElementById('automove').click()")
- time.sleep(.6)
- d.switch_to.window(tab)
- def read():
-  return d.execute_script("return document.getElementById('board-play-computer')?.game?.getFEN?.()")
  b=chess.Board()
- start=time.monotonic()
- moves=[]
- try:
-  while time.monotonic()-start<45 and len(moves)<12:
-   fen=read()
-   if fen and fen.split()[0]!=b.board_fen():
-    target=chess.Board(fen)
-    match=None
-    for m in b.legal_moves:
-     b.push(m)
-     if b.board_fen()==target.board_fen() and b.turn==target.turn:
-      match=m
-      break
-     b.pop()
-    assert match,(b.fen(),fen)
-    moves.append(match.uci())
-    print('legal',len(moves),match.uci(),round(time.monotonic()-start,2))
-   time.sleep(.08)
- finally:
-  diag()
-  board()
- print('Sequence',moves)
- assert len(moves)>=8
- print('PASS repeated legal moves on a real computer board')
+ def position():
+  return d.execute_script("return document.getElementById('board-analysis-board')?.game?.getFEN?.()")
+ assert position().split()[0]==b.board_fen()
+ def prefs(changes):
+  d.execute_script("""
+    for(const [id,value] of Object.entries(arguments[0])){
+      const el=document.getElementById(id);
+      if(el.type==='checkbox')el.checked=value;else el.value=value;
+      el.dispatchEvent(new Event(['think','skill'].includes(id)?'input':'change',{bubbles:true}));
+    }
+  """,changes)
+  time.sleep(.65)
+  status=d.execute_async_script("const done=arguments[0];browser.runtime.sendMessage({type:'GET'}).then(done)")
+  assert all(status['prefs'][k]==v for k,v in changes.items()),(changes,status['prefs'])
+ for key in ('built-in','stockfish','maia','human','reckless','patricia','rodent','zahak'):
+  side='white' if b.turn else 'black'
+  d.switch_to.window(popup)
+  prefs({'automove':False,'side':side,'engineType':key,'think':600,'skill':15})
+  deadline=time.monotonic()+26
+  while time.monotonic()<deadline:
+   state=d.execute_async_script("const done=arguments[0];browser.runtime.sendMessage({type:'GET'}).then(v=>done(v.state))")
+   if state.get('suggestion') and state.get('fen','').split(' ')[0]==b.board_fen() and state.get('cp') is not None:break
+   time.sleep(.25)
+  else:raise AssertionError((key,state['live'],state.get('lastError')))
+  print('READY',side,key,state.get('engineName'),state['suggestion'],state['cp'])
+  prefs({'automove': True})
+  d.switch_to.window(tab)
+  deadline=time.monotonic()+10
+  while time.monotonic()<deadline and position().split()[0]==b.board_fen():time.sleep(.15)
+  fen=position()
+  b.push_uci(state['suggestion'])
+  if fen.split()[:2]!=b.fen().split()[:2]:
+   diag()
+   raise AssertionError((key,fen,b.fen()))
+  print('PASS played verified suggestion',key,state['suggestion'],flush=True)
+  time.sleep(1.05)
+ board()
+ diag()
