@@ -1,0 +1,21 @@
+name: ChessA Home
+on:
+  push:
+    branches: [codex/chessa-home-352]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.1/ChessA_3.5.1_compact_Universal.zip' -o base.zip
+          echo 'e910e0aa3bd67304ed4bdffeda01efef6da9fb7ca9ee6cb1470eef491251b51a  base.zip' | sha256sum -c -
+          unzip -p base.zip manifest.json
+          unzip -l base.zip
+          unzip -p base.zip background.js > bg.js
+          rg -n '^(async )?function |lichess\.org|https?://|browser\.scripting\.|browser\.tabs\.sendMessage|nativeMessaging|speechSynthesis' bg.js | cut -c1-210
+          unzip -p base.zip input-bridge.js | head -65 || true
