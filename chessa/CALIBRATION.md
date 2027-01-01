@@ -1,4 +1,4 @@
-# ChessA 3.4.1 · Rapid strength comparison
+# ChessA 3.4.2 · Rapid strength comparison
 
 These numbers answer a specific question. Which group of Chess.com Rapid players had a similar average move-quality loss in this test? They cannot establish an account rating, tournament Elo or expected win rate. Chess.com uses [Glicko](https://support.chess.com/en/articles/8566476-how-do-ratings-work-on-chess-com) and game outcomes. No account or public game was operated to obtain the results.
 
@@ -148,7 +148,7 @@ We pooled adjacent reversals in mean loss for the human bands weighted by observ
 
 [Initial positions](https://github.com/fax-droid/Cheese_helper/actions/runs/53181568818) · [Additional positions](https://github.com/fax-droid/Cheese_helper/actions/runs/53182424475) · [Firefox measurements](https://github.com/fax-droid/Cheese_helper/actions/runs/53181998865) · [Validation](https://github.com/fax-droid/Cheese_helper/actions/runs/53182788012) · [Reproduction steps](calibration/README.md)
 
-The experiment used the 3.4.0 candidate workers. The 3.4.1 release keeps those engines and changes timing, recovery checks and the rating display. The collection scripts use changing public archives, so fresh runs can differ. The raw sample and per-position outputs are temporary research artifacts. The distributed code contains only aggregate results.
+The experiment used the 3.4.0 candidate workers. The 3.4.2 release keeps those engines and changes timing, recovery checks, Chess960 mating-castle recognition, the optional error policy and the rating display. The collection scripts use changing public archives, so fresh runs can differ. The raw sample and per-position outputs are temporary research artifacts. The distributed code contains only aggregate results.
 
     positions.json 5b9c8407b654f09e3b7d3e8aa6927c84c0cc16b98c3f3ca1252d73d5ab280737
 

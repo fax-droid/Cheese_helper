@@ -36,6 +36,16 @@ function maiaHistory(fen){
  }
  return packedHistory.map(row=>row.fen);
 }
+// A short or cold reference search can overlook castling mate. Verify this
+// rare case exactly on the variant board before asking a projected model.
+function matingCastle(position,moves){
+ for(const move of moves){
+  if(move.flag!=='castle')continue;
+  const next=ChessMoveCheck.move(position,move);
+  if(ChessMoveCheck.inCheck(next)&&!ChessMoveCheck.legal(next).length)return ChessMoveCheck.uci(move);
+ }
+ return '';
+}
 async function runPackedSearch(id,fen,time){
  cancelPackedSearch();
  const generation=packedGeneration,key=prefs.engineType,skill=prefs.skill,frc=!!state.chess960;
@@ -54,7 +64,15 @@ async function runPackedSearch(id,fen,time){
   const position=adapt?fen.split(' ').map((s,i)=>i===2?'-':s).join(' '):fen;
   const history=usesMaia?(adapt?[position]:maiaHistory(position)):null;
   const model=hybrid?ChessAHuman.maiaLevel(skill):key==='maia'?maiaModel(skill):null;
-  const legal=ChessMoveCheck.legal(ChessMoveCheck.fenRead(fen,frc)).map(ChessMoveCheck.uci);
+  const board=ChessMoveCheck.fenRead(fen,frc),moves=ChessMoveCheck.legal(board);
+  const legal=moves.map(ChessMoveCheck.uci);
+  const mate=frc&&matingCastle(board,moves);
+  if(mate&&active()){
+   receiveEngineResult({id,move:mate,bestMove:mate,cp:board.t===1?30000:-30000,
+    depth:1,nodes:moves.length,engineName:name,packedChoice:doPlay?mate:'',
+    packedKey:key,packedLevel:skill,model:null,route:'Chess960 · verified castling mate'});
+   return;
+  }
   if(!legal.length){
    // No moves are legal, so castling rights have no effect on check status.
    const cols=fen.split(' ');cols[2]='-';
