@@ -148,6 +148,49 @@ def run(env,suite):
             switch(popup);edit(automove=False);switch(tab);end()
         print('PASS',suite,flush=True)
         return
+    if suite=='compuzzle':
+        configure(d,'built-in','bottom',auto=False,bong=False,level=12)
+        edit(autoNewGame=True,autoNewGameLimitEnabled=True,autoNewGameLimit=1)
+        b=game('e2e4 e7e5')
+        tab=load(b,route='puzzles/123')
+        ready(b);switch(tab)
+        d.execute_script("""
+          window.continued=0;
+          const el=document.createElement('button');
+          el.dataset.cy='next-puzzle';el.textContent='Next puzzle';
+          el.onclick=()=>window.continued++;
+          document.body.append(el);
+        """)
+        wait(lambda:d.execute_script('return window.continued')==1,8)
+        time.sleep(1)
+        assert d.execute_script('return window.continued')==1
+        switch(popup);assert not status()['prefs']['autoNewGame']
+        print('PASS puzzle continue and stop at one',flush=True)
+        switch(tab);end();return
+    if suite=='comextras':
+        configure(d,'human','bottom',auto=False,bong=False,level=12)
+        edit(think=550,dynamic=True,rapidScale=True)
+        b=game('e2e4 e7e5')
+        tab=load(b,route='game/round1')
+        state=ready(b)
+        assert state['tempo']['us']==298.3 and state['tempo']['them']==300,state['tempo']
+        assert d.execute_script("return document.querySelectorAll('#levelsTable button').length===21 && document.getElementById('practiceRating').textContent.length>0")
+        edit(voice=True,delayTo=2,dynamic=False)
+        edit(delayFrom=2)
+        ready(b);edit(automove=True);edit(automove=False)
+        switch(tab);time.sleep(2.4)
+        assert not audit()['moves']
+        switch(popup);edit(voice=False,delayFrom=0,delayTo=0)
+        state=ready(b)
+        result=d.execute_async_script("""
+          const done=arguments[1];
+          browser.runtime.sendMessage({type:'PLAY_SELECTED',tabId:arguments[0]}).then(done)
+        """,state['tabId'])
+        assert result['ok'],result.get('error')
+        switch(tab)
+        assert accepted()==state['suggestion']
+        print('PASS clocks, levels, settings, cancel queued input, manual move',flush=True)
+        end();return
     if suite=='comengines':
         for i,key in enumerate(('built-in','stockfish','maia','human','patricia','rodent','reckless','zahak')):
             configure(d,key,'bottom',auto=False,bong=False,level=15)

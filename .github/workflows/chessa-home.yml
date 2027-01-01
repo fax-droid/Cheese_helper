@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [com,comsequence,comengines,com960,'round prefs cutoff',tempo,'maia stockfish',giveback,walk]
+        suite: [com,comsequence,comengines,com960,comextras,compuzzle,'round prefs cutoff',tempo,'maia stockfish','patricia built-in human','reckless rodent zahak',giveback,walk,anonymous,once,results,clock,hold,drag,range,timing-on,timing-off,'960 stockfish maia human','960 patricia built-in','960 rodent reckless zahak']
     steps:
       - uses: actions/checkout@v4
         with:

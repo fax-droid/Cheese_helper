@@ -1,0 +1,13 @@
+# ChessA Home 3.5.2
+
+Use the Lichess ZIP for `lichess.org` or `www.lichess.org` and the ChessCom ZIP for `chess.com` or `www.chess.com`. Each works on HTTP and HTTPS and uses a separate add-on ID. Both include the engines and models from the compact 3.5.1 build.
+
+Use a Firefox profile connected to your isolated home system. Disable any other ChessA editions in that profile so a single extension controls each board. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select each ZIP. Reload open boards once. These unsigned builds are temporary until Firefox restarts.
+
+**Engine plays** defaults to **Bottom of board**. For suggestions alone, turn off **Automove**. Use **Play suggestion** to submit one move. Inspect **Debug** for the selected board, side, move, clocks and last input result. Voice suggestions use installed local speech voices. Custom UCI requires a separately installed local native host. GG and WP depend on available chat controls.
+
+The extensions match the exact hostname without DNS checks, server probes, registration, or page markers. The same names can also resolve to public sites. Keep the profile isolated and disable the extensions before connecting it to a public service. The add-ons use board events and the site's controls. The site handles its own move and chat traffic.
+
+## Rebuild
+
+The branch workflow verifies the pinned 3.5.1 compact Universal archive, runs `python3 chessa/home.py` with esbuild 0.27.3 installed, and exercises synthetic boards in Firefox through a loopback fixture server. The server serves local files and never forwards requests. The release archives are the two individually named ZIP artifacts in the successful ChessA Home run. No server credentials or private network configuration are needed.
