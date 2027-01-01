@@ -52,7 +52,9 @@ static double normalize(Table& table) {
         samples += s.count;
         active += s.count != 0;
     }
-    if (!samples) return 16;
+    // Class refinement can empty one bucket. Keep a valid one-symbol
+    // table for that unused context without weakening the decoder checks.
+    if (!samples) { table[0].freq = Total; return 40; }
     for (auto& s : table) if (s.count) {
         s.freq = std::max<U32>(1, U32((uint64_t(s.count)*Total + samples/2) / samples));
         used += s.freq;

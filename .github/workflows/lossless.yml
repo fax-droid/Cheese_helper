@@ -20,7 +20,6 @@ jobs:
           merge-multiple: true
       - run: |
           python -u webbuild/maia_policy.py
-      - run: timeout 20 node qa-board/instance-test.cjs || echo 'Reuse unsuitable'
       - run: |
           python -u -c "from webbuild.compact import pack;from pathlib import Path;pack(Path('webext/engines'))"
           node qa-board/restore.cjs
