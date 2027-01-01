@@ -17,11 +17,11 @@ jobs:
         id: firefox
       - run: python3 -m pip install selenium
       - run: |
-          mkdir dist
-          curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.0/ChessA_3.5.0_compact_Universal.zip' -o dist/Test_Universal.zip
-          echo '67855c78cda38b4e92019a9bd43090883ff0552fb3744e568cc9ab6e925a13b6  dist/Test_Universal.zip' | sha256sum -c -
-          python3 chessa/com.py dist
-          mv dist/Test_ChessCom.zip addon.zip
+          mkdir qa-dist
+          curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.0/ChessA_3.5.0_compact_Universal.zip' -o qa-dist/Test_Universal.zip
+          echo '67855c78cda38b4e92019a9bd43090883ff0552fb3744e568cc9ab6e925a13b6  qa-dist/Test_Universal.zip' | sha256sum -c -
+          python3 chessa/com.py qa-dist
+          mv qa-dist/Test_ChessCom.zip addon.zip
       - run: python3 -u qa-board/site-inspect.py
         env:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
