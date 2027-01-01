@@ -20,9 +20,11 @@
  <small id="engineNote" hidden></small></div>
  <div class="analysis-fixed"><strong>Analysis</strong><span id="analysisEngine">Full engine strength · fixed</span></div>
  <div class="control"><label id="skillLabel" for="skill">Played move strength (1 = easy)</label><output id="skillValue">20</output><input type="range" id="skill" min="1" max="21" step="1"></div>
- <div class="strength-line"><span>Chess.com Rapid target</span><strong id="practiceRating">Unrated</strong></div>
- <details class="fold" id="ratingsPanel"><summary>All strength levels</summary>
-  <small>Practice estimates only. Device, time and variant affect actual strength. These are not measured Chess.com ratings.</small>
+ <div class="strength-line"><span>Chess.com Rapid est. · 100 ms</span><strong id="practiceRating" aria-live="polite">Unrated</strong></div>
+ <div class="toggles"><label><span><b>Rapid scale</b><small>Blend in legal mistakes at lower levels. Standard chess only. Level 21 stays native.</small></span><input id="rapidScale" type="checkbox"></label></div>
+ <details class="fold" id="ratingsPanel"><summary>All levels and estimate details</summary>
+  <small id="evidence"></small>
+  <small>Compared on 168 standard positions at 100 ms per move. The ≤ and ≥ signs mark the limits of the human sample. These estimates compare move quality. They are not official ratings. Device, time and variant affect play.</small>
   <div id="levelsTable" class="rating-grid"></div>
  </details>
  <div class="control"><label for="think">Analysis time</label><output id="thinkValue">1.8 s</output><input type="range" id="think" min="0" max="15000" step="50"></div>

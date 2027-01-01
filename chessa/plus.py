@@ -12,6 +12,17 @@ m['description']='Private Chessground practice with Chess960, Maia Hybrid, prefe
 for cs in m['content_scripts']:cs['exclude_matches']=['*://*.chess.com/*']
 for asset in ('human.js','openings.js'):
     shutil.copyfile(here/asset,ext/asset)
+# Only the relevant measurements ship, and no player data or external requests.
+def load_tables(name):
+    reference=json.loads((here/name).read_text())
+    tables={key:reference[key] for key in ('built-in','patricia','maia','rodent','zahak')}
+    for key in ('human','stockfish','reckless'):
+        tables[key]=reference[key+('-compact' if tiny else '-full')]
+    assert len(tables)==8 and all(len(v)==21 for v in tables.values())
+    return json.dumps(tables,separators=(',',':'))
+human=ext/'human.js'
+human.write_text('globalThis.ChessACalibration='+load_tables('rapid.json')+';\n'+
+                 'globalThis.ChessAScale='+load_tables('rapid-scale.json')+';\n'+human.read_text())
 scripts=m['background']['scripts']
 scripts[-1:-1]=['chessa-pack/engines/chess.js','chessa-pack/player.js','chessa-pack/search.js','human.js','openings.js']
 (ext/'manifest.json').write_text(json.dumps(m,indent=2))
@@ -76,11 +87,11 @@ if tiny:
         assert hashlib.sha256(p.read_bytes()).hexdigest()==sha
     edit(pack/'player.js','stockfish-worker.js','stockfish-19-lite-single.js')
     edit(bg,"stockfish:'Stockfish 19'","stockfish:'Stockfish 19 Lite'")
-    edit(ext/'popup.html','Stockfish 19 · 3805 Elo · 8 CPU','Stockfish 19 Lite · uncalibrated')
-    edit(ext/'popup.html','Reckless 0.9.0 · 3811 Elo* · 8 CPU','Reckless 0.9 Q3 · uncalibrated')
+    edit(ext/'popup.html','Stockfish 19 · 3805 Elo · 8 CPU','Stockfish 19 Lite')
+    edit(ext/'popup.html','Reckless 0.9.0 · 3811 Elo* · 8 CPU','Reckless 0.9 Q3')
     edit(ext/'popup.js','Stockfish 19 · Full strength','Stockfish 19 Lite · Full strength')
-    edit(ext/'popup.js',"key==='patricia'?'CCRL", """key==='stockfish'?'Compact network. The full model’s rating does not apply.':
-  key==='reckless'?'Three-bit threat weights. Playing strength is uncalibrated.':
+    edit(ext/'popup.js',"key==='patricia'?'CCRL", """key==='stockfish'?'The strength estimate uses the Lite network.':
+  key==='reckless'?'The strength estimate uses the three-bit model.':
   key==='patricia'?'CCRL""")
     with (pack/'NOTICES.txt').open('a') as f:f.write('\nCompact edition: Stockfish 19 Lite single-thread. Reckless threat weights are quantized to 3 bits. Original native ratings do not apply.\n')
     shutil.copyfile(here/'reckless-q3.js',assets/'reckless-q3.js')

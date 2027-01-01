@@ -67,14 +67,27 @@ check = r"""
       for(const level of [1,max]){
         fire('skill',level);
         const expected=String(level);
-        assert(el('levelsTable').children.length===21,'missing levels');
-        assert(title('practiceRating').includes('≈'),key+' missing rating estimate');
+        assert(/^[≈≥≤] [0-9]+$/.test(title('practiceRating')),key+' missing rating estimate');
+        assert(el('levelsTable').children.length===21,key+' missing levels');
+        assert(el('engineType').selectedOptions[0].textContent.includes('L21'),key+' missing maximum');
+        assert(title('evidence').includes('Mean loss'),key+' missing measurement');
         assert(title('skillValue').includes(expected),key+' label '+title('skillValue'));
         await wait(170);
         await until(async()=>{
           const p=await stored();
           return p.engineType===key && p.skill===level && +el('skill').value===level;
         },key+' failed to persist '+level);
+        if(key==='patricia'&&level===1){
+          const native=title('practiceRating');
+          el('rapidScale').click();
+          await until(async()=>!!(await stored()).rapidScale,'Scale did not persist');
+          assert(title('practiceRating')!==native&&title('evidence').includes('Rapid scale'),'Scale did not update strength');
+          await restore(key,level);
+          assert(el('rapidScale').checked,'Scale did not survive popup reopen');
+          el('rapidScale').click();
+          await until(async()=>!(await stored()).rapidScale,'Scale did not disable');
+          assert(title('practiceRating')===native,'Native rating not restored');
+        }
       }
       await report({step:'engine',key,max,width:layout(),label:title('skillValue')});
       if(key==='stockfish'||key==='maia')await restore(key,max);

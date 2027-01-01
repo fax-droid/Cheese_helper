@@ -2,7 +2,7 @@
 // Fix desktop Firefox popup sizing while retaining a responsive full-page Android popup.
 if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '')) document.documentElement.classList.add('android-popup');
 const $=id=>document.getElementById(id);
-const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','dynamic','schedule','moveStart','moveEnd','gameStart','gameEnd'];
+const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','rapidScale','dynamic','schedule','moveStart','moveEnd','gameStart','gameEnd'];
 let busy=false,changed=false,platform='desktop';
 const pendingKeys=new Set(),drafts=new Set();
 function isBoardUrl(url){
@@ -50,13 +50,29 @@ function showFeatures(key,n){
  if($('hoursLabel'))$('hoursLabel').textContent=active?'On':'Off';
  for(const id of ['moveStart','moveEnd','gameStart','gameEnd'])if($(id))$(id).disabled=!active;
  if(!globalThis.ChessAHuman||!$('practiceRating'))return;
- const label=i=>{const target=ChessAHuman.estimate(key,i,21);return target?'≈ '+target:'Unrated';};
+ const box=$('rapidScale');
+ const unavailable=key==='custom'||show960||$('kingWalk').checked;
+ box.disabled=unavailable;
+ const scaled=box.checked&&!unavailable;
+ const table=key+(scaled?'-scale':'');
+ const label=i=>ChessAHuman.label(key,i,scaled);
+ const rec=ChessAHuman.reading(key,n,scaled);
+ const proof=$('evidence');
+ if(proof)proof.textContent=rec?(scaled?'Rapid scale · '+(100*rec.rate).toFixed(1)+'% variation · ':'Native · ')+'Level '+n+' · Mean loss '+rec.loss.toFixed(2)+' percentage points · 90% resampling range '+rec.lo+'–'+rec.hi+' within the sample.':'Custom engine · no measurements available.';
+ for(const option of $('engineType').options){
+  if(option.dataset.playerName)continue;
+  const top=ChessAHuman.label(option.value,21);
+  if(top==='Unrated')continue;
+  option.dataset.playerName=option.textContent.split(' · ')[0];
+  option.textContent=option.dataset.playerName+' · L21 '+top+' Rapid';
+ }
  $('practiceRating').textContent=label(n);
- if(gridKey!==key){
-  gridKey=key;$('levelsTable').replaceChildren();
+ if(gridKey!==table){
+  gridKey=table;$('levelsTable').replaceChildren();
   for(let i=1;i<=maxSkill(key);i++){
    const button=document.createElement('button');button.type='button';
    button.textContent=i+' · '+label(i);
+   button.title='Level '+i+' · '+label(i)+' Rapid';
    button.addEventListener('click',()=>{const el=$('skill');el.value=i;el.dispatchEvent(new Event('input',{bubbles:true}));});
    $('levelsTable').append(button);
   }
@@ -130,7 +146,7 @@ function showValues(){
  note.hidden=!pack&&key!=='patricia';
  note.textContent=maia?'Nine Maia models trained on Lichess games. Intermediate levels mix adjacent training groups.':key==='human'?'Maia predicts human moves. Stockfish contributes more often at higher levels.':
   key==='patricia'?'CCRL Blitz lists Patricia 5.0 at 3541 Elo on one CPU. ChessA uses 5.1.':
-  'Native CCRL Blitz 2+1 · 25 Dec 2026. '+(key==='reckless'?'* Provisional. ':'')+'Browser strength varies with hardware and time.';
+  'Reference at 100 ms per position. Longer searches can change playing strength.';
  slider.disabled=false;
  if(usingFallback()){
   note.hidden=false;
@@ -271,7 +287,7 @@ for(const key of keys){
   el.addEventListener('input',()=>drafts.add(key));
   el.addEventListener('input',showValues);
   el.addEventListener('change',saveChange);
- }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','dynamic','schedule','moveStart','moveEnd','gameStart','gameEnd','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
+ }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','rapidScale','dynamic','schedule','moveStart','moveEnd','gameStart','gameEnd','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
 }
 $('playSelected').addEventListener('click',async()=>{
  const button=$('playSelected');let received=false;button.disabled=true;

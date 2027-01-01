@@ -106,3 +106,8 @@ html.android-popup .auto-new-limit{flex-wrap:wrap;padding-left:0}
 .fold button:hover,.fold button:focus-visible{border-color:#edc77a}
 #clearBook{margin-top:7px}
 html.android-popup #bookList label,html.android-popup .fold button{min-height:40px}
+
+.rating-grid button{padding:7px 1px;min-width:0;font:600 10.5px/1.35 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rating-grid button[aria-pressed=true]{border-color:#65d5bf;background:#16453c;color:#edfffd}
+#ratingsPanel small{display:block;line-height:1.45;margin:6px 0}
+#evidence{color:#b5eee2}#practiceRating{font-size:13px;font-variant-numeric:tabular-nums}

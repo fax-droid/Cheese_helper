@@ -22,9 +22,19 @@ function scheduleCheck(){
  state.hours=next;
  if(old&&next.moves===old.moves&&next.games===old.games)return false;
  if(!old&&!prefs.schedule)return false;
- if(!next.moves||!old?.moves){
+ // A window change may clear a pending move. Preserve an observed game and
+ // completed actions so opening the second window cannot repeat chat or play.
+ if(!old||next.moves!==old.moves){
+  const retained=activeGameKey?[activeGameKey,endCandidate,endSeenAt,endHandled,
+   postGameRetryFingerprint,postGameRetryStarted,postGameDoneActions,state.boardOrientation]:null;
   movePermissionGeneration++;
   resetEngine();
+  if(retained)[activeGameKey,endCandidate,endSeenAt,endHandled,postGameRetryFingerprint,
+    postGameRetryStarted,postGameDoneActions,state.boardOrientation]=retained;
+ }
+ if(old&&!old.games&&next.games&&prefs.autoNewGame&&activeGameKey&&endHandled&&
+    endHandled===endCandidate&&endHandled===postGameRetryFingerprint&&!postGameDoneActions.has('newgame')){
+  endHandled='';postGameRetryStarted=Date.now();
  }
  if(!anyAllowed()){
   state.live='Offline · outside scheduled hours';
@@ -33,13 +43,27 @@ function scheduleCheck(){
  return true;
 }
 function tempoPrefs(s,values){
- for(const k of ['dynamic','schedule'])if(typeof values[k]==='boolean')s[k]=values[k];
+ for(const k of ['dynamic','schedule','rapidScale'])if(typeof values[k]==='boolean')s[k]=values[k];
  for(const k of ['moveStart','moveEnd','gameStart','gameEnd'])
   if(typeof values[k]==='string'&&minuteIndex(values[k])>=0)s[k]=values[k];
  if(Array.isArray(values.openings)){
   const ids=new Set((globalThis.ChessAOpenings?.list||[]).map(o=>o.id));
   s.openings=[...new Set(values.openings.filter(id=>ids.has(id)))];
  }
+}
+function scaledPreference(){
+ if(!prefs.rapidScale||state.chess960||state.isBongcloud||prefs.kingWalk||!state.suggestion)return;
+ const rate=globalThis.ChessAHuman?.reading(prefs.engineType,prefs.skill,true)?.rate||0;
+ if(!rate)return;
+ const id=seq+'|'+prefs.engineType+'|'+prefs.skill+'|'+state.fen;
+ if(lastAnalysisResult.scaledKey!==id){
+  const pos=ChessMoveCheck.fenRead(state.fen,false);
+  const move=ChessAHuman.adjust(pos,ChessMoveCheck.legal(pos),rate);
+  lastAnalysisResult.scaledChoice=move?ChessMoveCheck.uci(move):null;
+  lastAnalysisResult.scaledKey=id;
+ }
+ if(lastAnalysisResult.scaledChoice)state.suggestion=lastAnalysisResult.scaledChoice;
+ state.strengthMethod+=' · Rapid scale';
 }
 function bookPreference(){
  if(!prefs.openings?.length||state.chess960||!globalThis.ChessAOpenings)return;
@@ -86,7 +110,8 @@ function tempoForTurn(p,snap,base,sample=Math.random){
 }
 function tempoWait(plan,raw,now){
  if(!plan.dynamic||!prefs.dynamic)return raw;
- const remaining=Math.max(0,plan.dynamic.cap-(now-plan.analysisAt));
+ const detection=prefs.includeBoardTime&&state.turnTiming?.analysis===plan.analysisAt?state.turnTiming.detected||0:0;
+ const remaining=Math.max(0,plan.dynamic.cap-detection-(now-plan.analysisAt));
  const live=Number.isFinite(state.clockSeconds)?Math.max(0,state.clockSeconds*1000-320):Infinity;
  return Math.max(0,Math.floor(Math.min(raw,remaining,live)));
 }
@@ -105,7 +130,9 @@ function pollingNeeded(){
  // Ticking clocks already feed the lightweight clock handler. Keep a periodic
  // reconciliation even if an observer is disconnected or the tab goes idle.
  return !state.lastClockEvent||Date.now()-state.lastClockEvent>2200||Date.now()-(state.lastBoardRead||0)>10000||
-   state.gameFinished||state.thinking||movePending||!state.fen||!lastCompleted;
+   state.gameFinished||state.thinking||movePending||!state.fen||!lastCompleted||
+   (prefs.engineType==='patricia'&&prefs.skill<=20&&sideMatches(state.fen)&&!state.suggestion&&
+    !patriciaMoveResult&&lastAnalysisResult?.id===seq);
 }
 function scheduleBoundary(){
  if(!prefs.enabled||!prefs.schedule)return;
