@@ -11,6 +11,16 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..42}; do
+            s=$(gh api repos/${{ github.repository }}/actions/runs/53183179025 --jq '.conclusion')
+            if [ "$s" = success ]; then exit 0; fi
+            if [ "$s" = failure ]; then exit 1; fi
+            sleep 10
+          done
+          exit 1
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -21,11 +31,10 @@ jobs:
           github-token: ${{ github.token }}
           name: metrics
           run-id: 53181998865
-      - run: sudo apt-get update -qq && sudo apt-get install -y stockfish
-      - run: pip install numpy chess==1.11.2
-      - run: python -u ratings/choices.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
           name: choices
-          path: choices.json
-          retention-days: 7
+          run-id: 53183179025
+      - run: pip install numpy
+      - run: python -u ratings/adjust.py
