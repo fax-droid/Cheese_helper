@@ -6,25 +6,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  reference:
-    runs-on: ubuntu-24.04
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for i in {1..50}; do
-            s=$(gh api repos/${{ github.repository }}/actions/runs/53181568818 --jq '.conclusion')
-            if [ "$s" = success ]; then exit 0; fi
-            if [ "$s" = failure ]; then exit 1; fi
-            sleep 10
-          done
-          exit 1
-  sample:
-    needs: reference
-    strategy:
-      fail-fast: false
-      matrix:
-        job: [stockfish_full_1_11, stockfish_full_12_21, stockfish_compact_1_11, stockfish_compact_12_21, reckless_full_1_11, reckless_full_12_21, reckless_compact_1_11, reckless_compact_12_21, zahak_compact_1_11, zahak_compact_12_21, rodent_compact_1_11, rodent_compact_12_21, patricia_compact_1_11, patricia_compact_12_21, maia_compact_1_9, builtin_compact_1_1]
+  collect:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -34,43 +16,11 @@ jobs:
           github-token: ${{ github.token }}
           name: positions
           run-id: 53181568818
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          name: ChessA-${{ contains(matrix.job, '_full_') && 'full' || 'compact' }}
-          run-id: 53180770031
-      - uses: browser-actions/setup-firefox@v1
-        id: firefox
-      - run: pip install selenium
-      - run: python -u ratings/probe.py ${{ matrix.job }}
-        env:
-          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: plays-${{ matrix.job }}
-          path: out/*.json
-          retention-days: 7
-  score:
-    runs-on: ubuntu-24.04
-    needs: sample
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          name: positions
-          run-id: 53181568818
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: plays-*
-          merge-multiple: true
-          path: out
       - run: sudo apt-get update -qq && sudo apt-get install -y stockfish
-      - run: pip install numpy chess==1.11.2
-      - run: python -u ratings/score.py
+      - run: pip install chess==1.11.2
+      - run: python -u ratings/upper.py
       - uses: actions/upload-artifact@v4
         with:
-          name: metrics
-          path: metrics.json
+          name: positions
+          path: positions.json
           retention-days: 7
