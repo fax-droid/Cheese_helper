@@ -28,21 +28,35 @@ with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-a
  d.set_window_size(1500,1000)
  d.set_page_load_timeout(45)
  tab=d.current_window_handle
- d.get('https://www.chess.com/play/computer')
- time.sleep(7)
- print(d.title)
- controls()
- board()
  d.get('about:blank')
  addon=d.execute('INSTALL_ADDON',{'path':os.path.abspath('addon.zip'),'temporary':True})['value']
  with d.context('chrome'):
   url=d.execute_script("return WebExtensionPolicy.getByID(arguments[0]).getURL('popup.html')",addon)
  configure()
  d.switch_to.window(tab)
- d.get('https://www.chess.com/analysis')
- time.sleep(12)
- print(d.title)
- board()
- controls()
- diag()
- board()
+ def choose(text):
+  if d.current_url.split('?')[0] not in ('https://www.chess.com/analysis','https://www.chess.com/play/computer'):return False
+  for b in d.find_elements('css selector','button'):
+   if b.is_displayed() and b.text.strip()==text:
+    try:
+     b.click()
+     print('Selected',text)
+     time.sleep(1.3)
+     return True
+    except Exception as e: print('Did not select',text,type(e).__name__)
+  return False
+ for page in ('play/computer','analysis'):
+  d.get('https://www.chess.com/'+page)
+  time.sleep(5)
+  print(d.title)
+  board()
+  if page=='play/computer':
+   choose('Start')
+   if d.execute_script("return !!document.querySelector('#board-play-computer')"):choose('Play')
+  else:choose('Ok')
+  for _ in range(3):
+   time.sleep(3)
+   board()
+  diag()
+  board()
+  print('buttons',d.execute_script("""return [...document.querySelectorAll('button')].filter(n=>n.getBoundingClientRect().width>0).map(n=>n.innerText.trim().slice(0,20)).filter(Boolean).slice(-12)"""))
