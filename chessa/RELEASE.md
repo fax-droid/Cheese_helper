@@ -22,6 +22,8 @@ The opponent may decline. A bounded search cannot prove the true evaluation of a
 
 Both packages contain the same eight local engines and all nine Maia playing strengths. No model downloads are required. The earlier 47 MB Compact package used a different Stockfish network and reduced precision for Reckless. Version 3.5.1 restores the Full networks, so the Compact download is larger than the earlier reduced-strength edition. Stockfish weight planes are compressed reversibly and the loader checks the reconstructed module hash. The same check applies to Reckless. Compact omits the unused Maia evaluation heads while keeping all tensors consumed by the move predictor. Both versions cache two Maia policies for adjacent-level switching.
 
+The Firefox board tests include untimed turns for both colors, a larger preview next to the game, Shadow DOM input, and positions where only one choice of promotion gives immediate checkmate. A separate rules library verifies those test positions before Firefox tries the moves.
+
 The build compares the unpacked files and the active Maia parameters for all package pairs. The Firefox verification compares all nine Maia policies, four fixed-depth Reckless settings, and Stockfish moves, scores and node counts. Wall-clock time can differ across devices. The [Rapid comparison](CALIBRATION.md) uses the Full tables in both packages.
 
 ## Install

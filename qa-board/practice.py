@@ -128,9 +128,16 @@ def run(env,suite):
             switch(popup);edit(automove=False);switch(tab);end()
         for route,query,b,expected in [
             ('analysis','?pointer&shadow',game('d2d4 d7d5'),None),
-            ('practice','?pointer&later',chess.Board('7k/P7/8/8/8/8/8/6K1 w - - 0 1'),'a7a8q'),
+            ('practice','?pointer&later',chess.Board('2k5/P7/3K4/8/8/8/8/8 w - - 0 1'),'a7a8q'),
             ('analysis','?pointer&later&autoqueen',chess.Board('8/4NPBk/5K2/8/8/8/8/8 w - - 0 1'),'f7f8n'),
             ('analysis','?pointer&later&autoqueen',chess.Board('8/8/8/8/8/5k2/4npbK/8 b - - 0 1'),'f2f1n')]:
+            if expected:
+                mates=[]
+                for move in b.legal_moves:
+                    b.push(move)
+                    if b.is_checkmate():mates.append(move.uci())
+                    b.pop()
+                assert b.is_valid() and mates==[expected],(b.fen(),mates)
             edit(engineType='stockfish',think=450,skill=21)
             tab=load(b,route=route,query=query)
             state=ready(b)

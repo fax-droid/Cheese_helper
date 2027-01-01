@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'chessa/**'
+      - 'qa-board/**'
+      - 'qa3326/**'
       - '.github/workflows/chessa-plus.yml'
   workflow_dispatch:
 permissions:
