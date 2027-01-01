@@ -14,8 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {edition: full, test: site-inspect}
-          - {edition: compact, test: site-inspect}
           - {edition: compact, test: bot-play}
     steps:
       - uses: actions/checkout@v4

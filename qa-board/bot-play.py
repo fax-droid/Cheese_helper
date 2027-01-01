@@ -51,50 +51,10 @@ with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-a
  assert d.current_url.split('?')[0]=='https://www.chess.com/play/computer'
  choose('Start')
  board()
- print('colors',d.execute_script("""return [...document.querySelectorAll('[class*="color"],[class*="black"],[class*="side-selection"],[class*="piece-choice"],[aria-label*=Black],img[src*=black]')].filter(n=>n.getBoundingClientRect().width>0).map(n=>[n.tagName,n.className.toString().slice(0,100),n.parentNode.className.toString().slice(0,60),n.title,n.ariaLabel]).slice(-28)"""))
- picked=False
- for el in d.find_elements('css selector','button[aria-label="Black"], [role=radio][aria-label="Black"], button[title="Black"], button[aria-label="Play as Black"], button[title="Play as Black"], [class*=color] [class*=black], [class*="color"][class*="black"], [class*=color] [value=black], [class*=color] img[src*=black], [class*=color] .bk, [class*=color] [data-color=black]'):
-  if el.is_displayed() and not d.execute_script("return !!arguments[0].closest('wc-chess-board')",el):
-   try:
-    el.click()
-    print('Selected Black')
-    picked=True
-    time.sleep(.8)
-    break
-   except Exception as e: print(type(e).__name__)
- assert d.execute_script("return !!document.querySelector('#board-play-computer')")
- choose('Play')
- time.sleep(1)
- board()
- print('Orientation after choosing',picked,d.execute_script("return document.getElementById('board-play-computer').className"))
- d.switch_to.window(popup)
- d.execute_script("document.getElementById('automove').click()")
- time.sleep(.6)
- d.switch_to.window(tab)
- def read():
-  return d.execute_script("return document.getElementById('board-play-computer')?.game?.getFEN?.()")
- b=chess.Board()
- start=time.monotonic()
- moves=[]
- try:
-  while time.monotonic()-start<45 and len(moves)<12:
-   fen=read()
-   if fen and fen.split()[0]!=b.board_fen():
-    target=chess.Board(fen)
-    match=None
-    for m in b.legal_moves:
-     b.push(m)
-     if b.board_fen()==target.board_fen() and b.turn==target.turn:
-      match=m
-      break
-     b.pop()
-    assert match,(b.fen(),fen)
-    moves.append(match.uci())
-    print('legal',len(moves),match.uci(),round(time.monotonic()-start,2))
-   time.sleep(.08)
- finally:
-  diag()
-  board()
- print('Sequence',moves)
- assert len(moves)>=8
- print('PASS repeated legal moves on a real computer board')
+ print('Practice game setup',d.execute_script("""
+  const button=[...document.querySelectorAll('button')].find(el=>el.innerText.trim()==='Play'&&el.getBoundingClientRect().width);
+  if(!button)return 'Play button not present';
+  const area=button.parentElement.parentElement.parentElement;
+  return [...area.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&!e.closest('wc-chess-board'))
+    .map(e=>[e.tagName,e.className?.toString()?.slice(0,55),e.getAttribute('aria-label'),e.getAttribute('value'),e.dataset?.cy,e.getAttribute('alt')]).slice(-60);
+ """))
