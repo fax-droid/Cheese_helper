@@ -2,7 +2,7 @@
 // Fix desktop Firefox popup sizing while retaining a responsive full-page Android popup.
 if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '')) document.documentElement.classList.add('android-popup');
 const $=id=>document.getElementById(id);
-const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime'];
+const keys=['enabled','forceChess960','skill','think','engineType','enginePath','delayFrom','delayTo','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','clockBoostThreshold','clockBoostDivisor','side','automove','voice','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','dynamic','schedule','moveStart','moveEnd','gameStart','gameEnd'];
 let busy=false,changed=false,platform='desktop';
 const pendingKeys=new Set(),drafts=new Set();
 function isBoardUrl(url){
@@ -25,31 +25,81 @@ async function focusedWebsiteTab(){
  const tabs=await browser.tabs.query({active:true,currentWindow:true});
  return tabs[0]||null;
 }
-function settings(){const s={};for(const key of keys){const el=$(key);s[key]=el.type==='checkbox'?el.checked:['range','number'].includes(el.type)?Number(el.value):el.value;}return s;}
-const packagedProfiles=new Set(['stockfish','maia','reckless','rodent','zahak']);
+const bookBoxes=[];
+function bookChange(){
+ pendingKeys.add('openings');
+ updateCount();void submit();
+}
+function updateCount(){
+ const total=bookBoxes.filter(b=>b.checked).length;
+ if($('bookCount'))$('bookCount').textContent=total?total+' selected':'Off';
+}
+if(globalThis.ChessAOpenings&&$('bookList')){
+ for(const opening of ChessAOpenings.list){
+  const label=document.createElement('label'),box=document.createElement('input');
+  box.type='checkbox';box.value=opening.id;box.addEventListener('change',bookChange);
+  label.append(box,document.createTextNode(opening.name));
+  $('bookList').append(label);bookBoxes.push(box);
+ }
+ $('clearBook').addEventListener('click',()=>{for(const box of bookBoxes)box.checked=false;bookChange()});
+}
+let gridKey='';
+function showFeatures(key,n){
+ updateCount();
+ const active=$('schedule')?.checked;
+ if($('hoursLabel'))$('hoursLabel').textContent=active?'On':'Off';
+ for(const id of ['moveStart','moveEnd','gameStart','gameEnd'])if($(id))$(id).disabled=!active;
+ if(!globalThis.ChessAHuman||!$('practiceRating'))return;
+ const label=i=>{const target=ChessAHuman.estimate(key,i,21);return target?'≈ '+target:'Unrated';};
+ $('practiceRating').textContent=label(n);
+ if(gridKey!==key){
+  gridKey=key;$('levelsTable').replaceChildren();
+  for(let i=1;i<=maxSkill(key);i++){
+   const button=document.createElement('button');button.type='button';
+   button.textContent=i+' · '+label(i);
+   button.addEventListener('click',()=>{const el=$('skill');el.value=i;el.dispatchEvent(new Event('input',{bubbles:true}));});
+   $('levelsTable').append(button);
+  }
+ }
+ Array.from($('levelsTable').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n-1)));
+}
+function showTiming(s){
+ if(!$('liveClocks')||!$('hoursStatus'))return;
+ const hours=s.hours||{moves:true,games:true};
+ $('hoursStatus').hidden=!$('schedule')?.checked;
+ $('hoursStatus').textContent=!hours.moves&&!hours.games?'Offline · outside both daily windows':
+  'Moves '+(hours.moves?'in hours':'paused')+' · New games '+(hours.games?'in hours':'paused');
+ const pair=s.clockPair,fmt=v=>Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'—';
+ $('liveClocks').hidden=!$('dynamic')?.checked;
+ $('liveClocks').textContent=pair&&Number.isFinite(pair.top)&&Number.isFinite(pair.bottom)?
+  'Top '+fmt(pair.top)+' · Bottom '+fmt(pair.bottom)+(s.tempo?' · search '+s.tempo.budget+' ms':''):'Waiting for both clocks · using fixed timing';
+}
+function settings(){const s={openings:bookBoxes.filter(b=>b.checked).map(b=>b.value)};for(const key of keys){const el=$(key);s[key]=el.type==='checkbox'?el.checked:['range','number'].includes(el.type)?Number(el.value):el.value;}return s;}
+const packagedProfiles=new Set(['human','stockfish','maia','reckless','rodent','zahak']);
 const rememberedLevels=new Map();
 let displayedEngine='built-in',show960=false;
 const usingFallback=()=>show960&&packagedProfiles.has($('engineType').value)&&$('engineType').value!=='stockfish';
 function maxSkill(key){
- return key==='maia'?9:key==='patricia'||packagedProfiles.has(key)?21:20;
+ return key==='custom'?20:21;
 }
 function selectStrength(key){
  const slider=$('skill');
  if(key!==displayedEngine){
   rememberedLevels.set(displayedEngine,Number(slider.value));
   slider.max=String(maxSkill(key));
-  slider.value=String(rememberedLevels.get(key)??(key==='maia'?5:maxSkill(key)));
+  slider.value=String(rememberedLevels.get(key)??(key==='maia'||key==='human'?11:maxSkill(key)));
   displayedEngine=key;
   pendingKeys.add('skill');
  }
 }
 function displaySettings(p){
+ if(!pendingKeys.has('openings'))for(const b of bookBoxes)b.checked=(p.openings||[]).includes(b.value);
  p={...p};
  // Set engine type and allowed range before loading a saved native level 21.
  $('engineType').value=p.engineType||'built-in';
  displayedEngine=$('engineType').value;
  $('skill').max=String(maxSkill(displayedEngine));
- if(p.skill==null)p.skill=displayedEngine==='maia'?5:maxSkill(displayedEngine);
+ if(p.skill==null)p.skill=displayedEngine==='maia'||displayedEngine==='human'?11:maxSkill(displayedEngine);
  for(const key of keys){if(drafts.has(key))continue;const el=$(key);if(el.type==='checkbox')el.checked=!!p[key];else if(p[key]!==undefined)el.value=p[key];}
  showValues();$('uciRow').hidden=$('engineType').value!=='custom';
 }
@@ -70,27 +120,23 @@ function showValues(){
  showWalk();
  const key=$('engineType').value,maia=key==='maia',pack=packagedProfiles.has(key);
  const slider=$('skill'), note=$('engineNote');
- $('skillLabel').textContent=maia?'Maia training rating':key==='patricia'?'Patricia native level (21 = full)':pack?'Playing level (21 = full)':'Played move strength (1 = easy)';
+ $('skillLabel').textContent=maia?'Maia level':key==='human'?'Maia Hybrid level':key==='patricia'?'Patricia native level (21 = full)':pack?'Playing level (21 = full)':'Played move strength (1 = easy)';
  slider.max=String(maxSkill(key));
  if(Number(slider.value)>Number(slider.max))slider.value=slider.max;
- const value=maia?String(1000+100*Number(slider.value)):slider.value;
+ const value=slider.value;
  $('skillValue').textContent=value;
- slider.setAttribute('aria-valuetext',maia?value+' Lichess training rating':value+' / '+slider.max);
+ slider.setAttribute('aria-valuetext',value+' / '+slider.max);
  $('analysisEngine').textContent=pack?'Stockfish 19 · Full strength':'Full engine strength · fixed';
  note.hidden=!pack&&key!=='patricia';
- note.textContent=maia?'Nine human move models trained on Lichess games. The rating selects the training group.':
+ note.textContent=maia?'Nine Maia models trained on Lichess games. Intermediate levels mix adjacent training groups.':key==='human'?'Maia predicts human moves. Stockfish contributes more often at higher levels.':
   key==='patricia'?'CCRL Blitz lists Patricia 5.0 at 3541 Elo on one CPU. ChessA uses 5.1.':
   'Native CCRL Blitz 2+1 · 25 Dec 2026. '+(key==='reckless'?'* Provisional. ':'')+'Browser strength varies with hardware and time.';
- const fallback=usingFallback();
- slider.disabled=fallback;
- if(fallback){
-  $('analysisEngine').textContent='Patricia 5.1 · Full strength';
-  $('skillLabel').textContent='Chess960 · Patricia fallback';
-  $('skillValue').textContent='Full';
-  slider.setAttribute('aria-valuetext','Full strength Patricia, Chess960');
+ slider.disabled=false;
+ if(usingFallback()){
   note.hidden=false;
-  note.textContent='Patricia handles Chess960 moves and evaluation. Your chosen engine and level resume in standard chess.';
+  note.textContent='Chess960 · This engine suggests regular moves. Stockfish checks castling and supplies a legal move if needed.';
  }
+ showFeatures(key,Number(slider.value));
  $('thinkValue').textContent=(Number($('think').value)/1000).toFixed(2).replace(/0$/,'')+' s';$('uciRow').hidden=$('engineType').value!=='custom';$('autoNewGameLimit').disabled=!$('autoNewGameLimitEnabled').checked;const speedUp=$('halveAtTen').checked;$('clockBoostControls').classList.toggle('is-disabled',!speedUp);for(const key of ['clockBoostThreshold','clockBoostDivisor'])$(key).disabled=!speedUp;const threshold=Number($('clockBoostThreshold').value);$('clockBoostThresholdValue').textContent=threshold>=60?Math.floor(threshold/60)+'m '+String(threshold%60).padStart(2,'0')+'s':threshold+' s';$('clockBoostDivisorValue').textContent=$('clockBoostDivisor').value+'×';}
 function materialEstimate(fen){
  const rows=String(fen||'').trim().split(/\s+/)[0].split('/');
@@ -111,6 +157,7 @@ function materialEstimate(fen){
  return kings==='Kk'||kings==='kK'?cp:null;
 }
 function displayState(s){
+ showTiming(s);
  walkView=s;showWalk();
  if(show960!==!!s.chess960){show960=!!s.chess960;showValues();}
  platform=s.platform||'desktop';const android=platform==='android';$('platformNote').hidden=!android;$('customEngineOption').disabled=android;$('testNative').disabled=android;$('state').textContent=s.live||'Ready';if(s.autoNewGameLimitReached&&!pendingKeys.has('autoNewGame')&&!busy)$('autoNewGame').checked=false;const relative=['top','bottom'].includes($('side').value);$('sideInfo').hidden=!relative;$('sideInfo').textContent=relative?(s.resolvedSide?'Currently plays '+s.resolvedSide+' · '+(s.boardOrientation==='black'?'Black':'White')+' at bottom':'Waiting for board orientation'):'';const hasEval=s.cp!=null&&Number.isFinite(Number(s.cp))&&s.whiteChance!=null&&Number.isFinite(Number(s.whiteChance));const currentEval=hasEval&&!!s.fen&&s.evalFen===s.fen;const staleEval=hasEval&&!currentEval;
@@ -137,7 +184,7 @@ function displayState(s){
  $('latencyStats').textContent=timing?
   'Last move '+timing.move+' · '+timing.total+' ms from '+timing.source+' change to input · detection '+timing.detected+' ms · engine '+timing.search+' ms (budget '+timing.budget+' ms) · sampled '+timing.delay+' ms · planned wait '+timing.wait+' ms · input lag '+timing.late+' ms · confirmation afterward '+timing.verify+' ms':
   'Detection '+(s.detectLatencyMs??0)+' ms · analysis '+(s.analysisLatencyMs??0)+' ms';
- $('searchStats').textContent=(s.chess960?'Chess960 · ':'Standard chess · ')+(s.engineName||'Engine')+' · depth '+(s.depth??0)+'/'+(s.requestedDepth??'—')+' · analysis: full strength'+(usingFallback()?'':' · play strength '+(s.skill??'—')+'/'+maxSkill($('engineType').value))+' · '+(s.strengthMethod||'')+' · nodes '+(s.engineNodes??0);
+ $('searchStats').textContent=(s.chess960?'Chess960 · ':'Standard chess · ')+(s.engineName||'Engine')+' · depth '+(s.depth??0)+'/'+(s.requestedDepth??'—')+' · analysis: full strength'+(' · play strength '+(s.skill??'—')+'/'+maxSkill($('engineType').value))+' · '+(s.strengthMethod||'')+' · nodes '+(s.engineNodes??0);
  if(s.searchRestarts)$('latencyStats').textContent+=' · engine restarts '+s.searchRestarts;
  $('clockStatus').hidden=!$('halveAtTen').checked&&s.clockSeconds==null;
  $('clockStatus').textContent=!$('halveAtTen').checked?'Clock '+(s.clockSeconds??'—')+' s · boost off':'Low-clock speed-up (≤ '+$('clockBoostThreshold').value+'s, ÷'+$('clockBoostDivisor').value+'): '+(s.clockRapid?'ACTIVE · '+(s.clockSeconds??'—')+'s left':s.clockSeconds==null?'waiting for clock':'watching · '+s.clockSeconds.toFixed(1)+'s left')+' · thinking '+((s.effectiveThinkMs??Number($('think').value))/1000).toFixed(2)+'s';
@@ -191,6 +238,7 @@ for(const key of keys){
   continue;
  }
  const saveChange=()=>{
+  if(el.type==='time'&&!el.value)return;
   if(el.checked&&(key==='kingWalk'||key==='bongcloud')){
    const other=key==='kingWalk'?'bongcloud':'kingWalk';
    $(other).checked=false;pendingKeys.add(other);
@@ -223,7 +271,7 @@ for(const key of keys){
   el.addEventListener('input',()=>drafts.add(key));
   el.addEventListener('input',showValues);
   el.addEventListener('change',saveChange);
- }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
+ }else el.addEventListener(key==='enabled'||['forceChess960','voice','automove','bongcloud','kingWalk','kingTarget','kingRelative','includeBoardTime','dynamic','schedule','moveStart','moveEnd','gameStart','gameEnd','autoNewGame','puzzleFailureFallback','autoNewGameLimitEnabled','autoNewGameLimit','ggOnLoss','wpOnWin','ggOnWin','halveAtTen','side','engineType','enginePath','delayFrom','delayTo'].includes(key)?'change':'input',saveChange);
 }
 $('playSelected').addEventListener('click',async()=>{
  const button=$('playSelected');let received=false;button.disabled=true;

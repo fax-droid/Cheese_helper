@@ -1,7 +1,7 @@
-"""Source for both 3.3.29 editions, with the original input and upstream projects."""
+"""Source for both 3.4.0 editions, with the original input and upstream projects."""
 from pathlib import Path
 import zipfile,subprocess,hashlib,os
-with zipfile.ZipFile('ChessA_3.3.29_Sources.zip','w',zipfile.ZIP_DEFLATED) as out:
+with zipfile.ZipFile('ChessA_3.4.0_Sources.zip','w',zipfile.ZIP_DEFLATED) as out:
     for folder in ('webbuild','chessa','qa3326','qa-board','qa-extra'):
         for f in Path(folder).rglob('*'):
             if f.is_file() and '__pycache__' not in f.parts:out.write(f)
@@ -15,7 +15,7 @@ with zipfile.ZipFile('ChessA_3.3.29_Sources.zip','w',zipfile.ZIP_DEFLATED) as ou
         for name in source.namelist():
             if name.startswith('upstream/'):
                 out.writestr(name,source.read(name),compress_type=zipfile.ZIP_DEFLATED if name.endswith('.nnue') else zipfile.ZIP_STORED)
-    out.writestr('BUILD.txt',"""ChessA 3.3.29
+    out.writestr('BUILD.txt',"""ChessA 3.4.0
 See .github/workflows/chessa-plus.yml for the build and test environment.
 Start from a clean copy of this folder for each edition. The original bundle
 includes the original reviewable Patricia 5.1 source, test suite and add-ons.
@@ -31,7 +31,7 @@ python3 webbuild/go.py
 python3 webbuild/assets.py
 python3 webbuild/reckless.py
 python3 webbuild/maia.py
-python3 chessa/prepare.py 3.3.29
+python3 chessa/prepare.py 3.4.0
 # For compact only
 python3 chessa/optimize.py
 python3 chessa/plus.py compact
@@ -47,7 +47,8 @@ editions have different IDs. Full and compact are alternatives with the same
 IDs. The compact edition uses Stockfish 19 Lite and quantizes Reckless threat
 features only. All nine Maia models, Zahak networks and Patricia are unchanged.
 Chess960 uses the selected Stockfish, Patricia or built-in player directly.
-The other four profiles switch to Patricia in Chess960. qa-board includes
+Other bundled profiles suggest non-castling moves. Stockfish 960 controls
+castling, supplies a legal fallback and evaluates without strength limits. qa-board includes
 client integration tests, with source revisions pinned in the workflow.
 Full losslessly stores the original Stockfish and Reckless weights. No model
 downloads are needed by the extension.
@@ -64,4 +65,9 @@ or less, or on missing scores. The relative target rotates by 180 degrees.
 A short search cannot guarantee a draw or win. King walk and Bongcloud
 are mutually exclusive. The target and settings persist. Arrival is tracked
 per side and square in memory while this game is retained.
+Use python3 chessa/com.py work/dist to generate the Chess.com practice
+package from a Universal ZIP in that directory. The IDs are independent.
+Dynamic play uses the visible clocks. Both daily schedules follow device time.
+Opening preferences apply only to standard positions. Ratings are illustrative
+Chess.com Rapid practice targets, not measured strength or site ratings.
 Build revision """+os.environ.get('GITHUB_SHA','local')+'\n')

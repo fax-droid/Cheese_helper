@@ -8,9 +8,12 @@ pack=ext/'chessa-pack'
 assets=Path('webext/engines')
 tiny=sys.argv[1]=='compact'
 m=json.loads((ext/'manifest.json').read_text())
-m['description']='Local chess analysis with Patricia, Stockfish, Maia, Reckless, Rodent, Zahak, built-in search and optional desktop UCI.'
+m['description']='Private Chessground practice with Chess960, Maia Hybrid, preferred openings, clock-aware analysis and daily schedules.'
+for cs in m['content_scripts']:cs['exclude_matches']=['*://*.chess.com/*']
+for asset in ('human.js','openings.js'):
+    shutil.copyfile(here/asset,ext/asset)
 scripts=m['background']['scripts']
-scripts[-1:-1]=['chessa-pack/engines/chess.js','chessa-pack/player.js','chessa-pack/search.js']
+scripts[-1:-1]=['chessa-pack/engines/chess.js','chessa-pack/player.js','chessa-pack/search.js','human.js','openings.js']
 (ext/'manifest.json').write_text(json.dumps(m,indent=2))
 for p in (here/'ui').glob('popup.*'):shutil.copyfile(p,ext/p.name)
 def edit(file,old,new):
@@ -53,6 +56,9 @@ opening_patch.apply(bg,edit)
 edit(ext/'move-check.js','toPlacement,deadPosition};','toPlacement,deadPosition,inCheck};')
 import round_patch
 round_patch.apply(bg,edit)
+import tempo_patch
+tempo_patch.apply(bg,edit)
+with bg.open('a') as f:f.write('\n'+(here/'tempo.js').read_text()+'\n')
 with bg.open('a') as f:f.write('\n'+(here/'round-state.js').read_text()+'\n'+(here/'king-walk.js').read_text()+'\n')
 with bg.open('a') as f:f.write('\n'+(here/'controller.js').read_text())
 pack.mkdir()
@@ -92,5 +98,5 @@ print('Game engines installed',list(p.name for p in assets.iterdir()))
 # for multiple range types and the additional pending-edit guard.
 edit(root/'tests/background-race-regressions.test.js',r'if\(!changed\)displaySettings',r'if\(!changed&&!pendingKeys\.size\)displaySettings')
 edit(root/'tests/clock-boost.test.js',r"""assert.match(js,/\$\('skill'\)\.max=\$\('engineType'\)\.value==='patricia'\?'21':'20'/);""","""assert(js.includes("$('skill').max=String(maxSkill(displayedEngine))"));
- assert(js.includes("key==='maia'?9:key==='patricia'||packagedProfiles.has(key)?21:20"));""")
-edit(root/'tests/patricia-wasm.test.js',r"\['built-in','custom','patricia'\]",r"\['built-in','custom','patricia','maia','stockfish','rodent','zahak','reckless'\]")
+ assert(js.includes("key==='custom'?20:21"));""")
+edit(root/'tests/patricia-wasm.test.js',r"\['built-in','custom','patricia'\]",r"\['built-in','custom','patricia','maia','stockfish','rodent','zahak','reckless','human'\]")

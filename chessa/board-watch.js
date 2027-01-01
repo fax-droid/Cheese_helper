@@ -1,6 +1,6 @@
 'use strict';
 /* Notify the extension when Chessground's pieces / highlights change.
- * Observe only <cg-board>, not clocks or the rest of the page. No position
+ * Clock values are reported separately from expensive position scans. No position
  * data is sent; background performs a stable, authoritative board scan. */
 (() => {
   if (window.__chessProBoardWatch31) return;
@@ -23,9 +23,30 @@
   // A turn boundary is a class change, not a ticking clock digit. Use the
   // same timestamp as the visible change even when a tab timer is throttled.
   const clocks=new WeakSet();
+  let tickQueued=false,previous='';
+  function onClock(){
+    if(tickQueued)return;
+    tickQueued=true;
+    queueMicrotask(()=>{
+      tickQueued=false;
+      const board=document.querySelector('.round__app cg-board');
+      if(!board)return;
+      const host=board.closest('.round__app');
+      const read=k=>host.querySelector('.rclock-'+k+' .time, .rclock-'+k+' time')?.textContent?.trim().slice(0,24);
+      const clockTop=read('top'),clockBottom=read('bottom');
+      const orientation=board.closest('.orientation-black,.cg-wrap.black')?'black':'white';
+      if(!clockTop||!clockBottom)return;
+      const value=orientation+'|'+clockTop+'|'+clockBottom;
+      if(value===previous)return;
+      previous=value;
+      browser.runtime.sendMessage({type:'CLOCK_UPDATE',clockTop,clockBottom,orientation}).catch(()=>{});
+    });
+  }
   function trackClock(clock){
     if(clocks.has(clock))return;
     clocks.add(clock);
+    new MutationObserver(onClock).observe(clock,{childList:true,subtree:true,characterData:true});
+    onClock();
     let active=clock.classList.contains('running');
     new MutationObserver(()=>{
       const now=clock.classList.contains('running');
@@ -57,6 +78,7 @@
   // Listen for newly mounted boards, clocks and game results. The expensive
   // board reads are never performed inside mutation callbacks.
   new MutationObserver(changes => {
+    if(changes.every(x=>x.target.closest?.('.rclock')))return;
     if (changes.some(x=>[...x.addedNodes].some(n =>
       n.nodeType===1 && (n.matches?.('cg-board, .rclock')||n.querySelector?.('cg-board, .rclock'))))) discover();
     if(changes.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&

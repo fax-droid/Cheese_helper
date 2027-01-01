@@ -1,0 +1,123 @@
+"""Offline end-to-end exercises. No connection to a remote chess service."""
+import time,shutil,json
+from pathlib import Path
+import chess
+from selenium.webdriver.support.ui import WebDriverWait
+
+def run(env,suite):
+    d,configure,setup,accepted,audit,status,end,diag,position,game,popup,root,server,fen=[env[x] for x in
+        ('d','configure','setup','accepted','audit','get_status','end','diag','position','game','popup','root','server','report_fen')]
+    def switch(tab):d.switch_to.window(tab)
+    def edit(**changes):
+        d.execute_script("""
+         for(const [id,value] of Object.entries(arguments[0])){
+           const e=document.getElementById(id);
+           if(e.type==='checkbox')e.checked=value;else e.value=value;
+           e.dispatchEvent(new Event(['skill','think'].includes(id)?'input':'change',{bubbles:true}));
+         }
+        """,changes)
+        time.sleep(.48)
+        assert all(status()['prefs'][k]==v for k,v in changes.items()),(changes,status()['prefs'])
+    def wait(fn,secs=12):return WebDriverWait(d,secs,.1).until(lambda _:fn())
+    def ready(b):
+        def read():
+            s=status()['state']
+            return s if s.get('suggestion') and s.get('fen','').split(' ')[0]==b.board_fen() and not s['thinking'] else False
+        try:return wait(read,18)
+        except Exception:raise AssertionError((diag(d),status()['state'].get('fen'),b.fen()))
+    def load(b):
+        path=root/'play'/'computer'
+        path.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(Path(__file__).with_name('com-fixture.html'),path/'index.html')
+        d.switch_to.new_window('tab')
+        d.get('http://127.0.0.1:'+str(server.server_port)+'/play/computer/index.html')
+        wait(lambda:d.execute_script('return !!window.loaded'))
+        d.execute_script('window.loadPosition(...arguments)',fen(b),'white' if b.turn else 'black',position(b)[1],'chess960' if b.chess960 else 'standard')
+        time.sleep(1.35)
+        tab=d.current_window_handle;switch(popup)
+        return tab
+    if suite=='efficiency':
+        configure(d,'built-in','white',auto=False,bong=False,level=17)
+        edit(halveAtTen=True)
+        tab=setup(game('e2e4 e7e5'),'white',exact=True)
+        time.sleep(1.6)
+        d.execute_script("""
+          let secs=600;
+          setInterval(()=>{secs--;document.querySelector('.rclock-bottom .time').textContent='00:'+(secs/10).toFixed(1)},100)
+        """)
+        time.sleep(.7);switch(popup)
+        s=ready(game('e2e4 e7e5'))
+        start=s['readCount']
+        time.sleep(12)
+        s=status()['state'];reads=s['readCount']-start
+        print('BOARD READS over 12s =',reads,flush=True)
+        print('Clock sample',s.get('clockPair'),flush=True)
+        Path('reads.txt').write_text(str(reads))
+        switch(tab);end();return
+    if suite=='tempo':
+        configure(d,'human','white',auto=False,bong=False,level=13)
+        edit(dynamic=True,think=1600,halveAtTen=False)
+        b=game('e2e4 e7e5')
+        tab=setup(b,'white',exact=True)
+        time.sleep(1.6);switch(popup);s=ready(b)
+        print('HUMAN',s['strengthMethod'],s.get('tempo'),flush=True)
+        assert s['engineName']=='Maia Hybrid' and s['suggestion'] in [m.uci() for m in b.legal_moves]
+        assert s['tempo']['us']==298 and s['tempo']['them']==299
+        switch(tab)
+        d.execute_script("document.querySelector('.rclock-bottom .time').textContent='00:03.5'; document.querySelector('.rclock-top .time').textContent='01:28'")
+        switch(popup)
+        wait(lambda:status()['state'].get('clockPair',{}).get('bottom')==3.5,3)
+        assert status()['state']['clockPair']['top']==88
+        d.execute_script("document.getElementById('refresh').click()")
+        time.sleep(.5);s=ready(b)
+        assert s['tempo']['budget']<250,s.get('tempo')
+        print('DYNAMIC critical clock',s.get('tempo'),flush=True)
+        switch(tab);end()
+        edit(dynamic=False,think=350)
+        d.execute_script("document.getElementById('bookPanel').open=true; document.querySelector('#bookList input').click()")
+        time.sleep(.5)
+        ids=status()['prefs']['openings'];assert len(ids)==1
+        d.refresh();wait(lambda:d.execute_script("return document.querySelector('#bookList input')?.checked"))
+        d.execute_script("document.getElementById('clearBook').click()");time.sleep(.4)
+        assert not status()['prefs']['openings']
+        print('BOOK persisted and cleared',ids,flush=True)
+        times=d.execute_script("""
+          const now=new Date(), text=offset=>new Date(now.getTime()+offset*60000).toTimeString().slice(0,5);
+          return [text(-60),text(-30),text(30)];
+        """)
+        edit(moveStart=times[0],moveEnd=times[1],gameStart=times[0],gameEnd=times[1],schedule=True)
+        edit(automove=True)
+        tab=setup(b,'white',exact=True);time.sleep(2)
+        assert not audit(),audit()
+        switch(popup);assert status()['state']['hours']=={'moves':False,'games':False}
+        edit(moveEnd=times[2])
+        assert status()['state']['hours']=={'moves':True,'games':False}
+        switch(tab)
+        d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(b))
+        print('HOURS resumed',accepted(),flush=True)
+        end();return
+    if suite=='com960':
+        tests=[('human',chess.Board.from_chess960_pos(29),None),
+          ('stockfish',chess.Board('2rkr3/2p1p3/8/8/8/8/8/RK6 w A - 0 1',chess960=True),'b1a1'),
+          ('maia',chess.Board('rk6/8/8/8/8/8/2P1P3/2RKR3 b a - 0 1',chess960=True),'b8a8')]
+    else:
+        tests=[('human',game('e2e4 e7e5'),'e1e2'),('patricia',game('e2e4 e7e5 g1f3'),'e8e7'),
+               ('built-in',game('e2e4 c7c5'),None)]
+    for key,b,goal in tests:
+        configure(d,key,'bottom',auto=False,bong=suite=='com' and bool(goal),level=21 if key=='stockfish' else 12)
+        edit(dynamic=True,think=450)
+        tab=load(b);s=ready(b)
+        assert s['chess960']==b.chess960,(s['fen'],s.get('chess960'))
+        print('COM',key,s['suggestion'],s['strengthMethod'],s.get('clockPair'),flush=True)
+        assert s['suggestion'] in [m.uci() for m in b.legal_moves] and (not goal or s['suggestion']==goal)
+        assert s['clockPair']['top'] is not None and s['clockPair']['bottom'] is not None
+        edit(automove=True);switch(tab)
+        assert accepted()==s['suggestion']
+        time.sleep(.65);switch(popup);edit(automove=False)
+        if key=='built-in':
+            edit(autoNewGame=True)
+            switch(tab);d.execute_script("window.finishGame('white')")
+            wait(lambda:audit()['restarted']==1,8)
+            print('COM rematch once',flush=True)
+        switch(tab);end()
+    print('PASS',suite,flush=True)

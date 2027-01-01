@@ -53,12 +53,12 @@ check = r"""
     const initial=await stored();
     await restore(initial.engineType,initial.skill);
     const options=[...el('engineType').options].map(o=>o.value);
-    const profiles=['built-in','patricia','stockfish','reckless','rodent','zahak','maia'];
+    const profiles=['built-in','patricia','stockfish','reckless','rodent','zahak','human','maia'];
     for(const key of [...profiles,'custom']) assert(options.includes(key),'Missing '+key);
     await report({step:'layout',width:layout(),options});
     for (const key of profiles){
       fire('engineType',key,'change');
-      const max=key==='maia'?9:key==='built-in'?20:21;
+      const max=21;
       assert(+el('skill').min===1 && +el('skill').max===max,'Wrong range for '+key);
       if(!['built-in','patricia'].includes(key)){
         assert(title('analysisEngine').includes('Stockfish'),key+' missing separate evaluation indicator');
@@ -66,7 +66,9 @@ check = r"""
       assert(el('uciRow').hidden,key+' exposed external engine controls');
       for(const level of [1,max]){
         fire('skill',level);
-        const expected=String(key==='maia'?1000+level*100:level);
+        const expected=String(level);
+        assert(el('levelsTable').children.length===21,'missing levels');
+        assert(title('practiceRating').includes('≈'),key+' missing rating estimate');
         assert(title('skillValue').includes(expected),key+' label '+title('skillValue'));
         await wait(170);
         await until(async()=>{
@@ -82,8 +84,8 @@ check = r"""
       await until(async()=> (await stored()).think===ms,'Time failed to persist '+ms);
       assert(Math.abs(parseFloat(title('thinkValue'))-ms/1000)<0.001,'Analysis time display');
     }
-    await restore('maia',9);
-    assert(+el('think').value===1050 && title('skillValue').includes('1900'),'Lost settings on reopen');
+    await restore('maia',21);
+    assert(+el('think').value===1050 && title('skillValue')==='21','Lost settings on reopen');
     assert(!(await browser.permissions.getAll()).permissions.includes('nativeMessaging'),'Unexpected native access');
     el('debugToggle').click();
     assert(!el('debugPanel').hidden,'Debug panel failed to open');
@@ -135,7 +137,7 @@ with tempfile.TemporaryDirectory() as work, http.server.ThreadingHTTPServer(('12
         time.sleep(.15)
     server.shutdown()
     assert results and results[-1]['step']=='done',results[-1:]
-    assert sum(x['step']=='engine' for x in results)==7
+    assert sum(x['step']=='engine' for x in results)==8
     assert sum(x['step']=='worker' for x in results)==13
     assert sum(x['step']=='controller' for x in results)==5
     print('Verified popup selection, slider endpoints, storage, reopening and debug controls.',flush=True)

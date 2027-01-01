@@ -126,15 +126,15 @@ def check960(key,case):
     except TimeoutException:raise AssertionError((key,case,diag(d),get_status()['state'].get('fen')))
     prefs=get_status()['prefs']
     assert prefs['engineType']==key and not prefs['forceChess960']
-    fallback=key not in ('built-in','patricia','stockfish')
+    assisted=key not in ('built-in','patricia','stockfish')
     print('ROUTE',case,key,'960=',s['chess960'],'worker=',s['engineName'],'method=',s['strengthMethod'],'suggestion=',s['suggestion'],'cp=',s.get('cp'),flush=True)
     assert s['chess960'] and isinstance(s['cp'],(float,int)),(key,case,s.get('cp'))
-    actual='Built-in' if key=='built-in' else 'Stockfish' if key=='stockfish' else 'Patricia'
+    actual={'built-in':'Built-in','patricia':'Patricia','stockfish':'Stockfish','maia':'Maia','human':'Maia Hybrid','rodent':'Rodent','reckless':'Reckless','zahak':'Zahak'}[key]
     assert actual in s['engineName'],s['engineName']
     def controls(w):
         return d.execute_script("return [document.getElementById('skill').disabled,document.getElementById('analysisEngine').textContent,document.getElementById('searchStats').textContent]")
-    WebDriverWait(d,4,.1).until(lambda w:controls(w)[0]==fallback and actual in controls(w)[2] and (not fallback or 'Patricia' in controls(w)[1]))
-    assert ('fallback' in s['strengthMethod'].lower())==fallback
+    WebDriverWait(d,4,.1).until(lambda w:not controls(w)[0] and actual in controls(w)[2] and (not assisted or 'Stockfish' in controls(w)[1]))
+    if assisted:assert 'Chess960' in s['strengthMethod'],s['strengthMethod']
     assert s['suggestion'] in [m.uci() for m in pos.legal_moves],s['suggestion']
     if expect:assert s['suggestion']==expect,s['suggestion']
     d.execute_script("document.getElementById('automove').click()")
@@ -158,6 +158,28 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     d.get('about:blank')
     package=Path(sys.argv[1]).absolute()
+    if sys.argv[2] in ('com','com960','efficiency'):
+        import zipfile
+        inp=package
+        # Test-only localhost permission. The unmodified Chess.com ZIP must
+        # install and enforce its production grant before running this copy.
+        if sys.argv[2].startswith('com'):
+            addon=d.execute('INSTALL_ADDON',{'path':str(inp),'temporary':True})['value']
+            assert addon=='chessa-com-practice@local.invalid',addon
+            d.uninstall_addon(addon)
+        package=root.parent/('practice-'+root.name+'.zip')
+        with zipfile.ZipFile(inp) as z, zipfile.ZipFile(package,'w') as obs:
+            for name in z.namelist():
+                if name!='manifest.json':obs.writestr(name,z.read(name))
+            manifest=json.loads(z.read('manifest.json'))
+            if sys.argv[2].startswith('com'):
+                assert not any('127.0.0.1' in s or '*://*' in s or '://*/' in s for s in manifest['permissions'])
+                manifest['permissions'].append('http://127.0.0.1/*')
+                manifest['content_scripts'][0]['matches'].append('http://127.0.0.1/*')
+            else:
+                manifest['background']['scripts'].append('count-reads.js')
+                obs.writestr('count-reads.js','{const read=snapshot;state.readCount=0;snapshot=function(...args){state.readCount++;return read(...args)}}')
+            obs.writestr('manifest.json',json.dumps(manifest))
     if sys.argv[2] in ('timing-on','timing-off','drag','hold'):
         import zipfile
         inp=package
@@ -177,7 +199,12 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     d.get(url)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
-    entries={'built-in':20,'patricia':11,'maia':5,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
+    entries={'built-in':20,'patricia':11,'maia':11,'human':11,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
+    if sys.argv[2] in ('tempo','com','com960','efficiency'):
+        from practice import run
+        run(globals(),sys.argv[2])
+        server.shutdown()
+        sys.exit(0)
     if sys.argv[2] in ('walk','anonymous','range','results','once','clock','timing-on','timing-off','drag','hold'):
         from extended import run
         run(globals(),sys.argv[2])
