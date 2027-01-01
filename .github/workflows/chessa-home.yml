@@ -14,7 +14,76 @@ jobs:
       - run: |
           curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.1/ChessA_3.5.1_compact_Universal.zip' -o base.zip
           echo 'e910e0aa3bd67304ed4bdffeda01efef6da9fb7ca9ee6cb1470eef491251b51a  base.zip' | sha256sum -c -
-          unzip -p base.zip background.js > bg.js
-          sed -n '1,10p;39,57p;174,214p;435,443p;653,672p;705,722p;934,949p;1186,1191p;1495,1518p' bg.js
-          grep -nE '(^[^ /{}*]|^  const )' bg.js | head -32
-          unzip -p base.zip input-bridge.js | head -22
+          npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
+          python3 chessa/home.py
+          sha256sum ChessA_Home*.zip > SHA256SUMS
+          wc -c ChessA_Home*.zip
+          cat SHA256SUMS
+          unzip -p ChessA_Home*ChessCom.zip background.js | node --check
+          unzip -p ChessA_Home*Lichess.zip background.js | node --check
+      - name: Build Lichess client modules from the pinned upstream sources
+        env:
+          LILA: 68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3
+          CHESSGROUND: b4f605018e1043640c917e82a74b214cb58e4a05
+        run: |
+          set -euo pipefail
+          mkdir -p cg ui/round/src ui/lib/src/game
+          curl -fsSL --retry 3 "https://codeload.github.com/lichess-org/chessground/tar.gz/$CHESSGROUND" -o cg.tar.gz
+          tar -xzf cg.tar.gz --strip-components=1 -C cg
+          for f in ui/round/src/{ground,util,premove}.ts ui/lib/src/game/{chess,status}.ts ui/lib/src/prefs.ts; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/lichess-org/lila/$LILA/$f" -o "$f"
+          done
+          sha256sum ui/round/src/*.ts cg/src/chessground.ts
+          node qa-board/bundle.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: home-qa
+          path: |
+            ChessA_Home*.zip
+            SHA256SUMS
+            cg/assets
+            round.js
+          compression-level: 0
+          retention-days: 2
+  firefox:
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [com,comsequence,comengines,com960,'round prefs cutoff',tempo,'maia stockfish',giveback,walk]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: home-qa
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: |
+          sha256sum -c SHA256SUMS
+          python3 -m pip install selenium chess
+          site=Lichess
+          if [[ "$SUITE" == com* ]]; then site=ChessCom; fi
+          python3 -u qa-board/auto.py ChessA_Home*"$site".zip $SUITE
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+          SUITE: ${{ matrix.suite }}
+  packages:
+    runs-on: ubuntu-24.04
+    needs: firefox
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: home-qa
+      - run: sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ChessA_Home_3.5.2_ChessCom.zip
+          archive: false
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ChessA_Home_3.5.2_Lichess.zip
+          archive: false

@@ -25,12 +25,12 @@ def run(env,suite):
             return s if s.get('suggestion') and s.get('fen','').split(' ')[0]==b.board_fen() and not s['thinking'] else False
         try:return wait(read,18)
         except Exception:raise AssertionError((diag(d),status()['state'].get('fen'),b.fen()))
-    def load(b,route='play/computer',query='',orientation=None):
+    def load(b,route='game',query='',orientation=None):
         path=root/route
         path.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(Path(__file__).with_name('com-fixture.html'),path/'index.html')
         d.switch_to.new_window('tab')
-        d.get('http://127.0.0.1:'+str(server.server_port)+'/'+route+'/index.html'+query)
+        d.get('http://www.chess.com/'+route+('' if route=='game' else '/')+query)
         wait(lambda:d.execute_script('return !!window.loaded'))
         d.execute_script('window.loadPosition(...arguments)',fen(b),orientation or ('white' if b.turn else 'black'),position(b)[1],'chess960' if b.chess960 else 'standard')
         time.sleep(1.35)
@@ -148,6 +148,20 @@ def run(env,suite):
             switch(popup);edit(automove=False);switch(tab);end()
         print('PASS',suite,flush=True)
         return
+    if suite=='comengines':
+        for i,key in enumerate(('built-in','stockfish','maia','human','patricia','rodent','reckless','zahak')):
+            configure(d,key,'bottom',auto=False,bong=False,level=15)
+            edit(think=600)
+            b=game('e2e4' if i%2 else 'e2e4 c7c5')
+            tab=load(b,query='?pointer')
+            state=ready(b)
+            assert state['cp'] is not None and state['evalFen']==state['fen']
+            edit(automove=True);switch(tab)
+            move=accepted()
+            assert move==state['suggestion'] and move in position(b)[1]
+            print('PASS /game',key,move,flush=True)
+            switch(popup);edit(automove=False);switch(tab);end()
+        return
     if suite=='com960':
         tests=[('human',chess.Board.from_chess960_pos(29),None),
           ('stockfish',chess.Board('2rkr3/2p1p3/8/8/8/8/8/RK6 w A - 0 1',chess960=True),'b1a1'),
@@ -167,9 +181,10 @@ def run(env,suite):
         assert accepted()==s['suggestion']
         time.sleep(.65);switch(popup);edit(automove=False)
         if key=='built-in':
-            edit(autoNewGame=True)
+            edit(autoNewGame=True,ggOnWin=True)
             switch(tab);d.execute_script("window.finishGame('white')")
             wait(lambda:audit()['restarted']==1,8)
-            print('COM rematch once',flush=True)
+            assert audit().get('chat')==['gg'],audit()
+            print('COM GG and rematch once',flush=True)
         switch(tab);end()
     print('PASS',suite,flush=True)

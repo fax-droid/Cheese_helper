@@ -35,7 +35,7 @@ async function followPracticeTab(id){
  
  if(movePending){if(!practiceTabTimer)practiceTabTimer=setTimeout(()=>{practiceTabTimer=null;getFocusedGameTab().then(t=>followPracticeTab(t?.id)).catch(()=>{});},350);return;}
  const active=await getFocusedGameTab();
- if(active?.id!==id||!isChessComPractice(active.url))return;
+ if(active?.id!==id||!classifyGameTab(active.url).ok)return;
  const found=await snapshot(id,active);
  if(!found?.placement||found.page!==active.url)return;
  const check=await getFocusedGameTab();

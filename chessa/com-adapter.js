@@ -1,22 +1,9 @@
-// ChessA practice edition. Each Firefox MAIN-world entry point is self-contained.
-// Access is limited to training paths. No connection to a game server, account,
-// or private move controller is required. Loopback hosts are for browser tests.
-function isChessComPractice(url){
- try{
-  const location=new URL(url);
-  const route=/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer(?:\/[^/]*)*|analysis(?:\/[^/]*)*|practice(?:\/[^/]*)*|puzzles?(?:\/(?:problem|rated|daily|training|\d+))*|puzzles?\/)\/?$/i;
- const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
-  (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
-  return allowed&&route.test(location.pathname);
- }catch(_err){return false;}
-}
+// Home profile. The manifest limits the watcher to the two exact hostnames.
+// Each injected function verifies that the document still has the same origin.
 function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChess960=false,settledPuzzle=''){
- const out={fen:'',source:'Chess.com practice',bridge:'Chess.com board',orientation:'white',variant:'standard',error:'',confidence:'estimated',turnSource:'',placement:'',hidden:!!document.hidden,clockTop:'',clockBottom:'',gameFinished:false,postGameResult:'',postGameKey:location.pathname,puzzleIdentity:'',inputBusy:false,openingMove:null};
+ const out={fen:'',source:'Chess.com Home',bridge:'Chess.com board',orientation:'white',variant:'standard',error:'',confidence:'estimated',turnSource:'',placement:'',hidden:!!document.hidden,clockTop:'',clockBottom:'',gameFinished:false,postGameResult:'',postGameKey:location.pathname,puzzleIdentity:'',inputBusy:false,openingMove:null};
  const fail=error=>({...out,fen:'',error});
- const route=/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer(?:\/[^/]*)*|analysis(?:\/[^/]*)*|practice(?:\/[^/]*)*|puzzles?(?:\/(?:problem|rated|daily|training|\d+))*|puzzles?\/)\/?$/i;
- const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
-  (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
- if(location.origin!==origin||!allowed||!route.test(location.pathname))return fail('Choose a computer, practice or analysis board.');
+ if(location.origin!==origin)return fail('Board page changed.');
  /* inline practiceBoard */
  const {board,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible Chess.com board.');
@@ -64,7 +51,7 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
  if(checkFinished){
   const dialog=[...document.querySelectorAll('.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"]')].find(seen);
   if(dialog){out.gameFinished=true;out.postGameResult=resultOf(dialog);}
-  if(!dialog&&/\/play\/computer(?:\/|$)/i.test(location.pathname)){
+  if(!dialog&&!/\/analysis(?:\/|$)/i.test(location.pathname)){
    const result=[...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result')].find(el=>seen(el)&&resultOf(el));
    if(result){out.gameFinished=true;out.postGameResult=resultOf(result);}
   }
@@ -167,10 +154,7 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
 // by the shared host before and after each attempt.
 async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',expectedPage='',expectedOrientation='',targetPlacement=''){
  const fail=(error,retryable=false)=>({ok:false,error,method,retryable});
- const route=/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer(?:\/[^/]*)*|analysis(?:\/[^/]*)*|practice(?:\/[^/]*)*|puzzles?(?:\/(?:problem|rated|daily|training|\d+))*|puzzles?\/)\/?$/i;
- const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
-  (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
- if(location.origin!==origin||!allowed||!route.test(location.pathname))return fail('Practice page changed.');
+ if(location.origin!==origin)return fail('Practice page changed.');
  if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)||!['DOM click','DOM drag'].includes(method))return fail('Invalid practice move.');
  /* inline practiceBoard */
  const {board,black,rect,token:boardToken}=practiceBoard();
@@ -205,7 +189,7 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
   const now=practiceBoard();
   if(now.board!==board||now.token!==boardToken||now.black!==black||
      ['width','height','left','top'].some(k=>Math.abs(now.rect[k]-rect[k])>2))return false;
-  if(/\/play\/computer(?:\/|$)/i.test(location.pathname)&&
+  if(!/\/analysis(?:\/|$)/i.test(location.pathname)&&
      [...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result')].some(el=>el.getBoundingClientRect().width&&/(?:1|0|½)\s*[-–—]\s*(?:1|0|½)/.test(el.textContent)))return false;
   return ![...document.querySelectorAll('.game-over-modal-shell-container,.game-over-modal-container,.game-over-modal-content,.modal-game-over-component,[data-cy="game-over-header"],[data-cy="game-over-modal-content"]')].some(el=>el.getBoundingClientRect().width);
  };
@@ -290,10 +274,7 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
 }
 function pressChessCom(origin,action,expectedGameKey,expectedResult){
  const fail=error=>({ok:false,error});
- const route=/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer(?:\/[^/]*)*|analysis(?:\/[^/]*)*|practice(?:\/[^/]*)*|puzzles?(?:\/(?:problem|rated|daily|training|\d+))*|puzzles?\/)\/?$/i;
- const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
-  (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
- if(location.origin!==origin||!allowed||!route.test(location.pathname)||expectedGameKey?.split('|puzzle|')[0]!==location.pathname)return fail('Practice page changed.');
+ if(location.origin!==origin||expectedGameKey?.split('|puzzle|')[0]!==location.pathname)return fail('Practice page changed.');
  /* inline practiceBoard */
  const {board,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible practice board.');
@@ -310,8 +291,15 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult){
   return '';
  };
  if(!puzzle&&(!dialog||!expectedResult||resultOf(dialog)!==expectedResult))return fail('Result no longer visible.');
- if(action!=='newgame')return fail('No supported chat preset on this practice board.');
- if(!puzzle&&!/\/(?:play\/computer|practice)(?:\/|$)/i.test(location.pathname))return fail('No automatic rematch on analysis boards.');
+ if(!puzzle&&(action==='gg'||action==='wp')){
+  const match=action==='gg'?/^(gg|good game|gutes spiel)[!.]?$/i:/^(wp|well played|gut gespielt)[!.]?$/i;
+  const preset=[...document.querySelectorAll('[data-chat-preset],.chat-preset,[class*="chat"] button')].find(el=>
+   visible(el)&&!el.closest('a[href]')&&match.test((el.dataset.chatPreset||el.getAttribute('aria-label')||el.textContent).trim()));
+  if(!preset)return fail('No matching chat preset available.');
+  preset.click();return {ok:true,action,label:action.toUpperCase()};
+ }
+ if(action!=='newgame')return fail('Unavailable action.');
+ if(!puzzle&&/\/analysis(?:\/|$)/i.test(location.pathname))return fail('No automatic rematch on analysis boards.');
  if(puzzle){
   const key=expectedGameKey.split('|puzzle|')[1]||'';
   const id=document.querySelector('[data-puzzle-id]')?.getAttribute('data-puzzle-id')||location.pathname.match(/\/(\d+)\/?$/)?.[1];
@@ -340,10 +328,7 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult){
 }
 function pressChessComPuzzle(origin,path,puzzleKey,step,initialPlacement){
  const fail=error=>({ok:false,error});
- const route=/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer(?:\/[^/]*)*|analysis(?:\/[^/]*)*|practice(?:\/[^/]*)*|puzzles?(?:\/(?:problem|rated|daily|training|\d+))*|puzzles?\/)\/?$/i;
- const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
-  (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
- if(location.origin!==origin||!allowed||location.pathname!==path||!route.test(path)||!(/\/puzzles?(?:\/|$)/i.test(path))||!['view','next'].includes(step))return fail('Puzzle page changed.');
+ if(location.origin!==origin||location.pathname!==path||!(/\/puzzles?(?:\/|$)/i.test(path))||!['view','next'].includes(step))return fail('Puzzle page changed.');
  /* inline practiceBoard */
  const {board,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible puzzle board.');
@@ -377,16 +362,15 @@ function installChessComWatch(){
  const boardSelector='wc-chess-board,chess-board';
  const clockSelector='.clock-component,.clock-black,.clock-white,[data-player-color].clock';
  const ends='.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"],[data-cy="next-puzzle"],[data-cy="puzzle-next"]';
- const send=message=>{if(isChessComPractice(location.href))browser.runtime.sendMessage(message).catch(()=>{});};
+ const send=message=>{browser.runtime.sendMessage(message).catch(()=>{});};
  let last=0,timer=null,lastClock='',lastTurn='';
  function notify(){
-  if(timer!==null||!isChessComPractice(location.href))return;
+  if(timer!==null)return;
   const changedAt=Date.now();
   const post=()=>{timer=null;last=Date.now();send({type:'BOARD_CHANGED',changedAt});};
   if(last+32<=changedAt)post();else timer=setTimeout(post,last+32-changedAt);
  }
  function clocks(){
-  if(!isChessComPractice(location.href))return;
   /* inline practiceBoard */
   const {board,black}=practiceBoard();
   if(!board)return;
@@ -409,7 +393,6 @@ function installChessComWatch(){
   if(key!==lastClock){lastClock=key;send(event);}
  }
  function discover(){
-  if(!isChessComPractice(location.href))return;
   for(const board of document.querySelectorAll(boardSelector)){
    if(watched.has(board))continue;
    watched.add(board);
@@ -437,7 +420,6 @@ function installChessComWatch(){
  }
  discover();
  new MutationObserver(changes=>{
-  if(!isChessComPractice(location.href))return;
   const added=changes.flatMap(x=>[...x.addedNodes]).filter(n=>n.nodeType===1);
   const addedMatch=selector=>added.some(el=>el.matches(selector)||el.querySelector(selector));
   if(addedMatch(boardSelector+','+clockSelector+','+listSelector))discover();

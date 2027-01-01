@@ -8,6 +8,13 @@ from selenium.common.exceptions import TimeoutException
 
 page=Path(__file__).with_name('round.html').read_text()
 class Server(http.server.SimpleHTTPRequestHandler):
+    # A fixture-only HTTP proxy. Never forward a request to a real hostname.
+    def do_GET(self):
+        from urllib.parse import urlsplit
+        path=urlsplit(self.path).path
+        if path=='/game':path='/game/index.html' if sys.argv[2].startswith('com') else '/index.html'
+        self.path=path
+        super().do_GET()
     def log_message(self,*a):pass
 
 def configure(d,key,color,bong=True,auto=True,delay=0,level=11):
@@ -62,7 +69,7 @@ def setup(line,orientation,exact=False,mode='ClickOrDrag',player=None,marked=Tru
               player=player or ('white' if b.turn else 'black'))
     (root/'index.html').write_text(page.replace('CONFIG',json.dumps(data)))
     d.switch_to.new_window('tab')
-    d.get('http://127.0.0.1:'+str(server.server_port)+'/index.html?t='+str(time.time_ns()))
+    d.get('http://lichess.org/game?t='+str(time.time_ns()))
     WebDriverWait(d,5).until(lambda w:w.execute_script("return window.loaded&&document.querySelectorAll('cg-board piece').length>0"))
     return d.current_window_handle
 def end():
@@ -150,36 +157,32 @@ opts=FirefoxOptions()
 opts.add_argument('-headless')
 opts.binary_location=os.environ['FIREFOX_PATH']
 service=Service(service_args=['--allow-system-access'])
-with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service) as d:
+from contextlib import ExitStack
+with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     root=Path(tmp)
     shutil.copytree('cg/assets',root/'cg'/'assets')
     shutil.copy('round.js',root/'round.js')
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Server,directory=tmp))
     threading.Thread(target=server.serve_forever,daemon=True).start()
+    for name,value in {
+        'network.proxy.type':1,'network.proxy.http':'127.0.0.1','network.proxy.http_port':server.server_port,
+        'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':server.server_port,
+        'network.proxy.failover_direct':False,'network.dns.disablePrefetch':True,
+        'network.dns.localDomains':'lichess.org,www.lichess.org,www.chess.com,chess.com',
+        'network.stricttransportsecurity.preloadlist':False,
+        'dom.security.https_first':False,'dom.security.https_first_pbm':False,
+    }.items():opts.set_preference(name,value)
+    d=stack.enter_context(Firefox(options=opts,service=service))
     d.get('about:blank')
     package=Path(sys.argv[1]).absolute()
-    if sys.argv[2] in ('com','com960','comsequence','efficiency'):
-        import zipfile
-        inp=package
-        # Test-only localhost permission. The unmodified Chess.com ZIP must
-        # install and enforce its production grant before running this copy.
-        if sys.argv[2].startswith('com'):
-            addon=d.execute('INSTALL_ADDON',{'path':str(inp),'temporary':True})['value']
-            assert addon=='chessa-com-practice@local.invalid',addon
-            d.uninstall_addon(addon)
-        package=root.parent/('practice-'+root.name+'.zip')
-        with zipfile.ZipFile(inp) as z, zipfile.ZipFile(package,'w') as obs:
-            for name in z.namelist():
-                if name!='manifest.json':obs.writestr(name,z.read(name))
-            manifest=json.loads(z.read('manifest.json'))
-            if sys.argv[2].startswith('com'):
-                assert not any('127.0.0.1' in s or '*://*' in s or '://*/' in s for s in manifest['permissions'])
-                manifest['permissions'].append('http://127.0.0.1/*')
-                manifest['content_scripts'][0]['matches'].append('http://127.0.0.1/*')
-            else:
-                manifest['background']['scripts'].append('count-reads.js')
-                obs.writestr('count-reads.js','{const read=snapshot;state.readCount=0;snapshot=function(...args){state.readCount++;return read(...args)}}')
-            obs.writestr('manifest.json',json.dumps(manifest))
+    import zipfile
+    with zipfile.ZipFile(package) as z:
+        manifest=json.loads(z.read('manifest.json'))
+        domain='chess.com' if sys.argv[2].startswith('com') else 'lichess.org'
+        origins=['*://'+domain+'/*','*://www.'+domain+'/*']
+        assert [x for x in manifest['permissions'] if '://' in x]==origins
+        assert all(cs['matches']==origins for cs in manifest['content_scripts'])
+        assert "connect-src 'self' blob: data:" in manifest['content_security_policy']
     if sys.argv[2] in ('timing-on','timing-off','drag','hold'):
         import zipfile
         inp=package
@@ -200,7 +203,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':11,'human':11,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
-    if sys.argv[2] in ('tempo','com','com960','comsequence','efficiency'):
+    if sys.argv[2] in ('tempo','com','com960','comsequence','comengines','comextras','compuzzle'):
         from practice import run
         run(globals(),sys.argv[2])
         server.shutdown()

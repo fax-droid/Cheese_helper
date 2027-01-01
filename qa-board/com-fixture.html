@@ -70,6 +70,12 @@ window.setClocks=(white,black)=>{
 window.finishGame=(winner='white')=>{
  result.innerHTML='<div class="game-over-modal-content" data-cy="game-over-modal-content"><h2></h2><button data-cy="rematch-button">Rematch</button></div>';
  result.querySelector('h2').textContent={white:'White wins',black:'Black wins',draw:'Draw'}[winner];
+ window.audit.chat=[];
+ for(const text of ['gg','wp']){
+  const preset=document.createElement('button');preset.dataset.chatPreset=text;preset.textContent=text;
+  preset.onclick=()=>window.audit.chat.push(text);
+  result.append(preset);
+ }
  result.querySelector('button').onclick=()=>{
   window.audit.restarted++;
   window.updatePosition(initial.fen,initial.legal);

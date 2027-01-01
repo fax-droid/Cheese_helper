@@ -1,13 +1,13 @@
 // Inlined at package time. Firefox serializes each MAIN-world entry point
 // separately, so it cannot close over helpers from the background script.
 function practiceBoard(){
- const wanted=/\/play\/computer(?:\/|$)/i.test(location.pathname)?'board-play-computer':
-  /\/analysis(?:\/|$)/i.test(location.pathname)?'board-analysis-board':'';
+ const scores={'board-play-computer':2,'board-single':2,'board-play':2,'board-analysis-board':2};
+ if(/\/analysis(?:\/|$)/i.test(location.pathname))scores['board-analysis-board']=3;
  const best=[...document.querySelectorAll('wc-chess-board,chess-board')]
   .filter(el=>!el.closest('[hidden],[aria-hidden=true]')&&getComputedStyle(el).visibility!=='hidden')
   .map(el=>({el,rect:el.getBoundingClientRect()}))
   .filter(({rect})=>rect.width>=100&&rect.height>=100)
-  .sort((a,b)=>Number(!!wanted&&b.el.id===wanted)-Number(!!wanted&&a.el.id===wanted)||
+  .sort((a,b)=>(scores[b.el.id]||0)-(scores[a.el.id]||0)||
      b.rect.width*b.rect.height-a.rect.width*a.rect.height)[0];
  if(!best)return {};
  const {el:board,rect}=best;
