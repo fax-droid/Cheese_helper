@@ -32,15 +32,15 @@ let practiceTabTimer=null;
 async function followPracticeTab(id){
  const old=state.tabId;
  if(!Number.isInteger(id)||id===old||!prefs.enabled||!anyAllowed())return;
- clearTimeout(practiceTabTimer);
- if(movePending){practiceTabTimer=setTimeout(()=>followPracticeTab(id).catch(()=>{}),350);return;}
+ 
+ if(movePending){if(!practiceTabTimer)practiceTabTimer=setTimeout(()=>{practiceTabTimer=null;getFocusedGameTab().then(t=>followPracticeTab(t?.id)).catch(()=>{});},350);return;}
  const active=await getFocusedGameTab();
  if(active?.id!==id||!isChessComPractice(active.url))return;
  const found=await snapshot(id,active);
- if(!found?.placement)return;
+ if(!found?.placement||found.page!==active.url)return;
  const check=await getFocusedGameTab();
  if(check?.id!==id||check.url!==active.url||state.tabId!==old||!prefs.enabled||!anyAllowed())return;
- if(movePending){practiceTabTimer=setTimeout(()=>followPracticeTab(id).catch(()=>{}),350);return;}
+ if(movePending){if(!practiceTabTimer)practiceTabTimer=setTimeout(()=>{practiceTabTimer=null;getFocusedGameTab().then(t=>followPracticeTab(t?.id)).catch(()=>{});},350);return;}
  releaseTabProtection().catch(()=>{});resetEngine();state.tabId=id;state.tabUrl=active.url;
  state.fen='';state.suggestion='';state.live='Following the selected practice board…';
  requestFastPoll(20);

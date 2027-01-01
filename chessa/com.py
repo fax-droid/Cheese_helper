@@ -25,11 +25,19 @@ def background(s):
   if(snap.boardToken&&snap.placement&&!isPuzzlePage(state.tabUrl)){
    const current=inspectedTabId+'|'+snap.boardToken;
    if(state.practiceBoardKey&&state.practiceBoardKey!==current){
-    resetEngine();state.fen='';state.suggestion='';playingRound=null;
+    resetEngine();state.fen='';state.suggestion='';playingRound=null;state.practiceBoardKey=current;
+    requestFastPoll(10);return;
    }
    state.practiceBoardKey=current;
   }""")
     s=swap(s," return tab+'|'+loc.origin+'|'+path;", " return tab+'|'+loc.origin+'|'+path+'|'+(state.practiceBoardKey||'');")
+    s=swap(s," const start=await snapshot(id);",""" const start=await snapshot(id);
+ if(!isPuzzlePage(t.url)&&state.practiceBoardKey&&start.boardToken&&state.practiceBoardKey!==id+'|'+start.boardToken){
+  requestFastPoll(10);return {ok:false,error:'Practice board replaced. Reading new game.',attempts};
+ }""")
+    s=swap(s,"timeout,isReply,boardUrl);","timeout,isReply,boardUrl,start.boardToken);")
+    s=swap(s,"reply=null,tabUrl=''){","reply=null,tabUrl='',expectedBoard=''){")
+    s=swap(s,"  if(tabUrl&&state.tabUrl!==tabUrl)","  if(expectedBoard&&snap.boardToken&&expectedBoard!==snap.boardToken)return {ok:false,reason:'Board replaced during verification.',abort:true};\n  if(tabUrl&&state.tabUrl!==tabUrl)")
     s=swap(s,"if(!snapshotMatches(start,fen))","if(start.page!==t.url||!snapshotMatches(start,fen))")
     s=swap(s,"if(!snapshotMatches(fresh,fen))","if(fresh.page!==start.page||fresh.boardToken!==start.boardToken||!snapshotMatches(fresh,fen))")
     s=swap(s,"function classifyGameTab(url){","""function classifyGameTab(url){

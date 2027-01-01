@@ -64,6 +64,10 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
  if(checkFinished){
   const dialog=[...document.querySelectorAll('.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"]')].find(seen);
   if(dialog){out.gameFinished=true;out.postGameResult=resultOf(dialog);}
+  if(!dialog&&/\/play\/computer(?:\/|$)/i.test(location.pathname)){
+   const result=[...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result')].find(el=>seen(el)&&resultOf(el));
+   if(result){out.gameFinished=true;out.postGameResult=resultOf(result);}
+  }
   if(puzzle&&[...document.querySelectorAll('[data-cy="next-puzzle"], [data-cy="puzzle-next"], .puzzle-feedback-complete')].some(seen)){
    out.gameFinished=true;out.postGameResult='puzzle';
   }
@@ -129,7 +133,7 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
  let turn='',ep='-',rights='';
  try{
   const value=board.game?.getTurn?.()??board.dataset.turn;
-  const side=value===1?'w':value===-1?'b':String(value||'').toLowerCase();
+  const side=value===1?'w':value===2||value===-1?'b':String(value||'').toLowerCase();
   if(['white','black','w','b'].includes(side)){turn=side[0];out.turnSource='board turn';}
  }catch(_ignored){}
  if(!turn&&activeTurns.size===1){turn=[...activeTurns][0];out.turnSource='active clock';}
@@ -201,7 +205,9 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
   const now=practiceBoard();
   if(now.board!==board||now.token!==boardToken||now.black!==black||
      ['width','height','left','top'].some(k=>Math.abs(now.rect[k]-rect[k])>2))return false;
-  return ![...document.querySelectorAll('.game-over-modal-shell-container,.game-over-modal-container,.game-over-modal-content,[data-cy="game-over-header"]')].some(el=>el.getBoundingClientRect().width);
+  if(/\/play\/computer(?:\/|$)/i.test(location.pathname)&&
+     [...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result')].some(el=>el.getBoundingClientRect().width&&/(?:1|0|½)\s*[-–—]\s*(?:1|0|½)/.test(el.textContent)))return false;
+  return ![...document.querySelectorAll('.game-over-modal-shell-container,.game-over-modal-container,.game-over-modal-content,.modal-game-over-component,[data-cy="game-over-header"],[data-cy="game-over-modal-content"]')].some(el=>el.getBoundingClientRect().width);
  };
  if(!sameBoard())return fail('Practice board changed before input.',true);
  const a=xy(uci.slice(0,2)),b=xy(uci.slice(2,4)),from=at(a),to=at(b);
@@ -216,6 +222,31 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
  };
  const begin=p=>{send(at(p),'move',p,false);send(at(p),'down',p,true);};
  const end=p=>send(at(p)||board,'up',p,false);
+ const dragValid=()=>{
+  if(!sameBoard())return false;
+  const [before,turn]=expectedFen.split(' ');
+  try{
+   const fen=board.game?.getFEN?.()||board.controller?.getFEN?.()||board.dataset.fen||board.getAttribute('fen');
+   if(fen){const [position,side]=fen.split(' ');if(position!==before||side!==turn)return false;}
+   if(board.dataset.turn&&board.dataset.turn[0]!==turn)return false;
+  }catch(_ignored){return false;}
+  const actual=getPlacement();
+  if(actual)return actual===before;
+  // Only the moving piece may leave its original square during a drag.
+  const root=board.querySelector('.piece')?board:board.shadowRoot||board;
+  const original=before.replaceAll('/','').replace(/[1-8]/g,x=>'.'.repeat(Number(x))).split('');
+  const start=(8-Number(uci[1]))*8+'abcdefgh'.indexOf(uci[0]);
+  let dragged=false;
+  for(const piece of root.querySelectorAll('.piece')){
+   const pos=piece.className.match(/\bsquare-([1-8])([1-8])\b/),p=piece.className.match(/\b([wb])([kqrbnp])\b/);
+   if(!pos||!p||piece.matches('.animating,.fading'))return false;
+   let i=(8-Number(pos[2]))*8+Number(pos[1])-1;
+   if(piece.matches('.dragging')){if(dragged)return false;dragged=true;i=start;}
+   if(original[i]!== (p[1]==='w'?p[2].toUpperCase():p[2]))return false;
+   original[i]='.';
+  }
+  return dragged&&original.every(x=>x==='.');
+ };
  const cancel=()=>{
   if(board.isConnected&&!active()){send(board,'cancel',a,false);send(board,'up',a,false);}
   return fail('Move interrupted before release.',true);
@@ -225,15 +256,15 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
    if(document.hidden)return fail('Drag paused on hidden board.');
    begin(a);
    await pause(28);
-   if(!sameBoard())return cancel();
+   if(!dragValid())return cancel();
    const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
    if(!own(at(mid)))return cancel();
    send(at(mid),'move',mid,true);
    await pause(28);
-   if(!sameBoard()||!own(at(b)))return cancel();
+   if(!dragValid()||!own(at(b)))return cancel();
    send(at(b),'move',b,true);
    await pause(28);
-   if(!sameBoard()||!own(at(b)))return cancel();
+   if(!dragValid()||!own(at(b)))return cancel();
    end(b);
   }else{
    begin(a);end(a);

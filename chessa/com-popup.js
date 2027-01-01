@@ -5,7 +5,7 @@ function practiceStatus(s){
  const path=typeof s.tabUrl==='string'?s.tabUrl.replace(/^https?:\/\/[^/]+/,'').split(/[?#]/)[0]:'';
  let note='';
  if(!$('enabled').checked)note='Practice paused. Enable ChessA to resume.';
- else if(/\/game(?:\/|$)/.test(path))note='No practice board here. For bots, open Play → Computer.';
+ else if(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?game(?:\/|$)/i.test(path))note='No practice board here. For bots, open Play → Computer.';
  else if(!path||!/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer|analysis|practice|puzzles?)(?:\/|$)/i.test(path))note='Open Play → Computer, Analysis or a solo puzzle.';
  else if(!$('automove').checked)note='Automove is off. Suggestions only.';
  else if(s.hours?.moves===false)note='Automove is outside your scheduled hours.';

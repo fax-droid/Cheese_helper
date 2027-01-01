@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: browser-actions/setup-firefox@v1
         id: firefox
-      - run: python3 -m pip install selenium
+      - run: python3 -m pip install selenium chess
       - run: |
           mkdir qa-dist
           curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.0/ChessA_3.5.0_compact_Universal.zip' -o qa-dist/Test_Universal.zip

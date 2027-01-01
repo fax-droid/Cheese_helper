@@ -1,5 +1,5 @@
 """Anonymous Firefox smoke test for offline analysis and computer training only."""
-import os,time
+import os,time,chess
 from selenium import webdriver
 from selenium.webdriver.firefox.service import Service
 o=webdriver.FirefoxOptions()
@@ -16,7 +16,7 @@ def configure():
  popup=d.current_window_handle
  d.get(url)
  time.sleep(1)
- d.execute_script("""for(const [id,value] of Object.entries({delayTo:0,think:500,automove:true})){
+ d.execute_script("""for(const [id,value] of Object.entries({delayTo:0,think:500,automove:false})){
    const e=document.getElementById(id);if(e.type==='checkbox')e.checked=value;else e.value=value;e.dispatchEvent(new Event(id==='think'?'input':'change',{bubbles:true}));}""")
  time.sleep(1)
 def diag():
@@ -45,18 +45,50 @@ with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-a
      return True
     except Exception as e: print('Did not select',text,type(e).__name__)
   return False
- for page in ('play/computer','analysis'):
-  d.get('https://www.chess.com/'+page)
-  time.sleep(5)
-  print(d.title)
-  board()
-  if page=='play/computer':
-   choose('Start')
-   if d.execute_script("return !!document.querySelector('#board-play-computer')"):choose('Play')
-  else:choose('Ok')
-  for _ in range(4):
-   time.sleep(3)
-   board()
+ d.get('https://www.chess.com/play/computer')
+ time.sleep(6)
+ print(d.title)
+ assert d.current_url.split('?')[0]=='https://www.chess.com/play/computer'
+ choose('Start')
+ board()
+ print('colors',d.execute_script("""return [...document.querySelectorAll('button,[role=radio],label,[title],[aria-label]')].filter(n=>n.getBoundingClientRect().width>0).map(n=>[n.tagName,n.className.toString().slice(0,55),n.title,n.ariaLabel]).filter(x=>/white|black|color|random/i.test(x.join(' '))).slice(-15)"""))
+ for el in d.find_elements('css selector','button[aria-label="Black"], [role=radio][aria-label="Black"], button[title="Black"], button[aria-label="Play as Black"], button[title="Play as Black"]'):
+  if el.is_displayed():
+   el.click()
+   print('Selected Black')
+   break
+ assert d.execute_script("return !!document.querySelector('#board-play-computer')")
+ choose('Play')
+ time.sleep(1)
+ board()
+ d.switch_to.window(popup)
+ d.execute_script("document.getElementById('automove').click()")
+ time.sleep(.6)
+ d.switch_to.window(tab)
+ def read():
+  return d.execute_script("return document.getElementById('board-play-computer')?.game?.getFEN?.()")
+ b=chess.Board()
+ start=time.monotonic()
+ moves=[]
+ try:
+  while time.monotonic()-start<45 and len(moves)<12:
+   fen=read()
+   if fen and fen.split()[0]!=b.board_fen():
+    target=chess.Board(fen)
+    match=None
+    for m in b.legal_moves:
+     b.push(m)
+     if b.board_fen()==target.board_fen() and b.turn==target.turn:
+      match=m
+      break
+     b.pop()
+    assert match,(b.fen(),fen)
+    moves.append(match.uci())
+    print('legal',len(moves),match.uci(),round(time.monotonic()-start,2))
+   time.sleep(.08)
+ finally:
   diag()
   board()
-  print('buttons',d.execute_script("""return [...document.querySelectorAll('button')].filter(n=>n.getBoundingClientRect().width>0).map(n=>n.innerText.trim().slice(0,20)).filter(Boolean).slice(-12)"""))
+ print('Sequence',moves)
+ assert len(moves)>=8
+ print('PASS repeated legal moves on a real computer board')

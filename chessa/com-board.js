@@ -29,6 +29,6 @@ function practiceBoard(){
  }
  const identity=window.__chessAComBoards??={ids:new WeakMap(),next:0};
  if(!identity.ids.has(board))identity.ids.set(board,++identity.next);
- const token=String(identity.ids.get(board))+'-'+String(board.dataset.gameId||'').slice(0,64);
+ const token=performance.timeOrigin+'-'+String(identity.ids.get(board))+'-'+String(board.dataset.gameId||'').slice(0,64);
  return {board,root,rect,black,token};
 }
