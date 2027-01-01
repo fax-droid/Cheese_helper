@@ -1,0 +1,14 @@
+name: Calibrate practice levels
+on:
+  push:
+    branches: [codex/chessa-rating-lab]
+permissions:
+  contents: read
+jobs:
+  public-data:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ratings/sources.py
