@@ -1,0 +1,21 @@
+name: ChessA computer practice UI check
+on:
+  push:
+    branches: [codex/chessa-lossless-350]
+    paths: ['qa-board/site-inspect.py','.github/workflows/site-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  public-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: python3 -m pip install selenium
+      - run: python3 -u qa-board/site-inspect.py
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
