@@ -169,7 +169,7 @@ def run(env,suite):
             switch(popup)
             for phase in ['opposite','refresh','engine-change','toggle']:
                 if phase=='refresh':d.execute_script("document.getElementById('refresh').click()")
-                if phase=='engine-change':configure(d,'built-in','both',auto=False,level=20)
+                if phase=='engine-change':configure(d,'built-in','both',auto=False,level=21)
                 if phase=='toggle':
                     edit(bongcloud=False)
                     edit(bongcloud=True)

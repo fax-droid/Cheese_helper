@@ -100,3 +100,12 @@ edit(root/'tests/background-race-regressions.test.js',r'if\(!changed\)displaySet
 edit(root/'tests/clock-boost.test.js',r"""assert.match(js,/\$\('skill'\)\.max=\$\('engineType'\)\.value==='patricia'\?'21':'20'/);""","""assert(js.includes("$('skill').max=String(maxSkill(displayedEngine))"));
  assert(js.includes("key==='custom'?20:21"));""")
 edit(root/'tests/patricia-wasm.test.js',r"\['built-in','custom','patricia'\]",r"\['built-in','custom','patricia','maia','stockfish','rodent','zahak','reckless','human'\]")
+
+# Bundled players now share a 21-step slider. Keep the low clamp and fixed
+# evaluation checks, and assert both the new ceiling and custom UCI's limit.
+edit(root/'tests/depth-and-guard.test.js','assert.equal(q.skill,20);',"""assert.equal(q.skill,21);
+ for(const key of ['built-in','stockfish','maia','human','patricia','rodent','zahak','reckless','custom']){
+  const top=b.run("normalizeSettings({engineType:'"+key+"',skill:99})");
+  assert.equal(top.engineType,key);
+  assert.equal(top.skill,key==='custom'?20:21);
+ }""")

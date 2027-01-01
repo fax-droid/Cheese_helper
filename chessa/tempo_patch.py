@@ -1,6 +1,6 @@
 """Changes on top of the verified 3.3.29 background script."""
 def apply(bg,edit):
-    edit(bg,"{forceChess960:false,enabled:true,skill:20,","{forceChess960:false,enabled:true,skill:21,levelScale:21,dynamic:false,schedule:false,moveStart:'08:00',moveEnd:'22:00',gameStart:'08:00',gameEnd:'21:45',openings:[],")
+    edit(bg,"{forceChess960:false,enabled:true,skill:20,","{forceChess960:false,enabled:true,skill:20,levelScale:21,dynamic:false,schedule:false,moveStart:'08:00',moveEnd:'22:00',gameStart:'08:00',gameEnd:'21:45',openings:[],")
     edit(bg,"function normalizeSettings(values){\n const s={...prefs};","function normalizeSettings(values){\n const s={...prefs};tempoPrefs(s,values);")
     edit(bg,"prefs=normalizeSettings(s.prefs||{});","const saved={...(s.prefs||{})};\n if(saved.levelScale!==21&&saved.skill){\n  if(saved.engineType==='maia')saved.skill=1+Math.round((saved.skill-1)*2.5);\n  else if(saved.engineType==='built-in'&&saved.skill===20)saved.skill=21;\n }\n prefs=normalizeSettings(saved);")
     edit(bg,"'rodent','zahak','reckless'].includes(values.engineType)","'rodent','zahak','reckless','human'].includes(values.engineType)")
