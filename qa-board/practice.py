@@ -25,14 +25,14 @@ def run(env,suite):
             return s if s.get('suggestion') and s.get('fen','').split(' ')[0]==b.board_fen() and not s['thinking'] else False
         try:return wait(read,18)
         except Exception:raise AssertionError((diag(d),status()['state'].get('fen'),b.fen()))
-    def load(b):
-        path=root/'play'/'computer'
+    def load(b,route='play/computer',query='',orientation=None):
+        path=root/route
         path.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(Path(__file__).with_name('com-fixture.html'),path/'index.html')
         d.switch_to.new_window('tab')
-        d.get('http://127.0.0.1:'+str(server.server_port)+'/play/computer/index.html')
+        d.get('http://127.0.0.1:'+str(server.server_port)+'/'+route+'/index.html'+query)
         wait(lambda:d.execute_script('return !!window.loaded'))
-        d.execute_script('window.loadPosition(...arguments)',fen(b),'white' if b.turn else 'black',position(b)[1],'chess960' if b.chess960 else 'standard')
+        d.execute_script('window.loadPosition(...arguments)',fen(b),orientation or ('white' if b.turn else 'black'),position(b)[1],'chess960' if b.chess960 else 'standard')
         time.sleep(1.35)
         tab=d.current_window_handle;switch(popup)
         return tab
@@ -96,6 +96,51 @@ def run(env,suite):
         d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(b))
         print('HOURS resumed',accepted(),flush=True)
         end();return
+    if suite=='comsequence':
+        assert status()['prefs']['side']=='bottom'
+        assert status()['prefs']['automove']
+        print('COM default follows the bottom player',flush=True)
+        edit(think=250,delayTo=0,automove=False)
+        for side in ['white','black']:
+            b=game('e2e4 c7c5' if side=='white' else 'g1f3 d7d5 d2d4')
+            tab=load(b,query='?pointer&history&preview',orientation=side)
+            switch(tab)
+            d.execute_script("for(const san of arguments[0])window.addMove(san)",[q['san'] for q in position(b)[0][1:]])
+            time.sleep(.5)
+            switch(popup)
+            state=ready(b)
+            assert state['fen']==fen(b),(state['fen'],fen(b))
+            assert state['resolvedSide']==side
+            edit(automove=True)
+            switch(tab)
+            for i in range(1,5):
+                move=accepted(i)
+                b.push_uci(move)
+                assert audit()['observed']==b.board_fen()
+                print('COM untimed',side,i,move,flush=True)
+                reply=next(iter(b.legal_moves))
+                san=b.san(reply)
+                b.push(reply)
+                if i<4:
+                    d.execute_script('window.updatePosition(arguments[0],arguments[1]);window.addMove(arguments[2])',fen(b),position(b)[1],san)
+            time.sleep(.6)
+            assert len(audit()['moves'])==4
+            switch(popup);edit(automove=False);switch(tab);end()
+        for route,query,b,expected in [
+            ('analysis','?pointer&shadow',game('d2d4 d7d5'),None),
+            ('practice','?pointer&later',chess.Board('7k/P7/8/8/8/8/8/6K1 w - - 0 1'),'a7a8q'),
+            ('analysis','?pointer&later&autoqueen',chess.Board('8/4NPBk/5K2/8/8/8/8/8 w - - 0 1'),'f7f8n'),
+            ('analysis','?pointer&later&autoqueen',chess.Board('8/8/8/8/8/5k2/4npbK/8 b - - 0 1'),'f2f1n')]:
+            edit(engineType='stockfish',think=450,skill=21)
+            tab=load(b,route=route,query=query)
+            state=ready(b)
+            edit(automove=True);switch(tab)
+            m=accepted()
+            assert m in position(b)[1] and (not expected or m==expected),(m,expected)
+            print('COM',route,query,m,flush=True)
+            switch(popup);edit(automove=False);switch(tab);end()
+        print('PASS',suite,flush=True)
+        return
     if suite=='com960':
         tests=[('human',chess.Board.from_chess960_pos(29),None),
           ('stockfish',chess.Board('2rkr3/2p1p3/8/8/8/8/8/RK6 w A - 0 1',chess960=True),'b1a1'),

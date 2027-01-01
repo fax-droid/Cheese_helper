@@ -45,6 +45,8 @@ with tempfile.TemporaryDirectory() as work, http.server.ThreadingHTTPServer(('12
     manifest=json.loads((test/'manifest.json').read_text(encoding='utf-8-sig'))
     assert extension_id==manifest['browser_specific_settings']['gecko']['id']
     manifest['browser_specific_settings']['gecko']['id']='popup-test@local.example'
+    if sys.argv[2].endswith('parity.js') and 'ChessCom' in archive.stem:
+        manifest['permissions'].append('http://127.0.0.1/*')
     manifest['background']['scripts'].append('check-popup.js')
     (test/'check-popup.js').write_text(check.replace('PORT_NUMBER',str(server.server_port)),encoding='utf-8')
     (test/'manifest.json').write_text(json.dumps(manifest),encoding='utf-8')

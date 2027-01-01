@@ -1,4 +1,12 @@
-# ChessA 3.5.0
+# ChessA 3.5.1
+
+## Chess.com Practice
+
+Use [Play against Computer](https://www.chess.com/play/computer). Dismiss the introductory panel, choose a bot and press **Play**. Set **Engine plays** to **Bottom of board**, turn on **Automove**, and leave the board clear of dialogs. This edition follows the bottom player on a fresh install and preserves your previous choice on update. The status above Settings explains a side mismatch or paused input. A scheduled window or the random delay can postpone a move.
+
+Computer practice, analysis and solo puzzles have separate page checks. The bare `/game` URL has no practice board in a guest session. Live and Daily games against other users are excluded. [Chess.com's fair play policy](https://www.chess.com/legal/fair-play) distinguishes bot games from games against other members.
+
+The practice adapter checks the board, side and page again before submitting. Untimed boards can use a verified move list when a full board position is unavailable. The extension waits when it cannot establish the turn. Changing tabs during a move or covering the board may delay input.
 
 ## Use the new options
 
@@ -12,7 +20,7 @@ The opponent may decline. A bounded search cannot prove the true evaluation of a
 
 ## Full and Compact
 
-Both packages contain the same eight local engines and all nine Maia playing strengths. No model downloads are required. The earlier 47 MB Compact package used a different Stockfish network and reduced precision for Reckless. Version 3.5.0 restores the Full networks, so the Compact download is larger than the earlier reduced-strength edition. Stockfish weight planes are compressed reversibly and the loader checks the reconstructed module hash. The same check applies to Reckless. Compact omits the unused Maia evaluation heads while keeping all tensors consumed by the move predictor. Both versions cache two Maia policies for adjacent-level switching.
+Both packages contain the same eight local engines and all nine Maia playing strengths. No model downloads are required. The earlier 47 MB Compact package used a different Stockfish network and reduced precision for Reckless. Version 3.5.1 restores the Full networks, so the Compact download is larger than the earlier reduced-strength edition. Stockfish weight planes are compressed reversibly and the loader checks the reconstructed module hash. The same check applies to Reckless. Compact omits the unused Maia evaluation heads while keeping all tensors consumed by the move predictor. Both versions cache two Maia policies for adjacent-level switching.
 
 The build compares the unpacked files and the active Maia parameters for all package pairs. The Firefox verification compares all nine Maia policies, four fixed-depth Reckless settings, and Stockfish moves, scores and node counts. Wall-clock time can differ across devices. The [Rapid comparison](CALIBRATION.md) uses the Full tables in both packages.
 

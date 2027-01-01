@@ -68,7 +68,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends lld
           fi
           python3 webbuild/maia.py
-          python3 chessa/prepare.py 3.5.0
+          python3 chessa/prepare.py 3.5.1
           python3 chessa/plus.py ${{ matrix.edition }}
           node qa-board/restore.cjs
       - name: Run existing and new regressions
@@ -94,8 +94,8 @@ jobs:
           python3 rebuild_upload.py
           python3 rebuild_upload.py --android-standalone
           mkdir ../dist
-          mv distribution/*Universal*.zip ../dist/ChessA_3.5.0_${{ matrix.edition }}_Universal.zip
-          mv distribution/*Standalone*.zip ../dist/ChessA_3.5.0_${{ matrix.edition }}_Android.zip
+          mv distribution/*Universal*.zip ../dist/ChessA_3.5.1_${{ matrix.edition }}_Universal.zip
+          mv distribution/*Standalone*.zip ../dist/ChessA_3.5.1_${{ matrix.edition }}_Android.zip
           python3 ../../chessa/com.py ../dist
           cd ../dist; wc -c *.zip; sha256sum *.zip | tee ${{ matrix.edition }}.sha256
       - uses: browser-actions/setup-firefox@v1
@@ -134,7 +134,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ChessA-source
-          path: ChessA_3.5.0_Sources.zip
+          path: ChessA_3.5.1_Sources.zip
           compression-level: 0
   verify:
     needs: edition
@@ -144,17 +144,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ['giveback', 'maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960', 'once', 'range', 'results', 'clock', 'timing-on', 'timing-off', 'drag', 'hold', 'settings', 'anonymous', 'walk', 'fullwalk', 'tempo', '960 human', 'com', 'com960', 'efficiency', 'comfull']
+        suite: ['giveback', 'maia stockfish', 'reckless zahak rodent', 'patricia built-in', 'round prefs cutoff', 'probes', '960 stockfish maia', '960 patricia built-in', '960 reckless rodent zahak', 'full960', 'once', 'range', 'results', 'clock', 'timing-on', 'timing-off', 'drag', 'hold', 'settings', 'anonymous', 'walk', 'fullwalk', 'tempo', '960 human', 'com', 'com960', 'comsequence', 'comsequencefull', 'efficiency', 'comfull']
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: ChessA-${{ (matrix.suite == 'full960' || matrix.suite == 'fullwalk' || matrix.suite == 'comfull') && 'full' || 'compact' }}
+          name: ChessA-${{ (matrix.suite == 'full960' || matrix.suite == 'fullwalk' || matrix.suite == 'comfull' || matrix.suite == 'comsequencefull') && 'full' || 'compact' }}
       - run: |
           sha256sum -c *.sha256
-          cp ChessA_3.5.0_*_Universal.zip candidate.zip
+          cp ChessA_3.5.1_*_Universal.zip candidate.zip
           python3 -m pip install selenium chess
           npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
       - name: Build Lichess client modules from the pinned upstream sources
@@ -178,7 +178,8 @@ jobs:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
           SUITE: ${{ matrix.suite }}
         run: |
-          if [ "$SUITE" = com ] || [ "$SUITE" = com960 ] || [ "$SUITE" = comfull ]; then
+          if [ "$SUITE" = comsequencefull ]; then SUITE=comsequence; fi
+          if [ "$SUITE" = comsequence ] || [ "$SUITE" = com ] || [ "$SUITE" = com960 ] || [ "$SUITE" = comfull ]; then
             if [ "$SUITE" = comfull ]; then SUITE=com; fi
             python3 qa-board/auto.py *_ChessCom.zip "$SUITE"
           elif [ "$SUITE" = efficiency ]; then
@@ -228,7 +229,7 @@ jobs:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
   publish:
     needs: [edition,source,verify,parity]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release ChessA 3.5.0]')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[release ChessA 3.5.1]')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -246,4 +247,4 @@ jobs:
           sha256sum -c full.sha256
           sha256sum -c compact.sha256
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create chessa-3.5.0 --target "$GITHUB_SHA" --title "ChessA 3.5.0 · Full and compact" --notes "Adds the Alien Gambit, optional Give back material and full-strength Compact. All engines and models are local. Compact and Full now have identical engine binaries, active Maia parameters and level curves. No Stockfish Lite or three-bit Reckless. The larger Compact size compared with 3.4.2 buys full engine parity. Independent add-on IDs for private Chessground and Chess.com computer practice. Unsigned. See https://github.com/fax-droid/Cheese_helper/blob/chessa-3.5.0/chessa/RELEASE.md for safety checks and limitations." *.zip SHA256SUMS.txt
+          gh release create chessa-3.5.1 --target "$GITHUB_SHA" --title "ChessA 3.5.1 · Full and compact" --notes "Fixes practice board input, automatic side selection, and untimed move-list recovery. Adds the Alien Gambit, optional Give back material and full-strength Compact. All engines and models are local. Compact and Full now have identical engine binaries, active Maia parameters and level curves. No Stockfish Lite or three-bit Reckless. The larger Compact size compared with 3.4.2 buys full engine parity. Independent add-on IDs for private Chessground and Chess.com computer practice. Unsigned. See https://github.com/fax-droid/Cheese_helper/blob/chessa-3.5.1/chessa/RELEASE.md for safety checks and limitations." *.zip SHA256SUMS.txt

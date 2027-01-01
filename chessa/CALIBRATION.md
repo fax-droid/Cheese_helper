@@ -1,4 +1,4 @@
-# ChessA 3.5.0 · Rapid strength comparison
+# ChessA 3.5.1 · Rapid strength comparison
 
 These numbers answer a specific question. Which group of Chess.com Rapid players had a similar average move-quality loss in this test? They cannot establish an account rating, tournament Elo or expected win rate. Chess.com uses [Glicko](https://support.chess.com/en/articles/8566476-how-do-ratings-work-on-chess-com) and game outcomes. No account or public game was operated to obtain the results.
 

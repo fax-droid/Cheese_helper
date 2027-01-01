@@ -74,7 +74,7 @@ def audit():
 def accepted(count=1):
     try:WebDriverWait(d,14,.1).until(lambda w:len((audit() or {}).get('moves',[]))>=count)
     except TimeoutException:
-        print('TIMEOUT:',d.execute_script("return [document.querySelectorAll('piece').length,document.querySelector('cg-board').getBoundingClientRect().width,document.title]"))
+        print('TIMEOUT:',d.execute_script("return [document.querySelectorAll('piece').length,document.querySelector('cg-board,wc-chess-board')?.getBoundingClientRect().width,document.title]"))
         d.switch_to.window(popup)
         time.sleep(1)
         raise AssertionError(diag(d))
@@ -158,7 +158,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     d.get('about:blank')
     package=Path(sys.argv[1]).absolute()
-    if sys.argv[2] in ('com','com960','efficiency'):
+    if sys.argv[2] in ('com','com960','comsequence','efficiency'):
         import zipfile
         inp=package
         # Test-only localhost permission. The unmodified Chess.com ZIP must
@@ -200,7 +200,7 @@ with tempfile.TemporaryDirectory() as tmp, Firefox(options=opts,service=service)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':11,'human':11,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
-    if sys.argv[2] in ('tempo','com','com960','efficiency'):
+    if sys.argv[2] in ('tempo','com','com960','comsequence','efficiency'):
         from practice import run
         run(globals(),sys.argv[2])
         server.shutdown()

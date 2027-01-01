@@ -10,18 +10,17 @@ function isChessComPractice(url){
   return allowed&&route.test(location.pathname);
  }catch(_err){return false;}
 }
-function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChess960=false){
+function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChess960=false,settledPuzzle=''){
  const out={fen:'',source:'Chess.com practice',bridge:'Chess.com board',orientation:'white',variant:'standard',error:'',confidence:'estimated',turnSource:'',placement:'',hidden:!!document.hidden,clockTop:'',clockBottom:'',gameFinished:false,postGameResult:'',postGameKey:location.pathname,puzzleIdentity:'',inputBusy:false,openingMove:null};
  const fail=error=>({...out,fen:'',error});
  const route=/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer(?:\/[^/]*)*|analysis(?:\/[^/]*)*|practice(?:\/[^/]*)*|puzzles?(?:\/(?:problem|rated|daily|training|\d+))*|puzzles?\/)\/?$/i;
  const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
   (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
  if(location.origin!==origin||!allowed||!route.test(location.pathname))return fail('Choose a computer, practice or analysis board.');
- const candidate=[...document.querySelectorAll('wc-chess-board, chess-board')].map(el=>({el,rect:el.getBoundingClientRect()}))
-  .filter(x=>x.rect.width>=100&&x.rect.height>=100&&!x.el.closest('[hidden], [aria-hidden=true]'))
-  .sort((a,b)=>b.rect.width*b.rect.height-a.rect.width*a.rect.height)[0];
- const board=candidate?.el,black=!!board&&(board.classList.contains('flipped')||board.getAttribute('orientation')==='black'||board.getAttribute('data-orientation')==='black');
+ /* inline practiceBoard */
+ const {board,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible Chess.com board.');
+ out.boardToken=boardToken;out.page=location.href;
  out.orientation=black?'black':'white';
  if(!window.__chessAComInputActivity){
   const active=window.__chessAComInputActivity={buttons:0,at:0};
@@ -65,6 +64,10 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
  if(checkFinished){
   const dialog=[...document.querySelectorAll('.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"]')].find(seen);
   if(dialog){out.gameFinished=true;out.postGameResult=resultOf(dialog);}
+  if(!dialog&&/\/play\/computer(?:\/|$)/i.test(location.pathname)){
+   const result=[...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result')].find(el=>seen(el)&&resultOf(el));
+   if(result){out.gameFinished=true;out.postGameResult=resultOf(result);}
+  }
   if(puzzle&&[...document.querySelectorAll('[data-cy="next-puzzle"], [data-cy="puzzle-next"], .puzzle-feedback-complete')].some(seen)){
    out.gameFinished=true;out.postGameResult='puzzle';
   }
@@ -104,17 +107,22 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
  if(forcedChess960||frcStart||/[A-Ha-h]/.test(exact?.[2]||'')||(!standard&&previousChess960)||
     /chess-?960|fischer-?random/i.test(location.pathname+' '+(board.dataset.variant||'')+' '+(board.getAttribute('variant')||''))||
     document.querySelector('[data-variant="chess960"],[data-variant="chess-960"]'))out.variant='chess960';
- const list=document.querySelector('wc-move-list, .move-list, .vertical-move-list, #board-layout-sidebar');
- const nodes=list?[...list.querySelectorAll('.node')].filter(n=>!n.querySelector('.node')):[];
+ const list=document.querySelector('wc-simple-move-list,wc-move-list,.move-list,.vertical-move-list')||document.getElementById('board-layout-sidebar');
+ let nodes=list?[...list.querySelectorAll('.main-line-ply')]:[];
+ if(!nodes.length&&list)nodes=[...list.querySelectorAll('.node')].filter(n=>!n.querySelector('.node')&&!n.closest('.variation,.variation-line'));
  const current=nodes.findIndex(n=>n.matches('.selected,.current,.active,[aria-current="true"]'));
  const history=current<0?nodes:nodes.slice(0,current+1);
- if(history.length>0&&history.length<=6){
+ if(history.length>0&&history.length<=400){
   const san=node=>{
    if(node.nodeType===3)return node.nodeValue;
    if(node.dataset?.figurine)return node.dataset.figurine;
+   if(node.matches?.('.move-number,.move-time,.timestamp,.annotation'))return '';
    return [...node.childNodes].map(san).join('');
   };
-  out.openingLine=history.map(n=>san(n).replace(/\s+/g,'').replace(/[!?]+$/,''));
+  const clean=n=>san(n).replace(/\s+/g,'').replace(/^\d+\.+/,'').replace(/[!?]+$/,'')
+    .replace(/[♔♕♖♗♘♚♛♜♝♞]/g,p=>'KQRBNKQRBN'['♔♕♖♗♘♚♛♜♝♞'.indexOf(p)]).slice(0,20);
+  if(!exact||history.length<=6)out.moves=history.map(clean);
+  if(history.length<=6)out.openingLine=out.moves;
  }
  if(exact){
   out.confidence='exact';out.turnSource='board FEN';
@@ -123,7 +131,12 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
   return out;
  }
  let turn='',ep='-',rights='';
- if(activeTurns.size===1){turn=[...activeTurns][0];out.turnSource='active clock';}
+ try{
+  const value=board.game?.getTurn?.()??board.dataset.turn;
+  const side=value===1?'w':value===2||value===-1?'b':String(value||'').toLowerCase();
+  if(['white','black','w','b'].includes(side)){turn=side[0];out.turnSource='board turn';}
+ }catch(_ignored){}
+ if(!turn&&activeTurns.size===1){turn=[...activeTurns][0];out.turnSource='active clock';}
  const highlights=[...root.querySelectorAll('.highlight')].map(sq).filter(Boolean).map(m=>(8-Number(m[2]))*8+Number(m[1])-1);
  if(highlights.length===2){
   const occupied=highlights.filter(i=>squares[i]);
@@ -134,8 +147,8 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
   }
  }
  if(!turn&&(standard||frcStart)){turn='w';out.turnSource='starting position';}
- if(!turn&&history.length&&history.every((n,i)=>n.hasAttribute('data-ply')&&Number(n.dataset.ply)===i+1)){
-  turn=history.length%2?'b':'w';out.turnSource='move list';
+ if(!turn&&puzzle&&settledPuzzle&&settledPuzzle===out.puzzleIdentity){
+  turn=out.orientation[0];out.turnSource='settled puzzle';
  }
  if(!turn)return fail('Waiting for reliable side to move from the board, clock or last move.');
  if(standard)rights='KQkq';
@@ -152,17 +165,15 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
 
 // Use ordinary browser input only. Validation and confirmation are handled
 // by the shared host before and after each attempt.
-async function playChessCom(uci,method,origin,expectedFen=''){
+async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',expectedPage='',expectedOrientation='',targetPlacement=''){
  const fail=(error,retryable=false)=>({ok:false,error,method,retryable});
  const route=/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:play\/computer(?:\/[^/]*)*|analysis(?:\/[^/]*)*|practice(?:\/[^/]*)*|puzzles?(?:\/(?:problem|rated|daily|training|\d+))*|puzzles?\/)\/?$/i;
  const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
   (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
  if(location.origin!==origin||!allowed||!route.test(location.pathname))return fail('Practice page changed.');
  if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)||!['DOM click','DOM drag'].includes(method))return fail('Invalid practice move.');
- const candidate=[...document.querySelectorAll('wc-chess-board, chess-board')].map(el=>({el,rect:el.getBoundingClientRect()}))
-  .filter(x=>x.rect.width>=100&&x.rect.height>=100&&!x.el.closest('[hidden], [aria-hidden=true]'))
-  .sort((a,b)=>b.rect.width*b.rect.height-a.rect.width*a.rect.height)[0];
- const board=candidate?.el,black=!!board&&(board.classList.contains('flipped')||board.getAttribute('orientation')==='black'||board.getAttribute('data-orientation')==='black');
+ /* inline practiceBoard */
+ const {board,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible Chess.com board.');
  const active=()=>{const a=window.__chessAComInputActivity;return a&&(a.buttons||Date.now()-a.at<400);};
  if(active())return fail('Manual board interaction in progress.',true);
@@ -179,48 +190,100 @@ async function playChessCom(uci,method,origin,expectedFen=''){
   return rows.map(row=>row.join('').replace(/\.+/g,m=>String(m.length))).join('/');
  };
  if(expectedFen&&getPlacement()!==expectedFen.split(' ')[0])return fail('Board changed before input.');
- const {rect}=candidate;
  const xy=s=>{
   const col='abcdefgh'.indexOf(s[0]),row=8-Number(s[1]);
   return {x:rect.left+(black?7.5-col:col+.5)*rect.width/8,y:rect.top+(black?7.5-row:row+.5)*rect.height/8};
  };
- const at=p=>document.elementFromPoint(p.x,p.y);
- const a=xy(uci.slice(0,2)),b=xy(uci.slice(2,4)),from=at(a),to=at(b);
- if(!from||!to||!board.contains(from)||!board.contains(to))return fail('Board covered or outside the visible page.',true);
- const emit=(target,type,p,buttons)=>target.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,composed:true,view:window,clientX:p.x,clientY:p.y,button:0,buttons}));
- const click=(target,p)=>{
-  emit(target,'mousedown',p,1);emit(target,'mouseup',p,0);emit(target,'click',p,0);
+ const own=el=>!!el&&(board.contains(el)||el.getRootNode()?.host===board);
+ const at=p=>{
+  const el=document.elementFromPoint(p.x,p.y);
+  return el===board&&board.shadowRoot?.elementFromPoint?.(p.x,p.y)||el;
  };
+ const sameBoard=()=>{
+  if(active()||!board.isConnected||expectedPage&&location.href!==expectedPage||
+     expectedBoard&&expectedBoard!==boardToken||expectedOrientation&&expectedOrientation!==(black?'black':'white'))return false;
+  const now=practiceBoard();
+  if(now.board!==board||now.token!==boardToken||now.black!==black||
+     ['width','height','left','top'].some(k=>Math.abs(now.rect[k]-rect[k])>2))return false;
+  if(/\/play\/computer(?:\/|$)/i.test(location.pathname)&&
+     [...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result')].some(el=>el.getBoundingClientRect().width&&/(?:1|0|½)\s*[-–—]\s*(?:1|0|½)/.test(el.textContent)))return false;
+  return ![...document.querySelectorAll('.game-over-modal-shell-container,.game-over-modal-container,.game-over-modal-content,.modal-game-over-component,[data-cy="game-over-header"],[data-cy="game-over-modal-content"]')].some(el=>el.getBoundingClientRect().width);
+ };
+ if(!sameBoard())return fail('Practice board changed before input.',true);
+ const a=xy(uci.slice(0,2)),b=xy(uci.slice(2,4)),from=at(a),to=at(b);
+ if(!own(from)||!own(to))return fail('Board covered or outside the visible page.',true);
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+ const send=(el,type,p,held)=>{
+  const opts={bubbles:true,cancelable:true,composed:true,view:window,clientX:p.x,clientY:p.y,
+   button:type==='move'?-1:0,buttons:held?1:0,altKey:!!uci[4]&&uci[4]!=='q',
+   pointerId:1,isPrimary:true,pointerType:'mouse'};
+  if(typeof PointerEvent!=='undefined'&&!el.dispatchEvent(new PointerEvent('pointer'+type,opts)))return;
+  if(type!=='cancel'&&el.isConnected)el.dispatchEvent(new MouseEvent('mouse'+type,{...opts,button:0}));
+ };
+ const begin=p=>{send(at(p),'move',p,false);send(at(p),'down',p,true);};
+ const end=p=>send(at(p)||board,'up',p,false);
+ const dragValid=()=>{
+  if(!sameBoard())return false;
+  const [before,turn]=expectedFen.split(' ');
+  try{
+   const fen=board.game?.getFEN?.()||board.controller?.getFEN?.()||board.dataset.fen||board.getAttribute('fen');
+   if(fen){const [position,side]=fen.split(' ');if(position!==before||side!==turn)return false;}
+   if(board.dataset.turn&&board.dataset.turn[0]!==turn)return false;
+  }catch(_ignored){return false;}
+  const actual=getPlacement();
+  if(actual)return actual===before;
+  // Only the moving piece may leave its original square during a drag.
+  const root=board.querySelector('.piece')?board:board.shadowRoot||board;
+  const original=before.replaceAll('/','').replace(/[1-8]/g,x=>'.'.repeat(Number(x))).split('');
+  const start=(8-Number(uci[1]))*8+'abcdefgh'.indexOf(uci[0]);
+  let dragged=false;
+  for(const piece of root.querySelectorAll('.piece')){
+   const pos=piece.className.match(/\bsquare-([1-8])([1-8])\b/),p=piece.className.match(/\b([wb])([kqrbnp])\b/);
+   if(!pos||!p||piece.matches('.animating,.fading'))return false;
+   let i=(8-Number(pos[2]))*8+Number(pos[1])-1;
+   if(piece.matches('.dragging')){if(dragged)return false;dragged=true;i=start;}
+   if(original[i]!== (p[1]==='w'?p[2].toUpperCase():p[2]))return false;
+   original[i]='.';
+  }
+  return dragged&&original.every(x=>x==='.');
+ };
+ const cancel=()=>{
+  if(board.isConnected&&!active()){send(board,'cancel',a,false);send(board,'up',a,false);}
+  return fail('Move interrupted before release.',true);
+ };
  try{
   if(method==='DOM drag'){
    if(document.hidden)return fail('Drag paused on hidden board.');
-   emit(from,'mousedown',a,1);
-   await pause(25);
+   begin(a);
+   await pause(28);
+   if(!dragValid())return cancel();
    const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-   emit(board,'mousemove',mid,1);
-   await pause(25);
-   emit(board,'mousemove',b,1);
-   await pause(25);
-   if(active()||!board.isConnected||!route.test(location.pathname)){
-    emit(board,'mouseup',a,0);return fail('Move interrupted.',true);
-   }
-   emit(board,'mouseup',b,0);
+   if(!own(at(mid)))return cancel();
+   send(at(mid),'move',mid,true);
+   await pause(28);
+   if(!dragValid()||!own(at(b)))return cancel();
+   send(at(b),'move',b,true);
+   await pause(28);
+   if(!dragValid()||!own(at(b)))return cancel();
+   end(b);
   }else{
-   click(from,a);
-   const dest=at(b);
-   if(!dest||!board.contains(dest))return fail('Destination no longer visible.',true);
-   click(dest,b);
+   begin(a);end(a);
+   if(!sameBoard()||!own(at(b))||getPlacement()!==expectedFen.split(' ')[0])return fail('Destination or position changed.',true);
+   begin(b);end(b);
   }
   if(uci[4]){
    const token=(uci[3]==='8'?'w':'b')+uci[4];
-   for(let i=0;i<12;i++){
-    const selector='.promotion-piece.'+token+', .promotion-window .'+token+', [data-promotion="'+uci[4]+'"]';
+   const selector='.promotion-piece.'+token+', .promotion-window .'+token+', [data-promotion="'+uci[4]+'"]';
+   const chosen=()=>targetPlacement&&getPlacement()===targetPlacement;
+   let selected=false;
+   for(let i=0;i<32;i++){
+    if(chosen())return {ok:true,method};
+    if(!sameBoard())return fail('Practice board changed during promotion.',true);
     const el=board.querySelector(selector)||board.shadowRoot?.querySelector(selector)||document.querySelector('.promotion-window .'+token);
-    if(el&&el.getBoundingClientRect().width>0){el.click();break;}
-    if(i===1&&uci[4]==='q'&&!board.querySelector('.promotion-piece'))break;
-    await pause(35);
+    if(el&&el.getBoundingClientRect().width>0){el.click();selected=true;break;}
+    await pause(32);
    }
+   if(!selected&&!chosen())return fail('Waiting for the promotion choice or a confirmed promoted piece.',true);
   }
   return {ok:true,method};
  }catch(e){return fail(e.message);}
@@ -231,10 +294,8 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult){
  const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
   (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
  if(location.origin!==origin||!allowed||!route.test(location.pathname)||expectedGameKey?.split('|puzzle|')[0]!==location.pathname)return fail('Practice page changed.');
- const candidate=[...document.querySelectorAll('wc-chess-board, chess-board')].map(el=>({el,rect:el.getBoundingClientRect()}))
-  .filter(x=>x.rect.width>=100&&x.rect.height>=100&&!x.el.closest('[hidden], [aria-hidden=true]'))
-  .sort((a,b)=>b.rect.width*b.rect.height-a.rect.width*a.rect.height)[0];
- const board=candidate?.el,black=!!board&&(board.classList.contains('flipped')||board.getAttribute('orientation')==='black'||board.getAttribute('data-orientation')==='black');
+ /* inline practiceBoard */
+ const {board,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible practice board.');
  const visible=el=>!!el&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&!el.disabled&&!el.closest('[hidden],[aria-disabled=true]');
  const puzzle=expectedResult==='puzzle'&&/\/puzzles?(?:\/|$)/i.test(location.pathname);
@@ -283,10 +344,8 @@ function pressChessComPuzzle(origin,path,puzzleKey,step,initialPlacement){
  const allowed=(location.protocol==='https:'&&/^(www\.)?chess\.com$/i.test(location.hostname))||
   (location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname));
  if(location.origin!==origin||!allowed||location.pathname!==path||!route.test(path)||!(/\/puzzles?(?:\/|$)/i.test(path))||!['view','next'].includes(step))return fail('Puzzle page changed.');
- const candidate=[...document.querySelectorAll('wc-chess-board, chess-board')].map(el=>({el,rect:el.getBoundingClientRect()}))
-  .filter(x=>x.rect.width>=100&&x.rect.height>=100&&!x.el.closest('[hidden], [aria-hidden=true]'))
-  .sort((a,b)=>b.rect.width*b.rect.height-a.rect.width*a.rect.height)[0];
- const board=candidate?.el,black=!!board&&(board.classList.contains('flipped')||board.getAttribute('orientation')==='black'||board.getAttribute('data-orientation')==='black');
+ /* inline practiceBoard */
+ const {board,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible puzzle board.');
  const getPlacement=()=>{
   const root=board.querySelector('.piece')?board:board.shadowRoot||board;
@@ -313,7 +372,8 @@ function pressChessComPuzzle(origin,path,puzzleKey,step,initialPlacement){
 function installChessComWatch(){
  if(globalThis.__chessAComWatch)return;
  globalThis.__chessAComWatch=true;
- const watched=new WeakSet(),watchedClocks=new WeakSet();
+ const watched=new WeakSet(),watchedClocks=new WeakSet(),watchedLists=new WeakSet();
+ const listSelector='wc-simple-move-list,wc-move-list,.move-list,.vertical-move-list';
  const boardSelector='wc-chess-board,chess-board';
  const clockSelector='.clock-component,.clock-black,.clock-white,[data-player-color].clock';
  const ends='.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"],[data-cy="next-puzzle"],[data-cy="puzzle-next"]';
@@ -327,13 +387,13 @@ function installChessComWatch(){
  }
  function clocks(){
   if(!isChessComPractice(location.href))return;
-  const board=document.querySelector(boardSelector);
+  /* inline practiceBoard */
+  const {board,black}=practiceBoard();
   if(!board)return;
-  const black=board.classList.contains('flipped')||board.getAttribute('orientation')==='black'||board.getAttribute('data-orientation')==='black';
   const event={type:'CLOCK_UPDATE',orientation:black?'black':'white',clockTop:'',clockBottom:''};
   let turn='';
   for(const el of document.querySelectorAll(clockSelector)){
-   if(el.closest('[hidden],[aria-hidden=true]'))continue;
+   if(el.closest('[hidden],[aria-hidden=true]')||!el.getBoundingClientRect().width)continue;
    const dark=el.classList.contains('clock-black')||el.dataset.playerColor==='black';
    const light=el.classList.contains('clock-white')||el.dataset.playerColor==='white';
    if(light===dark)continue;
@@ -357,9 +417,15 @@ function installChessComWatch(){
     if(changes.some(x=>x.target===board))clocks();
     notify();
    });
-   const options={childList:true,subtree:true,attributes:true,attributeFilter:['class','fen','data-fen','orientation','data-orientation','data-variant']};
+   const options={childList:true,subtree:true,attributes:true,attributeFilter:['class','fen','data-fen','orientation','data-orientation','data-variant','data-game-id','data-turn']};
    watcher.observe(board,options);
    if(board.shadowRoot)watcher.observe(board.shadowRoot,options);
+   notify();
+  }
+  for(const list of document.querySelectorAll(listSelector)){
+   if(watchedLists.has(list))continue;
+   watchedLists.add(list);
+   new MutationObserver(notify).observe(list,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','aria-current']});
    notify();
   }
   for(const clock of document.querySelectorAll(clockSelector)){
@@ -374,9 +440,11 @@ function installChessComWatch(){
   if(!isChessComPractice(location.href))return;
   const added=changes.flatMap(x=>[...x.addedNodes]).filter(n=>n.nodeType===1);
   const addedMatch=selector=>added.some(el=>el.matches(selector)||el.querySelector(selector));
-  if(addedMatch(boardSelector+','+clockSelector))discover();
+  if(addedMatch(boardSelector+','+clockSelector+','+listSelector))discover();
   if(addedMatch(ends))notify();
  }).observe(document.documentElement,{childList:true,subtree:true});
+ let url=location.href;
+ setInterval(()=>{if(url!==location.href){url=location.href;discover();notify();}},650);
  window.addEventListener('pageshow',discover);
  window.addEventListener('popstate',discover);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){discover();notify();}});
