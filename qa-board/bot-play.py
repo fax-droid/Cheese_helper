@@ -59,7 +59,7 @@ with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-a
     .filter(e=>!e.closest('.mode-selection-container-section')&&!e.closest('[class*=time-selector]'))
     .map(e=>[e,e.tagName,e.getAttribute('class')?.slice(0,55),e.getAttribute('aria-label'),e.getAttribute('value'),e.dataset?.cy,e.getAttribute('alt'),e.getAttribute('src')?.split('/').pop()?.slice(0,48),getComputedStyle(e).backgroundImage.split('/').pop().slice(0,40),e.getAttribute('data-tooltip-target')]).slice(-85);
  """)
- print('setup', [ [v for v in x[1:] if v and v!='none'] for x in items])
+
  picked=False
  for el,*desc in items:
   fields=' '.join(str(v) for v in desc if v).lower()
@@ -78,15 +78,31 @@ with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-a
  time.sleep(1)
  board()
  print('Orientation after choosing',picked,d.execute_script("return document.getElementById('board-play-computer').className"))
+ # Record White's move before the extension can answer on the flipped board.
+ initial=chess.Board()
+ first=None
+ for _ in range(120):
+  opening=d.execute_script("return document.getElementById('board-play-computer').game.getFEN()")
+  if opening.split()[1]=='b':
+   for move in initial.legal_moves:
+    initial.push(move)
+    if initial.board_fen()==opening.split()[0]:
+     first=move.uci()
+     break
+    initial.pop()
+   break
+  time.sleep(.1)
+ assert first,opening
+ print('legal 1',first,'before enabling Black')
  d.switch_to.window(popup)
  d.execute_script("document.getElementById('automove').click()")
  time.sleep(.6)
  d.switch_to.window(tab)
  def read():
   return d.execute_script("return document.getElementById('board-play-computer')?.game?.getFEN?.()")
- b=chess.Board()
+ b=initial
  start=time.monotonic()
- moves=[]
+ moves=[first]
  try:
   while time.monotonic()-start<45 and len(moves)<12:
    fen=read()
