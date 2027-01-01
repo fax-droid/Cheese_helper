@@ -19,5 +19,7 @@ jobs:
           pattern: '{assets,reckless}'
           merge-multiple: true
       - run: |
+          python -u webbuild/maia_policy.py
+          node qa-board/instance-test.cjs || echo 'Reuse unsuitable'
           python -u -c "from webbuild.compact import pack;from pathlib import Path;pack(Path('webext/engines'))"
           node qa-board/restore.cjs

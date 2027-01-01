@@ -125,6 +125,35 @@ int main(int argc, char** argv) {
         }
     }
 
+    // Refine the chosen row classes by the actual conditional symbol costs.
+    // These passes run at build time only, retaining the best coded length.
+    for (int pass=0;pass<2 && R.count>1;++pass) {
+        auto updated=R;
+        std::vector<std::array<float,256>> cost(model.size());
+        for (size_t t=0;t<model.size();++t) {
+            double count=64;
+            for (auto& s:model[t]) count+=s.count;
+            for (U32 j=0;j<256;++j)
+                cost[t][j]=float(std::log2(count/(model[t][j].count+.25)));
+        }
+        std::vector<Table> hist(model.size());
+        for (U32 r=0;r<rows;++r) {
+            float low=1e30f;
+            for (U32 k=0;k<R.count;++k){
+                float score=0;
+                for(U32 j=0;j<cols;++j)
+                    score+=cost[k*C.count+C.id[j]][input[r*cols+j]];
+                if(score<low){low=score;updated.id[r]=Byte(k);}
+            }
+            auto* table=hist.data()+updated.id[r]*C.count;
+            for(U32 j=0;j<cols;++j)++table[C.id[j]][input[r*cols+j]].count;
+        }
+        double bits=8.0*(rows+(C.count>1?cols:0));
+        for(auto& t:hist)bits+=normalize(t);
+        if(bits>=best)break;
+        best=bits; R=updated; model.swap(hist);
+    }
+
     Bytes header = {'W','R','0','1'};
     put(header, U32(input.size()), 4);
     put(header, cols, 4);
