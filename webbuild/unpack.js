@@ -9,21 +9,41 @@ self.restoreEngine=async name=>{
   };
   const meta=JSON.parse(new TextDecoder().decode(await load(name+'.json')));
   const short=await load(name+'.wasm');
-  const weights=new Uint8Array(meta.length);
+  const bytes=new Uint8Array(meta.size);
+  // When the cut positions have one common offset, restore in place.
+  const bias=meta.cuts[0][0]-meta.cuts[0][2];
+  const direct=bias>=0&&bias+meta.length<=meta.size&&meta.cuts.every(([p,n,k])=>p-k===bias);
+  const weights=direct?bytes.subarray(bias,bias+meta.length):new Uint8Array(meta.length);
   for(const [file,offset,size,stride] of meta.blocks){
     const block=await load(file);
-    if(stride===1)self.decodeWeightsRans(block,weights.subarray(offset,offset+size));
+    if(stride===0){
+      const cut=4+new DataView(block.buffer,block.byteOffset,4).getUint32(0,true);
+      const lo=self.decodeWeightsRans(block.subarray(4,cut)),hi=self.decodeWeightsRans(block.subarray(cut));
+      if(lo.length!==hi.length)throw Error('Mismatched weight planes');
+      let p=offset;
+      for(let i=0;i<lo.length;i++){
+        const z=lo[i]|(hi[i]<<8);
+        let x=(z>>>1)^-(z&1);
+        for(;;){
+          const b=x&127;
+          x>>=7;
+          if(x===-(b>>6)){weights[p++]=b;break;}
+          weights[p++]=b|128;
+        }
+      }
+      if(p!==offset+size)throw Error('Restored plane size mismatch');
+    }else if(stride===-1)weights.set(self.decodeWeightsRans(block).subarray(0,size),offset);
+    else if(stride===1)self.decodeWeightsRans(block,weights.subarray(offset,offset+size));
     else{
       const data=self.decodeWeightsRans(block);
       for(let i=0;i<size;i++)weights[offset+i*stride]=data[i];
     }
   }
-  const bytes=new Uint8Array(meta.size);
   let src=0,dst=0;
   for(const [p,n,offset] of meta.cuts){
     bytes.set(short.subarray(src,src+p-dst),dst);
     src+=p-dst;
-    bytes.set(weights.subarray(offset,offset+n),p);
+    if(!direct)bytes.set(weights.subarray(offset,offset+n),p);
     dst=p+n;
   }
   bytes.set(short.subarray(src),dst);

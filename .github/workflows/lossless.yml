@@ -1,0 +1,23 @@
+name: Lossless ChessA
+on:
+  push:
+    branches: [codex/chessa-lossless-350]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53184143587
+          path: webext/engines
+          pattern: '{assets,reckless}'
+          merge-multiple: true
+      - run: |
+          python -u -c "from webbuild.compact import pack;from pathlib import Path;pack(Path('webext/engines'))"
+          node qa-board/restore.cjs

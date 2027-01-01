@@ -37,6 +37,29 @@ def segments(data):
         at=end
 
 
+def lane_pack(raw,width):
+    # Signed LEB128 is a storage detail of the Stockfish feature transformer.
+    # Split the lossless zigzag representation into fixed-width byte planes.
+    import struct
+    lo,hi=bytearray(),bytearray()
+    acc=shift=0
+    for b in raw:
+        acc |= (b&127)<<shift
+        shift+=7
+        if b<128:
+            v=acc-(1<<shift) if b&64 else acc
+            if not -32768<=v<32768:return None
+            z=(v<<1) ^ (v>>15)
+            lo.append(z&255)
+            hi.append(z>>8)
+            acc=shift=0
+    if shift or len(lo)%width:return None
+    def code(data):return subprocess.check_output(['work/weight_rans',str(width)],input=data)
+    a=code(lo)
+    b=code(hi)
+    print('LEB planes',len(lo),len(a),len(b))
+    return struct.pack('<I',len(a))+a+b
+
 def pack(folder):
     Path('work').mkdir(exist_ok=True)
     subprocess.run(['g++','-O3','-std=c++17','webbuild/weight_rans.cpp','-o','work/weight_rans'],check=True)
@@ -61,17 +84,29 @@ def pack(folder):
                 matrices.append((start,size,1024,1))
                 start=after(start+size)
             size=after(start)-start-21
-            matrices.append((start+21,size-size%1024,1024,1))
+            matrices.append((start+21,size,1024,1))
         blocks=[]
         for i,(base,size,width,stride) in enumerate(matrices):
             for lane in range(stride):
                 raw=mem[base+lane:base+size:stride]
-                compressed=subprocess.check_output(['work/weight_rans',str(width)],input=raw)
+                encoding=stride
+                if name.startswith('stockfish') and i==2:
+                    best=lane_pack(raw,width)
+                    original=subprocess.check_output(['work/weight_rans',str(width)],input=raw+b'\0'*(-len(raw)%width))
+                    print('LEB old vs planes',len(original),len(best) if best else None)
+                    if best and len(best)<len(original):
+                        compressed=best
+                        encoding=0
+                    else:
+                        compressed=original
+                        encoding=-1
+                else:
+                    compressed=subprocess.check_output(['work/weight_rans',str(width)],input=raw)
                 file=f'{name}-{i}-{lane}.bin'
                 (folder/file).write_bytes(compressed)
                 print(file,len(raw),'->',len(compressed))
 
-                blocks.append([file,base+lane-matrices[0][0],len(raw),stride])
+                blocks.append([file,base+lane-matrices[0][0],len(raw),encoding])
         patches=[]
         cuts=[]
         reduced=bytearray(data)

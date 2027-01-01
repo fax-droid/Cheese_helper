@@ -107,7 +107,7 @@ int main(int argc, char** argv) {
     double best = 1e100;
     std::vector<Table> model;
     Classes R(rowEnergy,1), C(colEnergy,1);
-    const int trials[][2] = {{1,1},{1,16},{8,1},{4,4},{8,8},{16,8}};
+    const int trials[][2] = {{1,1},{1,16},{8,1},{4,4},{8,8},{16,8},{1,8},{16,1},{2,16},{4,16},{8,16},{16,4}};
     for (auto& trial : trials) {
         Classes a(rowEnergy,trial[0]), b(colEnergy,trial[1]);
         std::vector<Table> hist(a.count * b.count);
