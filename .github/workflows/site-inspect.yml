@@ -16,6 +16,9 @@ jobs:
       - uses: browser-actions/setup-firefox@v1
         id: firefox
       - run: python3 -m pip install selenium
+      - run: |
+          curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.0/ChessA_3.5.0_compact_ChessCom.zip' -o addon.zip
+          echo '3826df284ee661fa6c222eafa7f35605794d6b119ad059507d094e6cb4b1bf74  addon.zip' | sha256sum -c -
       - run: python3 -u qa-board/site-inspect.py
         env:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}

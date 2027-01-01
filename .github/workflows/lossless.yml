@@ -2,6 +2,7 @@ name: Lossless ChessA
 on:
   push:
     branches: [codex/chessa-lossless-350]
+    paths: ['webbuild/**']
 permissions:
   contents: read
   actions: read

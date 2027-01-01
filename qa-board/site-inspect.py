@@ -1,23 +1,48 @@
-"""Read-only, anonymous QA. No account, clicks, game creation or moves."""
+"""Anonymous Firefox smoke test for offline analysis and computer training only."""
 import os,time
 from selenium import webdriver
+from selenium.webdriver.firefox.service import Service
 o=webdriver.FirefoxOptions()
 o.add_argument('-headless')
 o.binary_location=os.environ['FIREFOX_PATH']
-with webdriver.Firefox(options=o) as d:
+o.page_load_strategy='eager'
+def controls():
+ print('controls',d.execute_script("""return [...document.querySelectorAll('button,[role=button]')].filter(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0).map(n=>[(n.innerText||n.title||n.ariaLabel||'').trim().slice(0,40),n.className.toString().slice(0,65)]).filter(x=>x[0]).slice(-25)"""))
+def board():
+ print('board',d.execute_script("""let b=document.querySelector('#board-play-computer,#board-analysis-board'),r=b?.getBoundingClientRect();return b?[b.id,b.className,b.game?.getFEN?.(),b.game?.getTurn?.(),r.x,r.y,r.width,document.elementFromPoint(r.x+r.width*.55,r.y+r.height*.81)?.className]:null"""))
+def configure():
+ global popup
+ d.switch_to.new_window('tab')
+ popup=d.current_window_handle
+ d.get(url)
+ time.sleep(1)
+ d.execute_script("""for(const [id,value] of Object.entries({side:'bottom',delayTo:0,think:500,automove:true})){
+   const e=document.getElementById(id);if(e.type==='checkbox')e.checked=value;else e.value=value;e.dispatchEvent(new Event(id==='think'?'input':'change',{bubbles:true}));}""")
+ time.sleep(1)
+def diag():
+ d.switch_to.window(popup)
+ time.sleep(.9)
+ print(d.execute_script("""return ['state','diag','sideInfo','lastmove','score'].map(i=>document.getElementById(i)?.textContent)"""))
+ d.switch_to.window(tab)
+with webdriver.Firefox(options=o,service=Service(service_args=['--allow-system-access'])) as d:
  d.set_window_size(1500,1000)
  d.set_page_load_timeout(45)
- for page in ('play/computer','game','analysis'):
-  try:
-   d.get('https://www.chess.com/'+page)
-   time.sleep(8)
-   print(page,d.current_url.split('?')[0],d.title[:80])
-   print(d.execute_script("""
-    const all=q=>[...document.querySelectorAll(q)];
-    return {boards:all('wc-chess-board,chess-board').slice(0,5).map(b=>({
-      name:b.tagName,id:b.id,classes:b.className,attrs:b.getAttributeNames(),pieces:b.querySelectorAll('.piece').length,
-      piece:b.querySelector('.piece')?.className,shadow:!!b.shadowRoot,fen:typeof b.game?.getFEN,turn:typeof b.game?.getTurn})),
-      lists:all('wc-simple-move-list, wc-move-list, .move-list, .vertical-move-list').map(n=>n.tagName+'.'+n.className).slice(0,5),
-      buttons:all('button[data-cy]').map(n=>n.dataset.cy).filter(x=>/play|bot|start|game|analysis/.test(x)).slice(0,12)};
-   """))
-  except Exception as e: print(page,type(e).__name__)
+ tab=d.current_window_handle
+ d.get('https://www.chess.com/play/computer')
+ time.sleep(7)
+ print(d.title)
+ controls()
+ board()
+ d.get('about:blank')
+ addon=d.execute('INSTALL_ADDON',{'path':os.path.abspath('addon.zip'),'temporary':True})['value']
+ with d.context('chrome'):
+  url=d.execute_script("return WebExtensionPolicy.getByID(arguments[0]).getURL('popup.html')",addon)
+ configure()
+ d.switch_to.window(tab)
+ d.get('https://www.chess.com/analysis')
+ time.sleep(12)
+ print(d.title)
+ board()
+ controls()
+ diag()
+ board()
