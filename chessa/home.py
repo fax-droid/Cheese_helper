@@ -20,7 +20,25 @@ def lichess(s):
     s=com.swap(s," const nodes=[...document.querySelectorAll('cg-board')];"," out.page=location.href;")
     s=com.swap(s," const boards=nodes.map(el=>({el,r:el.getBoundingClientRect()})).filter(x=>x.r.width>=100&&x.r.height>=100 && x.el.querySelectorAll('piece').length>0).sort((a,b)=>b.r.width*b.r.height-a.r.width*a.r.height);",board)
     s=com.swap(s," const boards=[...document.querySelectorAll('cg-board')].map(el=>({el,r:el.getBoundingClientRect()})).filter(x=>x.r.width>=100&&x.r.height>=100&&x.el.querySelector('piece')).sort((a,b)=>b.r.width*b.r.height-a.r.width*a.r.height);",board)
-    return com.follow_tabs(s)
+    # On a clockless round, a modern scoresheet can establish the turn.
+    # Replay only complete lines and require agreement with the visible board.
+    s=com.swap(s,"   if(!turn){out.error='Board recognized,",r"""   if(!turn&&out.variant==='standard'&&!out.puzzleIdentity&&!out.gameFinished){
+    const sheet=board.closest('.round__app')?.querySelector('r7lv dv2x');
+    if(sheet&&!sheet.querySelector('aux8:nth-of-type(25)')){
+     const rows=[...sheet.querySelectorAll('aux8')];
+     const numbers=[...sheet.querySelectorAll('ukxz')];
+     if(rows.length&&numbers.length===Math.ceil(rows.length/2)&&
+        numbers.every((el,i)=>Number(el.textContent.trim().replace(/\.+$/,''))===i+1)&&
+        rows.every((el,i)=>i===rows.length-1||!el.matches('.bfCf,.active'))){
+      out.moves=rows.map(el=>el.textContent.trim().slice(0,20));
+      if(rows.length<=5)out.openingLine=out.moves;
+     }
+    }
+   }
+   if(!turn){out.error='Board recognized,""")
+    s=com.swap(s,"  return result[0]?.result||{fen:'',error:'The active tab returned no game-controller data.'};",
+               "  return practiceSnapshot(id,result[0]?.result)||{fen:'',error:'The active tab returned no game-controller data.'};")
+    return com.follow_tabs(s)+'\n'+com.state+'\n'
 
 def continuation(s,wc):
     # Count games after a stable transition, even when navigation reset the engine.
@@ -108,7 +126,7 @@ def build(source,site,domain):
     m=json.loads(source.read('manifest.json'))
     name='ChessA Home · '+domain
     m['name']=m['browser_action']['default_title']=name
-    m['version']='3.5.5' if wc else '3.5.4'
+    m['version']='3.5.6'
     m['description']='Local chess accessibility and practice tools for a home Firefox profile.'
     m['browser_specific_settings']['gecko']['id']='chessa-home-'+site.lower()+'@local.invalid'
     m['permissions']=[p for p in m['permissions'] if '://' not in p]+matches
@@ -135,9 +153,18 @@ def build(source,site,domain):
    const voice=new SpeechSynthesisUtterance(text);
    voice.voice=local.find(v=>v.default)||local[0];""")
     bg=continuation(recover(bg),wc)
+    # Match the checked line on estimated boards without trusting unknown rights.
+    bg=com.swap(bg,"  if(snap.fen!==lastFen || state.analyzed960!==state.chess960 ||", """  const unknownRights=snap.confidence==='recovered'?state.bookUnknown:
+    snap.confidence==='estimated'&&snap.fen.split(' ')[2]==='-';
+  if(snap.fen!==lastFen || state.analyzed960!==state.chess960 ||
+     (prefs.openings.length&&state.bookUnknown!==unknownRights) ||""")
+    bg=com.swap(bg,"  state.analyzed960=state.chess960;","  state.bookUnknown=unknownRights;state.analyzed960=state.chess960;")
+    bg=com.swap(bg,"ChessAOpenings.pick(state.fen,prefs.openings,false)",
+                "ChessAOpenings.pick(state.fen,prefs.openings,false,Math.random,state.bookUnknown)")
     if os.getenv('HOME_QA'):
         subprocess.run(['node','qa-board/home-recovery.cjs',domain],input=bg.encode(),check=True)
-    changes={'background.js':compact(bg.encode()),'popup.js':compact(ui.encode()),
+    changes={'openings.js':compact((com.here/'openings.js').read_bytes()),
+             'background.js':compact(bg.encode()),'popup.js':compact(ui.encode()),
              'manifest.json':json.dumps(m,separators=(',',':')).encode(),'popup.html':html.encode(),
              'board-watch.js':compact(com.watch.encode() if wc else source.read('board-watch.js'))}
     dest=f"ChessA_Home_{m['version']}_{site}.zip"

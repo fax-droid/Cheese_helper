@@ -104,6 +104,18 @@ def run(env,suite):
         transposed=game('e2e4 c7c6 d2d4 d7d5 b1d2 d5e4 d2e4 g8f6 e4g5 h7h6')
         play(transposed,'history','alien','g5f7')
         print('PASS opening moves accepted for both colors',flush=True)
+        # Recreate the add-on background, then reopen its popup from another
+        # tab. The checked line must survive more than a page refresh.
+        origin=d.current_url
+        stamp="return browser.extension.getBackgroundPage().performance.timeOrigin"
+        old=d.execute_script(stamp)
+        d.switch_to.new_window('tab');spare=d.current_window_handle
+        switch(popup)
+        d.execute_script("setTimeout(()=>browser.runtime.reload(),150)")
+        switch(spare);time.sleep(1.8);d.get(origin)
+        wait(lambda:selected()==['alien'])
+        assert d.execute_script(stamp)!=old and saved()==['alien']
+        print('PASS opening retained across add-on reload',flush=True)
         return
     if suite=='efficiency':
         configure(d,'built-in','white',auto=False,bong=False,level=17)

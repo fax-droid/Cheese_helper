@@ -15,8 +15,6 @@ jobs:
           curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.1/ChessA_3.5.1_compact_Universal.zip' -o base.zip
           echo 'e910e0aa3bd67304ed4bdffeda01efef6da9fb7ca9ee6cb1470eef491251b51a  base.zip' | sha256sum -c -
           npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
-          unzip -p base.zip openings.js | sha256sum
-          sha256sum chessa/openings.js
           HOME_QA=1 python3 chessa/home.py
           sha256sum ChessA_Home*.zip > SHA256SUMS
           wc -c ChessA_Home*.zip
@@ -59,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [book,combook]
+        suite: [book,combook,'round prefs cutoff',tempo]
     steps:
       - uses: actions/checkout@v4
         with:

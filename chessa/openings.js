@@ -44,14 +44,26 @@
    for(const san of line.split(' ')){
     const fen=key(b.fen()),m=b.move(san,{strict:true});
     // A transposition can join the same repertoire without changing the primary route.
-    if(!moves.has(fen))moves.set(fen,{name,move:m.from+m.to+(m.promotion||'')});
+    if(!moves.has(fen)){
+     const entry={name,move:m.from+m.to+(m.promotion||'')};
+     moves.set(fen,entry);
+     // A visible board can lack castling history. Match ordinary moves only,
+     // leaving both the engine position and its legal castling rights intact.
+     if(!san.startsWith('O-O'))moves.set('?'+fen.replace(/ [KQkq]+ /,' - '),entry);
+    }
    }
   }
   cache.set(id,moves);return moves;
  }
- function pick(fen,ids,frc,rng=Math.random){
+ function pick(fen,ids,frc,rng=Math.random,unknownRights=false){
   if(frc||!ids?.length||+fen.split(' ')[5]>12||rng()>=.8)return null;
-  const pos=key(new ChessAPosition(fen).fen()),matches=list.filter(x=>ids.includes(x.id)).map(x=>(cache.get(x.id)||compile(x.id)).get(pos)).filter(Boolean);
+  const pos=key(new ChessAPosition(fen).fen()),matches=[];
+  for(const {id} of list){
+   if(!ids.includes(id))continue;
+   const moves=cache.get(id)||compile(id);
+   const item=moves.get(pos)||(unknownRights&&moves.get('?'+pos));
+   if(item)matches.push(item);
+  }
   return matches.length?matches[Math.floor(rng()*matches.length)]:null;
  }
  globalThis.ChessAOpenings={list,pick};

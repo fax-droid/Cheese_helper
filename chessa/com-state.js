@@ -24,6 +24,7 @@ function practiceSnapshot(id,snap){
   if(snap.turnSource==='board turn'&&snap.fen?.split(' ')[1]!==fields[1])return snap;
   snap.fen=fen;snap.openingMove=Number(fields[5]);snap.error='';
   snap.confidence='exact';snap.turnSource='verified move list';
+  if(!snap.source)snap.source='Rendered board / verified move list';
  }catch(_ignored){}
  return snap;
 }

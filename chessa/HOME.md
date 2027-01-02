@@ -1,6 +1,6 @@
 # ChessA Home
 
-ChessCom 3.5.5 · Lichess 3.5.4
+ChessCom 3.5.6 · Lichess 3.5.6
 
 Use the Lichess ZIP for `lichess.org` or `www.lichess.org` and the ChessCom ZIP for `chess.com` or `www.chess.com`. Each works on HTTP and HTTPS and uses a separate add-on ID. Both include the engines and models from the compact 3.5.1 build.
 
@@ -13,6 +13,12 @@ The extensions match the exact hostname without DNS checks, server probes, regis
 ## Board detection and promotion
 
 Keep the board visible while choosing a game. The add-on checks again as the board loads or resizes. If a board is still loading, wait for both kings and the side to move. A visible promotion menu temporarily pauses further board moves. The ChessCom build selects the requested piece and checks the resulting board. Your own pointer input takes priority.
+
+## Preferred openings
+
+Open **Preferred openings** and check one or more lines. On each eligible standard-chess turn, the add-on has an 80% chance to choose a matching line. The engine can independently choose the same move. If the position leaves every checked line, normal engine play resumes. Debug shows **Opening ·** followed by the name when the preference supplies the move. The evaluation remains the engine's full-strength analysis.
+
+Chess960 skips the standard repertoire. King Walk, an active Bongcloud move and Give Back overrides take priority. A move list can confirm the turn on untimed boards when it replays legally to the visible position. Missing castling history never authorizes a castle.
 
 ## Auto New Game
 
