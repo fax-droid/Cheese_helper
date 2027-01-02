@@ -26,7 +26,7 @@ function finishedBoard(black){
  const side='#board-layout-sidebar,.board-layout-sidebar,.game-over-actions,.game-over-modal-buttons,[data-cy="game-over-actions"]';
  const marker=[...document.querySelectorAll(modal+','+header)].find(visible);
  const dialog=marker&&(marker.closest(modal+', [role="dialog"]')||marker.parentElement);
- const score=!/\/analysis(?:\/|$)/i.test(location.pathname)&&[...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result,.move-list .game-result')].find(el=>visible(el)&&result(el));
+ const score=/\/analysis(?:\/|$)/i.test(location.pathname)?null:[...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result,.move-list .game-result')].find(el=>visible(el)&&result(el));
  const scopes=new Set([dialog,score?.closest(side+',wc-simple-move-list,wc-move-list,.move-list')]);
  if(marker||score)for(const el of document.querySelectorAll(side))if(visible(el))scopes.add(el);
  return {finished:!!(marker||score),winner:result(marker)||result(score),scopes:[...scopes].filter(el=>el&&el!==document.body&&el!==document.documentElement)};
