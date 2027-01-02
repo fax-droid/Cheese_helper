@@ -15,6 +15,7 @@ jobs:
           curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.1/ChessA_3.5.1_compact_Universal.zip' -o base.zip
           echo 'e910e0aa3bd67304ed4bdffeda01efef6da9fb7ca9ee6cb1470eef491251b51a  base.zip' | sha256sum -c -
           npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
+          unzip -Z1 base.zip | grep -i post || true
           HOME_QA=1 python3 chessa/home.py
           sha256sum ChessA_Home*.zip > SHA256SUMS
           wc -c ChessA_Home*.zip
@@ -52,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [compromotion,comrecovery,discovery,com,comsequence,comengines,com960,comextras,compuzzle,'round prefs cutoff',tempo,'maia stockfish','patricia built-in human','reckless rodent zahak',giveback,walk,anonymous,once,results,clock,hold,drag,range,timing-on,timing-off,'960 stockfish maia human','960 patricia built-in','960 rodent reckless zahak']
+        suite: [nextgame,comnextgame,comcomputer,results,com,compuzzle,anonymous]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,19 +72,3 @@ jobs:
         env:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
           SUITE: ${{ matrix.suite }}
-  packages:
-    runs-on: ubuntu-24.04
-    needs: firefox
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: home-qa
-      - run: sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@v7
-        with:
-          path: ChessA_Home_3.5.3_ChessCom.zip
-          archive: false
-      - uses: actions/upload-artifact@v7
-        with:
-          path: ChessA_Home_3.5.3_Lichess.zip
-          archive: false

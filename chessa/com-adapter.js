@@ -8,6 +8,7 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
  const {board,root,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible Chess.com board.');
  out.boardToken=boardToken;out.page=location.href;
+ out.gameId=String(board.dataset.gameId||'').slice(0,64);
  out.orientation=black?'black':'white';
  if(!window.__chessAComInputActivity){
   const active=window.__chessAComInputActivity={buttons:0,at:0};
@@ -40,22 +41,10 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
   if(!out[slot])out[slot]=textClock(el);
   if(el.classList.contains('clock-player-turn')||el.classList.contains('running'))activeTurns.add(white?'w':'b');
  }
- const resultOf=el=>{
-  const label=(el.getAttribute('data-result')||el.querySelector?.('[data-cy="game-over-header"], .game-over-modal-header-component, [data-result], h1, h2')?.textContent||el.textContent||'').trim().replace(/\s+/g,' ').replace(/[–—]/g,'-');
-  if(/(?:^|\s)1\s*-\s*0(?:\s|$)|white (?:wins?|won|is victorious)|weiß (?:gewinnt|hat gewonnen)/i.test(label))return 'white';
-  if(/(?:^|\s)0\s*-\s*1(?:\s|$)|black (?:wins?|won|is victorious)|schwarz (?:gewinnt|hat gewonnen)/i.test(label))return 'black';
-  if(/draw|stalemate|remis|patt|(?:½|1\/2)\s*-\s*(?:½|1\/2)/i.test(label))return 'draw';
-  if(/you (?:win|won)|du hast gewonnen/i.test(label))return black?'black':'white';
-  if(/you (?:lose|lost)|du hast verloren/i.test(label))return black?'white':'black';
-  return '';
- };
+ /* inline finishedBoard */
  if(checkFinished){
-  const dialog=[...document.querySelectorAll('.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"]')].find(seen);
-  if(dialog){out.gameFinished=true;out.postGameResult=resultOf(dialog);}
-  if(!dialog&&!/\/analysis(?:\/|$)/i.test(location.pathname)){
-   const result=[...document.querySelectorAll('wc-simple-move-list .game-result,wc-move-list .game-result')].find(el=>seen(el)&&resultOf(el));
-   if(result){out.gameFinished=true;out.postGameResult=resultOf(result);}
-  }
+  const final=finishedBoard(black);
+  out.gameFinished=final.finished;out.postGameResult=final.winner;
   if(puzzle&&[...document.querySelectorAll('[data-cy="next-puzzle"], [data-cy="puzzle-next"], .puzzle-feedback-complete')].some(seen)){
    out.gameFinished=true;out.postGameResult='puzzle';
   }
@@ -295,25 +284,18 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
   return {ok:true,method};
  }catch(e){return fail(e.message);}
 }
-function pressChessCom(origin,action,expectedGameKey,expectedResult){
+function pressChessCom(origin,action,expectedGameKey,expectedResult,expectedBoard='',replacement=false){
  const fail=error=>({ok:false,error});
  if(location.origin!==origin||expectedGameKey?.split('|puzzle|')[0]!==location.pathname)return fail('Practice page changed.');
  /* inline practiceBoard */
  const {board,root,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible practice board.');
- const visible=el=>!!el&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&!el.disabled&&!el.closest('[hidden],[aria-disabled=true]');
+ if(expectedBoard&&expectedBoard!==boardToken)return fail('Board changed before continuation.');
+ /* inline finishedBoard */
+ const visible=el=>shown(el)&&!el.disabled&&!el.closest('[disabled],[hidden],[aria-disabled=true],[aria-hidden=true],[inert],.disabled');
  const puzzle=expectedResult==='puzzle'&&/\/puzzles?(?:\/|$)/i.test(location.pathname);
- const dialog=[...document.querySelectorAll('.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"]')].find(visible);
- const resultOf=el=>{
-  const label=(el.getAttribute('data-result')||el.querySelector?.('[data-cy="game-over-header"], .game-over-modal-header-component, [data-result], h1, h2')?.textContent||el.textContent||'').trim().replace(/\s+/g,' ').replace(/[–—]/g,'-');
-  if(/(?:^|\s)1\s*-\s*0(?:\s|$)|white (?:wins?|won|is victorious)|weiß (?:gewinnt|hat gewonnen)/i.test(label))return 'white';
-  if(/(?:^|\s)0\s*-\s*1(?:\s|$)|black (?:wins?|won|is victorious)|schwarz (?:gewinnt|hat gewonnen)/i.test(label))return 'black';
-  if(/draw|stalemate|remis|patt|(?:½|1\/2)\s*-\s*(?:½|1\/2)/i.test(label))return 'draw';
-  if(/you (?:win|won)|du hast gewonnen/i.test(label))return black?'black':'white';
-  if(/you (?:lose|lost)|du hast verloren/i.test(label))return black?'white':'black';
-  return '';
- };
- if(!puzzle&&(!dialog||!expectedResult||resultOf(dialog)!==expectedResult))return fail('Result no longer visible.');
+ const final=finishedBoard(black);
+ if(!puzzle&&(!expectedResult||final.winner!==expectedResult))return fail('Result no longer visible.');
  if(!puzzle&&(action==='gg'||action==='wp')){
   const match=action==='gg'?/^(gg|good game|gutes spiel)[!.]?$/i:/^(wp|well played|gut gespielt)[!.]?$/i;
   const preset=[...document.querySelectorAll('[data-chat-preset],.chat-preset,[class*="chat"] button')].find(el=>
@@ -340,14 +322,27 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult){
  };
   if(key!==(id?'id:'+id:'board:'+getPlacement()))return fail('Puzzle changed.');
  }
- const scope=puzzle?document:dialog;
- const pattern=puzzle?/^(?:next puzzle|continue|nächste aufgabe|nächstes rätsel|weiter)$/i:/^(?:rematch|play again|retry|new game|neue partie|nochmal spielen|revanche|erneut spielen)$/i;
- const control=[...scope.querySelectorAll('button,[role="button"]')].find(el=>{
-  const label=String(el.getAttribute('aria-label')||el.textContent||'').trim();
-  return visible(el)&&!el.closest('a[href]')&&(pattern.test(label)||(puzzle?/^(?:next-puzzle|puzzle-next)$/:/^(?:rematch-button|game-over-rematch-button)$/).test(el.dataset.cy||''));
- });
- if(!control)return fail('No available practice continuation button.');
- control.click();return {ok:true,action,label:String(control.textContent||'').trim()};
+ const controls=(puzzle?[document]:final.scopes).flatMap(el=>[...el.querySelectorAll('button,[role="button"],a[href]')]);
+ const rank=el=>{
+  if(!visible(el)||el.closest('nav,[role="navigation"]'))return 0;
+  const a=el.closest('a[href]');
+  if(a&&(a.origin!==location.origin||a.target&&a.target!=='_self'||!/^\/(?:game|play|puzzles?)(?:\/|$)/.test(a.pathname)))return 0;
+  const names=[el.textContent,el.getAttribute('aria-label'),el.title,el.dataset.cy?.replace(/-/g,' ').replace(/^game over | button$/g,'')].map(t=>String(t||'').trim().replace(/\s+/g,' '));
+  if(puzzle)return +names.some(t=>/^(?:next puzzle|puzzle next|continue|nächste aufgabe|nächstes rätsel|weiter)$/i.test(t));
+  if(names.some(t=>/^(?:decline|cancel|abbrechen|ablehnen)\b/i.test(t)))return 0;
+  if(names.some(t=>/^(?:new (?:game|opponent)|next game|neue partie|neues spiel|nächste partie|nächstes spiel|neuer gegner)(?:\s*[-–·:(]?\s*\d[\d\s|:+.]*\s*(?:min(?:utes?)?|s|sek|blitz|rapid|bullet)?\)?)?$/i.test(t)))return 4;
+  if(names.some(t=>/^(?:play again|play another|nochmal spielen|noch einmal spielen|erneut spielen)$/i.test(t)))return 3;
+  if(names.some(t=>/^(?:accept rematch|revanche annehmen)$/i.test(t)))return 2;
+  return +names.some(t=>/^(?:rematch|revanche|rückspiel|retry)$/i.test(t));
+ };
+ let best=0,control;
+ for(const el of controls){
+  const score=rank(el);
+  if(score>best){best=score;control=el;}
+ }
+ if(!control||replacement&&(best<3||control===window.__chessALastNext))return fail('Waiting for an available continuation control.');
+ if(!puzzle)window.__chessALastNext=control;
+ control.click();return {ok:true,action,mode:puzzle?'puzzle-continue':best>=3?'new-game':'rematch'};
 }
 function pressChessComPuzzle(origin,path,puzzleKey,step,initialPlacement){
  const fail=error=>({ok:false,error});

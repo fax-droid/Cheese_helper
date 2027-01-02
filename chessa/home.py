@@ -22,6 +22,50 @@ def lichess(s):
     s=com.swap(s," const boards=[...document.querySelectorAll('cg-board')].map(el=>({el,r:el.getBoundingClientRect()})).filter(x=>x.r.width>=100&&x.r.height>=100&&x.el.querySelector('piece')).sort((a,b)=>b.r.width*b.r.height-a.r.width*a.r.height);",board)
     return com.follow_tabs(s)
 
+def continuation(s,wc):
+    # Count games after a stable transition, even when navigation reset the engine.
+    s=com.swap(s,"  const postGameHandled=await checkPostGame","""  if(await waitingForNext(snap,inspectedTabId,decision.origin,currentPath,pressPostGameAction))return;
+  const postGameHandled=await checkPostGame""")
+    s=com.swap(s,"gameKey:snap.postGameKey||'',placement:snap.placement,reason:''","gameKey:snap.postGameKey||'',placement:snap.placement,boardToken:snap.boardToken,gameId:snap.gameId,fen:snap.fen,finished:snap.gameFinished")
+    s=com.swap(s,"args:[origin,action,observation.gameKey,observation.result]","args:[origin,action,observation.gameKey,observation.result,observation.boardToken||'']")
+    s=com.swap(s,"if(!observation?.result){","""if(!observation?.result){
+  if(observation?.finished||!observation?.fen||state.gameFinished&&samePosition(state.fen,observation.fen))return false;""")
+    s=com.swap(s,"""   if(action==='newgame'){
+     if(!gameChanged&&observation.result==='puzzle')""","""   if(action==='newgame'){
+     if(observation.result!=='puzzle'){
+      if(prefs.autoNewGame&&actionQuotaGeneration===quotaGeneration)
+       awaitNext(tabId,origin,observation,actionQuotaGeneration);
+      return true;
+     }
+     if(!gameChanged&&observation.result==='puzzle')""")
+    s=com.swap(s,"   quotaGeneration++;autoNewGameCount=0;","""   if(!old.autoNewGame&&prefs.autoNewGame&&endCandidate&&!postGameDoneActions.has('newgame')){
+    endHandled='';postGameRetryStarted=Date.now();
+   }
+   quotaGeneration++;autoNewGameCount=0;""")
+    s=com.swap(s,"  if(!prefs.enabled){resetEngine();await releaseTabProtection();","""  if(!prefs.enabled||!prefs.autoNewGame)nextGame=null;
+  if(!prefs.enabled){resetEngine();await releaseTabProtection();""")
+    s=com.swap(s,"selected.url!==state.tabUrl){","selected.url.split('#')[0]!==state.tabUrl.split('#')[0]){")
+    s=com.swap(s,"if(id===state.tabId&&change.url){","if(id===state.tabId&&change.url&&change.url.split('#')[0]!==state.tabUrl?.split('#')[0]){")
+    s=com.swap(s,"  if(elapsed<POST_GAME_RETRY_MS){","""  if(elapsed>=POST_GAME_RETRY_MS&&stillPending.includes('newgame')&&gamesAllowed()){
+   state.postGame='Waiting for the next game control…';return true;
+  }
+  if(elapsed<POST_GAME_RETRY_MS){""")
+    s=com.swap(s,"if(id===state.tabId){resetEngine();releaseTabProtection()","if(nextGame?.tab===id)nextGame=null;if(id===state.tabId){resetEngine();releaseTabProtection()")
+    if wc:
+        s=com.swap(s,"currentPath,pressPostGameAction)","currentPath,pressChessCom)")
+    else:
+        s=com.swap(s,"function pressPostGameAction(origin,action,expectedGameKey,expectedResult){","function pressPostGameAction(origin,action,expectedGameKey,expectedResult,expectedBoard='',replacement=false){")
+        s=com.swap(s,"rect.width>0&&rect.height>0&&!el.disabled;","rect.width>0&&rect.height>0&&!el.disabled&&!el.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true],.disabled')&&getComputedStyle(el).visibility==='visible'&&(!el.checkVisibility||el.checkVisibility({opacityProperty:true}));")
+        s=com.swap(s,"for(const el of candidates){const ranked=scoreCandidate(el);","""for(const el of candidates){
+  if(!el.closest('.follow-up,.rcontrols,.round__app__actions,.round__underboard,.offer,.result-wrap,.game__status,.round__app')||el.closest('nav,header,.mchat,.chat'))continue;
+  if(el.href&&el.origin!==location.origin)continue;
+  const ranked=scoreCandidate(el);""")
+        s=com.swap(s," best.el.click();return {ok:true,action,mode:best.mode,label:best.label};",""" if(replacement&&(best.mode!=='new-game'||best.el===window.__chessALastNext))return {ok:false};
+ window.__chessALastNext=best.el;
+ best.el.click();return {ok:true,action,mode:best.mode,label:best.label};""")
+        s=com.swap(s,"neues spiel|neuer gegner|noch einmal spielen","neues spiel|neue partie|nächste partie|neuer gegner|noch einmal spielen")
+    return s+"\n"+(com.here/"next-game.js").read_text(encoding="utf-8")+"\n"
+
 def recover(s):
     # The verified ZIP supplies the shared controller. Apply these changes to
     # both generated backgrounds after inserting the board-specific checks.
@@ -64,7 +108,7 @@ def build(source,site,domain):
     m=json.loads(source.read('manifest.json'))
     name='ChessA Home · '+domain
     m['name']=m['browser_action']['default_title']=name
-    m['version']='3.5.3'
+    m['version']='3.5.4'
     m['description']='Local chess accessibility and practice tools for a home Firefox profile.'
     m['browser_specific_settings']['gecko']['id']='chessa-home-'+site.lower()+'@local.invalid'
     m['permissions']=[p for p in m['permissions'] if '://' not in p]+matches
@@ -90,13 +134,13 @@ def build(source,site,domain):
    if(!local.length)return;
    const voice=new SpeechSynthesisUtterance(text);
    voice.voice=local.find(v=>v.default)||local[0];""")
-    bg=recover(bg)
+    bg=continuation(recover(bg),wc)
     if os.getenv('HOME_QA'):
         subprocess.run(['node','qa-board/home-recovery.cjs',domain],input=bg.encode(),check=True)
     changes={'background.js':compact(bg.encode()),'popup.js':compact(ui.encode()),
              'manifest.json':json.dumps(m,separators=(',',':')).encode(),'popup.html':html.encode(),
              'board-watch.js':compact(com.watch.encode() if wc else source.read('board-watch.js'))}
-    dest='ChessA_Home_3.5.3_'+site+'.zip'
+    dest='ChessA_Home_3.5.4_'+site+'.zip'
     with zipfile.ZipFile(dest,'w') as out:
         for info in source.infolist():
             if wc and info.filename=='input-bridge.js':continue

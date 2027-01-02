@@ -203,7 +203,7 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
     entries={'built-in':20,'patricia':11,'maia':11,'human':11,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
-    if sys.argv[2] in ('tempo','com','com960','comsequence','compromotion','comrecovery','discovery','comengines','comextras','compuzzle'):
+    if sys.argv[2] in ('tempo','com','com960','comsequence','nextgame','comnextgame','comcomputer','compromotion','comrecovery','discovery','comengines','comextras','compuzzle'):
         from practice import run
         run(globals(),sys.argv[2])
         server.shutdown()

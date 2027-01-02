@@ -9,7 +9,7 @@ function practiceStatus(s){
  else if(s.boardIssue)note=s.boardIssue;
  else if(!$('automove').checked)note='Automove is off. Suggestions only.';
  else if(s.hours?.moves===false)note='Automove is outside your scheduled hours.';
- else if(s.gameFinished)note='Practice finished.';
+ else if(s.gameFinished)note=s.postGame||'Practice finished.';
  else if(!s.fen)note=s.live||'Waiting for the practice board…';
  else if(!path.includes('/analysis')&&s.boardOrientation&&s.resolvedSide!==s.boardOrientation&&s.resolvedSide!=='both')
   note='Selected side differs from the bottom. Set Engine plays to Bottom of board for your pieces.';

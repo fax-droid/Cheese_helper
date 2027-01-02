@@ -3,6 +3,7 @@ from pathlib import Path
 here=Path(__file__).parent
 adapter=(here/'com-adapter.js').read_text(encoding='utf-8')
 adapter=adapter.replace('/* inline practiceBoard */',(here/'com-board.js').read_text(encoding='utf-8'))
+adapter=adapter.replace('/* inline finishedBoard */',(here/'com-result.js').read_text(encoding='utf-8'))
 adapter,watch=adapter.split('// Content-script watcher,',1)
 watch=watch[watch.index('function installChessComWatch'):]+ '\ninstallChessComWatch();'
 state=(here/'com-state.js').read_text(encoding='utf-8')

@@ -1,4 +1,4 @@
-# ChessA Home 3.5.3
+# ChessA Home 3.5.4
 
 Use the Lichess ZIP for `lichess.org` or `www.lichess.org` and the ChessCom ZIP for `chess.com` or `www.chess.com`. Each works on HTTP and HTTPS and uses a separate add-on ID. Both include the engines and models from the compact 3.5.1 build.
 
@@ -11,6 +11,12 @@ The extensions match the exact hostname without DNS checks, server probes, regis
 ## Board detection and promotion
 
 Keep the board visible while choosing a game. The add-on checks again as the board loads or resizes. If a board is still loading, wait for both kings and the side to move. A visible promotion menu temporarily pauses further board moves. The ChessCom build selects the requested piece and checks the resulting board. Your own pointer input takes priority.
+
+## Auto New Game
+
+Turn on **Auto New Game** while a game is active. Enable **Automove** separately if you want the engine to play in the next game. On Chess.com a New Game or Play Again control takes priority over offering a rematch. On Lichess the add-on can accept an incoming rematch or return to an active tournament. The site controls matchmaking and when another game becomes available.
+
+The game limit counts confirmed new boards. A click that leaves the result in place or a pending rematch offer does not use a game. The last allowed game continues with Automove enabled. Turn Auto New Game back on to start a new allowance. Puzzle continuation has its own existing input and counting rules.
 
 ## Rebuild
 

@@ -96,6 +96,66 @@ def run(env,suite):
         d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(b))
         print('HOURS resumed',accepted(),flush=True)
         end();return
+    if suite in ('nextgame','comnextgame'):
+        com=suite=='comnextgame'
+        configure(d,'built-in','white',auto=False,bong=False,level=12)
+        edit(autoNewGameLimit=2,autoNewGameLimitEnabled=True,autoNewGame=True)
+        b=game('e2e4 c7c5')
+        if com:tab=load(b,query='?pointer')
+        else:
+            tab=setup(b,'white',exact=True)
+            time.sleep(1.2);switch(popup)
+        ready(b);edit(automove=True);switch(tab)
+        assert accepted(1) in position(b)[1]
+        d.execute_script(Path(__file__).with_name('next-game.js').read_text())
+        def finish(style,b):
+            steps,legal=position(b)
+            d.execute_script('window.finishRound(...arguments)',style,fen(b) if com else steps,legal)
+        def hits():return d.execute_script("return window.hits")
+        def quota(n):
+            switch(popup)
+            s=status()
+            print('Starts',s['state']['autoNewGameCount'],'active',s['prefs']['autoNewGame'],s['state'].get('postGame'),flush=True)
+            assert s['state']['autoNewGameCount']==n and s['prefs']['autoNewGame']==(n<2)
+            assert s['prefs']['automove']
+            switch(tab)
+        time.sleep(1)
+        finish('stale',b)
+        wait(lambda:len(hits())>0)
+        time.sleep(2.1)
+        assert hits()==['stale'],hits()
+        quota(0)
+        d.execute_script('window.replaceStale()')
+        assert accepted(2) in position(b)[1]
+        assert hits()==['stale','start'],hits()
+        quota(1)
+        time.sleep(1)
+        finish('score' if com else 'late',b)
+        assert accepted(3) in position(b)[1]
+        assert hits()==['stale','start','start'],hits()
+        quota(2)
+        time.sleep(1)
+        finish('score',b)
+        time.sleep(3)
+        assert hits()==['stale','start','start'] and len(audit()['moves'])==3,(hits(),audit())
+        print('PASS two starts, three legal moves, third start suppressed',hits(),audit()['moves'],flush=True)
+        end();return
+    if suite=='comcomputer':
+        configure(d,'built-in','bottom',auto=False,bong=False,level=12)
+        edit(autoNewGame=True,autoNewGameLimitEnabled=True,autoNewGameLimit=1)
+        b=game('e2e4 e7e5')
+        tab=load(b,route='play/computer',query='?pointer')
+        ready(b);edit(automove=True);switch(tab)
+        assert accepted() in position(b)[1]
+        time.sleep(1)
+        d.execute_script(Path(__file__).with_name('next-game.js').read_text())
+        d.execute_script("window.finishRound('late',...arguments)",fen(b),position(b)[1])
+        assert accepted(2) in position(b)[1]
+        assert d.execute_script('return window.hits')==['start']
+        switch(popup)
+        assert not status()['prefs']['autoNewGame'] and status()['state']['autoNewGameCount']==1
+        print('PASS computer game with late button',flush=True)
+        switch(tab);end();return
     if suite=='compromotion':
         configure(d,'stockfish','bottom',auto=False,bong=False,level=21)
         edit(think=450)

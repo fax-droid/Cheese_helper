@@ -301,7 +301,7 @@ def run(env,suite):
             hits=d.execute_script('return hits')
             expect(hits==want,('postgame',result,hits,want))
             switch(popup);r=status();s=r['state']
-            if not chatOnly:expect(not r['prefs']['autoNewGame'] and s['autoNewGameCount']==1,('quota',s['autoNewGameCount']))
+            if not chatOnly:expect(r['prefs']['autoNewGame'] and s['autoNewGameCount']==0,('inert control consumed quota',s['autoNewGameCount']))
             time.sleep(.85)
             display=d.execute_script("return ['evalTitle','percentage','score'].map(i=>document.getElementById(i).textContent)")
             expect(s['gameFinished'] and not s['suggestion'] and (result=='1/2-1/2' or display[2]!='+0.00'),('result display',result,display))
