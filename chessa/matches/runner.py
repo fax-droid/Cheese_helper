@@ -21,17 +21,28 @@ def task(key,level,scaled=False):
     col=key+'-full' if key in ['stockfish','human','reckless'] else key
     initial=(scale if scaled else native)[col][level-1][0]
     if initial>=2550:initial=2750
-    return dict(key=key,level=level,initial=max(1320,initial),pairs=8 if scaled else 16,scaled=scaled,offset=0)
+    return dict(key=key,level=level,initial=max(1320,initial),pairs=12 if scaled else 24,scaled=scaled,offset=0)
 if shard=='pilot':
     lanes=[[dict(task(k,12,True),pairs=1) for k in pair] for pair in zip(keys[:4],keys[4:])]
 else:
-    lanes=[[] for i in range(4)]
+    # Split work by estimated cost of a paired game rather than by level.
+    weights=[1.05,1.10,1.15,.62,1.12,.87,1.07,.88]
+    queue=[[] for i in range(80)]
+    cost=[0.0]*len(queue)
+    work=[]
     for k,key in enumerate(keys):
         for level in range(1,22):
-            if (level-1+7*k)%20!=int(shard):continue
-            lanes[k%4].append(task(key,level))
+            batch=task(key,level)
+            work.append((weights[k]*batch['pairs'],batch))
             col=key+'-full' if key in ('human','stockfish','reckless') else key
-            if scale[col][level-1][5]>0:lanes[k%4].append(task(key,level,True))
+            if scale[col][level-1][5]>0:
+                batch=task(key,level,True)
+                work.append((weights[k]*batch['pairs']*.87,batch))
+    for duration,batch in sorted(work,key=lambda item:-item[0]):
+        i=min(range(len(queue)),key=cost.__getitem__)
+        queue[i].append(batch)
+        cost[i]+=duration
+    lanes=queue[int(shard)::20]
 plan=dict(lanes=lanes,starts=starts,ms=100)
 Path('test.js').write_text((root/'arena.js').read_text().replace('JOB',json.dumps(plan)))
 out=Path('games-'+shard+'.jsonl')
