@@ -36,6 +36,75 @@ def run(env,suite):
         time.sleep(1.35)
         tab=d.current_window_handle;switch(popup)
         return tab
+    if suite in ('book','combook'):
+        com=suite=='combook'
+        configure(d,'built-in','bottom',auto=False,bong=False,level=12)
+        def selected():
+            return d.execute_script("return [...document.querySelectorAll('#bookList input:checked')].map(e=>e.value)")
+        def saved():
+            return d.execute_async_script("const done=arguments[0];browser.storage.local.get('prefs').then(r=>done(r.prefs.openings))")
+        def select(ids):
+            d.execute_script("""
+              document.getElementById('bookPanel').open=true;
+              const selected=arguments[0];
+              if(!selected.length)document.getElementById('clearBook').click();
+              else for(const box of document.querySelectorAll('#bookList input'))
+               if(box.checked!==selected.includes(box.value))box.click();
+            """,ids)
+            wait(lambda:sorted(saved())==sorted(ids) and sorted(status()['prefs']['openings'])==sorted(ids))
+            assert sorted(selected())==sorted(ids),selected()
+            assert d.execute_script("return document.getElementById('bookCount').textContent")==(
+                str(len(ids))+' selected' if ids else 'Off')
+        assert d.execute_script("return document.querySelectorAll('#bookList input').length")==33
+        select(['alien','polish'])
+        d.refresh()
+        wait(lambda:selected()==['alien','polish'])
+        assert saved()==selected()
+        select([]);d.refresh()
+        wait(lambda:d.execute_script("return document.getElementById('bookCount').textContent")=='Off')
+        assert not saved() and not status()['prefs']['openings']
+        print('PASS 33 checkboxes, multi-select, persisted state, clear and reopen',flush=True)
+        def board(b,source):
+            if com:
+                tab=load(b,query='?pointer&'+source)
+                if source=='history':
+                    switch(tab)
+                    d.execute_script('for(const san of arguments[0])window.addMove(san)',[step['san'] for step in position(b)[0][1:]])
+                    switch(popup)
+                return tab
+            tab=setup(b,'white' if b.turn else 'black',exact={'exact':True,'estimate':'missing','history':'scoresheet'}[source])
+            time.sleep(.8);switch(popup)
+            return tab
+        def play(b,source,book,move):
+            select([book])
+            tab=board(b,source)
+            # Exercise the unmodified ZIP. A legitimate 20% bypass calls for a
+            # fresh analysis. Never accept a coincidental engine move as proof.
+            for attempt in range(14):
+                if attempt:
+                    d.execute_async_script("const done=arguments[0];browser.runtime.sendMessage({type:'RESET'}).then(done)")
+                s=ready(b)
+                if s['strengthMethod'].startswith('Opening · '):break
+            print('BOOK',source,book,s['fen'],s['strengthMethod'],s['suggestion'],'attempt',attempt+1,flush=True)
+            assert s['strengthMethod'].startswith('Opening · ') and s['suggestion']==move
+            assert s['evalFen']==s['fen'] and s.get('cp') is not None
+            if com and source=='estimate':assert s['fen'].split()[2]=='-',s['fen']
+            edit(automove=True);switch(tab)
+            assert accepted()==move and move in position(b)[1]
+            switch(popup);edit(automove=False);switch(tab);end()
+        alien=game('e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 g8f6 e4g5 h7h6')
+        play(alien,'exact','alien','g5f7')
+        select(['najdorf'])
+        other=game('d2d4')
+        tab=board(other,'exact');s=ready(other)
+        assert not s['strengthMethod'].startswith('Opening') and s['suggestion'] in position(other)[1]
+        switch(tab);end()
+        print('PASS fallback outside selected lines',flush=True)
+        play(game('e2e4'),'estimate','najdorf','c7c5')
+        transposed=game('e2e4 c7c6 d2d4 d7d5 b1d2 d5e4 d2e4 g8f6 e4g5 h7h6')
+        play(transposed,'history','alien','g5f7')
+        print('PASS opening moves accepted for both colors',flush=True)
+        return
     if suite=='efficiency':
         configure(d,'built-in','white',auto=False,bong=False,level=17)
         edit(halveAtTen=True)

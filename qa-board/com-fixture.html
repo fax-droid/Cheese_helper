@@ -45,6 +45,7 @@ function render(fen,orientation,variant){
  }
  if(surface!==board)surface.innerHTML='<style>.piece{position:absolute;width:12.5%;height:12.5%}</style><div style="position:absolute;inset:0"></div>';
  window.current=fen;
+ if(mode.has('estimate'))delete board.dataset.fen;
  if(mode.has('history')){
   board.id='board-play-computer';
   delete board.dataset.fen;

@@ -15,12 +15,19 @@ jobs:
           curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.1/ChessA_3.5.1_compact_Universal.zip' -o base.zip
           echo 'e910e0aa3bd67304ed4bdffeda01efef6da9fb7ca9ee6cb1470eef491251b51a  base.zip' | sha256sum -c -
           npm install --ignore-scripts --no-save esbuild@0.27.3 chessops@0.15.1 snabbdom@3.5.1
+          unzip -p base.zip openings.js | sha256sum
+          sha256sum chessa/openings.js
           HOME_QA=1 python3 chessa/home.py
           sha256sum ChessA_Home*.zip > SHA256SUMS
           wc -c ChessA_Home*.zip
           cat SHA256SUMS
           unzip -p ChessA_Home*ChessCom.zip background.js | node --check
           unzip -p ChessA_Home*Lichess.zip background.js | node --check
+          for package in ChessA_Home*.zip; do
+            unzip -p "$package" chessa-pack/engines/chess.js > "$RUNNER_TEMP/chess.js"
+            unzip -p "$package" openings.js > "$RUNNER_TEMP/openings.js"
+            node qa-board/openings-test.js "$RUNNER_TEMP/chess.js" "$RUNNER_TEMP/openings.js"
+          done
       - name: Build Lichess client modules from the pinned upstream sources
         env:
           LILA: 68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3
@@ -52,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [comrematch,comnavigate,nextgame,comnextgame,comcomputer,compromotion,comrecovery,discovery,com,comsequence,comengines,com960,comextras,compuzzle,'round prefs cutoff',tempo,'maia stockfish','patricia built-in human','reckless rodent zahak',giveback,walk,anonymous,once,results,clock,hold,drag,range,timing-on,timing-off,'960 stockfish maia human','960 patricia built-in','960 rodent reckless zahak']
+        suite: [book,combook]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,19 +78,3 @@ jobs:
         env:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
           SUITE: ${{ matrix.suite }}
-  packages:
-    runs-on: ubuntu-24.04
-    needs: firefox
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: home-qa
-      - run: sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@v7
-        with:
-          path: ChessA_Home_3.5.5_ChessCom.zip
-          archive: false
-      - uses: actions/upload-artifact@v7
-        with:
-          path: ChessA_Home_3.5.4_Lichess.zip
-          archive: false

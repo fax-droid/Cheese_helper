@@ -21,7 +21,7 @@ function display(f,history){
  for(const [where,c] of [['top',opposite(orientation)],['bottom',orientation]]){
    const el=document.querySelector('.rclock-'+where);
    el.classList.add('rclock-'+c);
-   el.classList.toggle('running',c===side(f));
+   el.classList.toggle('running',exact!=='scoresheet'&&c===side(f));
  }
  const list=document.querySelector('dv2x');
  list.replaceChildren();
@@ -47,7 +47,7 @@ const moves=[];
 let legal=next;
 const data={game:{variant:{key:variant},status:{id:20,name:'started'}},
  player:{color:player},opponent:{color:opposite(player)},steps,
- possibleMoves:encode(next),pref:{rookCastle:true,coords:1,resizeHandle:0,highlight:true,
+ possibleMoves:encode(next),pref:{rookCastle:true,coords:1,resizeHandle:0,highlight:exact!=='scoresheet',
  destination:true,animationDuration:200,enablePremove:true,moveEvent:MoveEvent[mode],is3d:false}};
 const ctrl={data,ply:steps.at(-1).ply,flip:player!==orientation,isPlaying:()=>true,
  blindfold:()=>false,lastPly:()=>data.steps.at(-1).ply,setChessground(cg){this.chessground=cg},
