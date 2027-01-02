@@ -87,15 +87,28 @@ window.setClocks=(white,black)=>{
 window.finishGame=(winner='white')=>{
  result.innerHTML='<div class="game-over-modal-content" data-cy="game-over-modal-content"><h2></h2><button data-cy="rematch-button">Rematch</button></div>';
  result.querySelector('h2').textContent={white:'White wins',black:'Black wins',draw:'Draw'}[winner];
- window.audit.chat=[];
+ window.audit.chat=[];window.audit.unwanted=[];
+ const modal=result.firstElementChild;
+ const trap=el=>{el.onclick=()=>window.audit.unwanted.push(el.textContent)};
+ trap(modal.querySelector('button'));
+ window.trapAction=(label,attrs={})=>{
+  const el=document.createElement('button');el.textContent=label;
+  for(const [name,value] of Object.entries(attrs))el.setAttribute(name,value);
+  trap(el);modal.append(el);
+ };
  for(const text of ['gg','wp']){
   const preset=document.createElement('button');preset.dataset.chatPreset=text;preset.textContent=text;
   preset.onclick=()=>window.audit.chat.push(text);
   result.append(preset);
  }
- result.querySelector('button').onclick=()=>{
-  window.audit.restarted++;
-  window.updatePosition(initial.fen,initial.legal);
+ window.showNewGame=(label='New Game')=>{
+  const button=document.createElement('button');button.textContent=label;
+  button.onclick=()=>{
+   window.audit.restarted++;
+   window.updatePosition(initial.fen,initial.legal);
+  };
+  modal.append(button);
+  return button;
  };
 };
 function square(e){

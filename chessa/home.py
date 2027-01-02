@@ -108,7 +108,7 @@ def build(source,site,domain):
     m=json.loads(source.read('manifest.json'))
     name='ChessA Home · '+domain
     m['name']=m['browser_action']['default_title']=name
-    m['version']='3.5.4'
+    m['version']='3.5.5' if wc else '3.5.4'
     m['description']='Local chess accessibility and practice tools for a home Firefox profile.'
     m['browser_specific_settings']['gecko']['id']='chessa-home-'+site.lower()+'@local.invalid'
     m['permissions']=[p for p in m['permissions'] if '://' not in p]+matches
@@ -140,7 +140,7 @@ def build(source,site,domain):
     changes={'background.js':compact(bg.encode()),'popup.js':compact(ui.encode()),
              'manifest.json':json.dumps(m,separators=(',',':')).encode(),'popup.html':html.encode(),
              'board-watch.js':compact(com.watch.encode() if wc else source.read('board-watch.js'))}
-    dest='ChessA_Home_3.5.4_'+site+'.zip'
+    dest=f"ChessA_Home_{m['version']}_{site}.zip"
     with zipfile.ZipFile(dest,'w') as out:
         for info in source.infolist():
             if wc and info.filename=='input-bridge.js':continue

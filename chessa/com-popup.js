@@ -7,6 +7,7 @@ function practiceStatus(s){
  if(!$('enabled').checked)note='Practice paused. Enable ChessA to resume.';
  else if(!path)note='Open your home board.';
  else if(s.boardIssue)note=s.boardIssue;
+ else if(s.gameFinished&&/waiting for (?:newgame continuation|the next game) control/i.test(s.postGame||'')&&!/\/puzzles?(?:\/|$)/i.test(path))note='Waiting for New Game. Skipping rematches.';
  else if(!$('automove').checked)note='Automove is off. Suggestions only.';
  else if(s.hours?.moves===false)note='Automove is outside your scheduled hours.';
  else if(s.gameFinished)note=s.postGame||'Practice finished.';

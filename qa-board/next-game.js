@@ -49,7 +49,7 @@ window.finishRound=(style,position,legal)=>{
   });
   window.replaceStale=()=>{stale.remove();play()};
  }else if(style==='late'){
-  controls.replaceChildren();
+  if(!com)controls.replaceChildren();
   setTimeout(play,1950);
  }else play();
 };

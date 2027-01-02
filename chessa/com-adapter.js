@@ -304,7 +304,7 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult,expectedBoar
   preset.click();return {ok:true,action,label:action.toUpperCase()};
  }
  if(action!=='newgame')return fail('Unavailable action.');
- if(!puzzle&&/\/analysis(?:\/|$)/i.test(location.pathname))return fail('No automatic rematch on analysis boards.');
+ if(!puzzle&&/\/analysis(?:\/|$)/i.test(location.pathname))return fail('No automatic new game on analysis boards.');
  if(puzzle){
   const key=expectedGameKey.split('|puzzle|')[1]||'';
   const id=document.querySelector('[data-puzzle-id]')?.getAttribute('data-puzzle-id')||location.pathname.match(/\/(\d+)\/?$/)?.[1];
@@ -323,26 +323,25 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult,expectedBoar
   if(key!==(id?'id:'+id:'board:'+getPlacement()))return fail('Puzzle changed.');
  }
  const controls=(puzzle?[document]:final.scopes).flatMap(el=>[...el.querySelectorAll('button,[role="button"],a[href]')]);
- const rank=el=>{
-  if(!visible(el)||el.closest('nav,[role="navigation"]'))return 0;
+ const control=controls.find(el=>{
+  if(!visible(el)||el.closest('nav,[role="navigation"]')||replacement&&el===window.__chessALastNext)return false;
   const a=el.closest('a[href]');
-  if(a&&(a.origin!==location.origin||a.target&&a.target!=='_self'||!/^\/(?:game|play|puzzles?)(?:\/|$)/.test(a.pathname)))return 0;
-  const names=[el.textContent,el.getAttribute('aria-label'),el.title,el.dataset.cy?.replace(/-/g,' ').replace(/^game over | button$/g,'')].map(t=>String(t||'').trim().replace(/\s+/g,' '));
-  if(puzzle)return +names.some(t=>/^(?:next puzzle|puzzle next|continue|nächste aufgabe|nächstes rätsel|weiter)$/i.test(t));
-  if(names.some(t=>/^(?:decline|cancel|abbrechen|ablehnen)\b/i.test(t)))return 0;
-  if(names.some(t=>/^(?:new (?:game|opponent)|next game|neue partie|neues spiel|nächste partie|nächstes spiel|neuer gegner)(?:\s*[-–·:(]?\s*\d[\d\s|:+.]*\s*(?:min(?:utes?)?|s|sek|blitz|rapid|bullet)?\)?)?$/i.test(t)))return 4;
-  if(names.some(t=>/^(?:play again|play another|nochmal spielen|noch einmal spielen|erneut spielen)$/i.test(t)))return 3;
-  if(names.some(t=>/^(?:accept rematch|revanche annehmen)$/i.test(t)))return 2;
-  return +names.some(t=>/^(?:rematch|revanche|rückspiel|retry)$/i.test(t));
- };
- let best=0,control;
- for(const el of controls){
-  const score=rank(el);
-  if(score>best){best=score;control=el;}
- }
- if(!control||replacement&&(best<3||control===window.__chessALastNext))return fail('Waiting for an available continuation control.');
+  if(a&&(a.origin!==location.origin||a.target&&a.target!=='_self'||!/^\/(?:game|play|puzzles?)(?:\/|$)/.test(a.pathname)))return false;
+  const clean=t=>String(t||'').trim().replace(/\s+/g,' ');
+  const tags=[el.dataset.cy,el.dataset.testid,el.dataset.test,el.dataset.action].map(t=>clean(t).replace(/[-_]+/g,' ').replace(/^game over | button$/gi,''));
+  const names=[el.innerText,el.getAttribute('aria-label'),el.title,...tags].map(clean);
+  if(puzzle)return names.some(t=>/^(?:next puzzle|puzzle next|continue|nächste aufgabe|nächstes rätsel|weiter)$/i.test(t));
+  // A stale label or test ID must never turn a rematch into a New Game.
+  // Inspect this control only. A Rematch sibling is normal.
+  const signals=[...names,el.textContent,el.id,el.className,el.name,a?.href].join(' ');
+  if(/re[\s_-]?match|revanche|r[üu]ckspiel|retry|play[\s_-]?(?:again|another)|(?:noch\s*(?:ein)?mal|erneut) spielen|decline|cancel|abbrechen|ablehnen/i.test(signals))return false;
+  if(el.parentElement?.closest('a[href],button,[role="button"]'))return false;
+  return names.some(t=>/^(?:new (?:game|opponent)|next game|neue partie|neues spiel|nächste partie|nächstes spiel|neuer gegner)(?:\s*[-–·:(]?\s*\d[\d\s|:+.]*\s*(?:min(?:utes?)?|s|sek|blitz|rapid|bullet)?\)?)?$/i.test(t)||
+   /^new \d+(?:\s*(?:[|+:]\s*\d+|min(?:utes?)?|s|sec(?:onds?)?))(?: game)?$/i.test(t));
+ });
+ if(!control)return fail('Waiting for an available continuation control.');
  if(!puzzle)window.__chessALastNext=control;
- control.click();return {ok:true,action,mode:puzzle?'puzzle-continue':best>=3?'new-game':'rematch'};
+ control.click();return {ok:true,action,mode:puzzle?'puzzle-continue':'new-game'};
 }
 function pressChessComPuzzle(origin,path,puzzleKey,step,initialPlacement){
  const fail=error=>({ok:false,error});

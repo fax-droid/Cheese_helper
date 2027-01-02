@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [comnavigate,nextgame,comnextgame,comcomputer,compromotion,comrecovery,discovery,com,comsequence,comengines,com960,comextras,compuzzle,'round prefs cutoff',tempo,'maia stockfish','patricia built-in human','reckless rodent zahak',giveback,walk,anonymous,once,results,clock,hold,drag,range,timing-on,timing-off,'960 stockfish maia human','960 patricia built-in','960 rodent reckless zahak']
+        suite: [comrematch,comnavigate,nextgame,comnextgame,comcomputer,compromotion,comrecovery,discovery,com,comsequence,comengines,com960,comextras,compuzzle,'round prefs cutoff',tempo,'maia stockfish','patricia built-in human','reckless rodent zahak',giveback,walk,anonymous,once,results,clock,hold,drag,range,timing-on,timing-off,'960 stockfish maia human','960 patricia built-in','960 rodent reckless zahak']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,7 +81,7 @@ jobs:
       - run: sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
-          path: ChessA_Home_3.5.4_ChessCom.zip
+          path: ChessA_Home_3.5.5_ChessCom.zip
           archive: false
       - uses: actions/upload-artifact@v7
         with:

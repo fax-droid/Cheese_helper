@@ -140,6 +140,47 @@ def run(env,suite):
         assert hits()==['stale','start','start'] and len(audit()['moves'])==3,(hits(),audit())
         print('PASS two starts, three legal moves, third start suppressed',hits(),audit()['moves'],flush=True)
         end();return
+    if suite=='comrematch':
+        configure(d,'built-in','bottom',auto=False,bong=False,level=12)
+        edit(autoNewGame=True,autoNewGameLimitEnabled=True,autoNewGameLimit=1)
+        b=game('e2e4 c7c5')
+        tab=load(b,query='?pointer')
+        ready(b);edit(automove=True);switch(tab)
+        assert accepted() in position(b)[1]
+        time.sleep(1)
+        d.execute_script("window.finishGame('draw')")
+        switch(popup)
+        wait(lambda:'Waiting for New Game' in d.execute_script("return document.getElementById('practiceStatus').textContent"))
+        switch(tab)
+        assert audit()['unwanted']==[],audit()
+        d.execute_script("""
+          window.trapAction('Accept rematch');
+          window.trapAction('Play Again');
+          window.trapAction('Retry');
+          window.trapAction('Revanche annehmen');
+          window.trapAction('Rückspiel');
+          window.trapAction('New Game',{'aria-label':'Rematch'});
+          window.trapAction('New Game',{'data-action':'play-again'});
+          window.trapAction('Rematch',{'data-testid':'new-game-button'});
+          window.trapAction('New Game',{'class':'rematch'});
+          window.trapAction('New Game',{'disabled':''});
+        """)
+        # Stay on this screen beyond the controller's initial 20-second retry window.
+        switch(popup)
+        wait(lambda:status()['state'].get('postGame','').startswith('Waiting for the next game control'),30)
+        st=status()
+        assert st['prefs']['autoNewGame'] and st['state']['autoNewGameCount']==0,st['state']['postGame']
+        switch(tab)
+        assert audit()['unwanted']==[] and audit()['restarted']==0,audit()
+        print('PASS no rematch, replay or quota debit after 20 seconds',flush=True)
+        d.execute_script("window.showNewGame()")
+        assert accepted(2) in position(b)[1]
+        assert audit()['unwanted']==[] and audit()['restarted']==1,audit()
+        switch(popup)
+        st=status()
+        assert not st['prefs']['autoNewGame'] and st['state']['autoNewGameCount']==1
+        print('PASS delayed New Game once, next legal move, one quota debit',flush=True)
+        switch(tab);end();return
     if suite=='comnavigate':
         configure(d,'built-in','bottom',auto=False,bong=False,level=12)
         edit(autoNewGame=True,autoNewGameLimitEnabled=True,autoNewGameLimit=1)
@@ -156,11 +197,17 @@ def run(env,suite):
         time.sleep(1)
         d.execute_script("""
           window.finishGame('black');
-          const start=document.querySelector('[data-cy="rematch-button"]');
-          start.textContent='Play again';start.dataset.cy='game-over-play-again-button';
-          start.onclick=()=>location.assign('/game/live/2/?pointer');
+          window.trapAction('Play again',{'data-cy':'game-over-play-again-button'});
+          window.trapAction('Accept Rematch');
+          window.trapAction('Rematch',{'data-cy':'game-over-new-game-button'});
+          window.trapAction('New Game',{'data-cy':'rematch-button'});
+          window.showNewGame('New 5 min').onclick=()=>{
+            sessionStorage.traps=JSON.stringify(window.audit.unwanted);
+            location.assign('/game/live/2/?pointer');
+          };
         """)
         wait(lambda:'/game/live/2/' in d.current_url and d.execute_script('return !!window.loaded'))
+        assert d.execute_script('return sessionStorage.traps')=='[]'
         move=accepted()
         assert move in position(dest)[1]
         switch(popup);s=status()
@@ -409,8 +456,12 @@ def run(env,suite):
         if key=='built-in':
             edit(autoNewGame=True,ggOnWin=True)
             switch(tab);d.execute_script("window.finishGame('white')")
+            wait(lambda:audit().get('chat')==['gg'],8)
+            time.sleep(1.1)
+            assert not audit()['unwanted'] and not audit()['restarted'],audit()
+            d.execute_script("window.showNewGame('Neues Spiel')")
             wait(lambda:audit()['restarted']==1,8)
-            assert audit().get('chat')==['gg'],audit()
-            print('COM GG and rematch once',flush=True)
+            assert audit().get('chat')==['gg'] and not audit()['unwanted'],audit()
+            print('PASS one GG, skipped Rematch and waited for Neues Spiel',flush=True)
         switch(tab);end()
     print('PASS',suite,flush=True)
