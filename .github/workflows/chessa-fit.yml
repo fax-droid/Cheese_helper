@@ -1,0 +1,88 @@
+name: ChessA rating audit
+on:
+  push:
+    branches: [codex/chessa-match-ratings]
+    paths: ['chessa/matches/fit_*.py','.github/workflows/chessa-fit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install chess numpy
+      - name: Confirm the sample, games and controls are complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for run in 53301219302 53301413245 53301693224; do
+            for i in {1..40}; do
+              status=$(gh api repos/${{ github.repository }}/actions/runs/$run --jq '.conclusion // .status')
+              if [ "$status" = success ]; then break; fi
+              if [ "$status" != in_progress ] && [ "$status" != queued ]; then echo "$run $status"; exit 1; fi
+              sleep 12
+            done
+            test "$status" = success
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53182424475
+          name: positions
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53181998865
+          name: metrics
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53301219302
+          pattern: games-*
+          path: games
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53301693224
+          pattern: control-*
+          path: control
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53301413245
+          pattern: boards-*
+          path: boards
+          merge-multiple: true
+      - name: Check the score model and replay every recorded game
+        run: |
+          python3 chessa/matches/test_fit.py
+          python3 -u chessa/matches/fit_games.py
+      - name: Refit the move-quality comparison with fixed playing policies
+        if: always() && !cancelled()
+        run: |
+          echo 'a70058227d717ca40e42768c44b8f6d60d0c7ed4382913308d2ce01c67c6047f  metrics.json' | sha256sum -c -
+          python3 -u chessa/matches/fit_rapid.py
+      - name: Check all data the popup will use
+        run: |
+          cp matches.json move-quality.json chessa/matches/
+          python3 -c 'from chessa.matches.tables import scripts; print("Popup scripts", list(map(len,scripts())))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChessA-3.5.7-rating-evidence
+          path: |
+            paired-scores.csv
+            matches.json
+            match-info.json
+            move-quality.json
+            move-info.json
+            boards/
+            games/
+            control/
+            chessa/matches/starts.json
+          retention-days: 85
