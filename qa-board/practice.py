@@ -36,8 +36,8 @@ def run(env,suite):
         time.sleep(1.35)
         tab=d.current_window_handle;switch(popup)
         return tab
-    if suite in ('book','combook'):
-        com=suite=='combook'
+    if suite in ('book','combook','bookengines','combookengines'):
+        com=suite.startswith('com')
         configure(d,'built-in','bottom',auto=False,bong=False,level=12)
         def selected():
             return d.execute_script("return [...document.querySelectorAll('#bookList input:checked')].map(e=>e.value)")
@@ -75,8 +75,12 @@ def run(env,suite):
             tab=setup(b,'white' if b.turn else 'black',exact={'exact':True,'estimate':'missing','history':'scoresheet'}[source])
             time.sleep(.8);switch(popup)
             return tab
-        def play(b,source,book,move):
-            select([book])
+        def play(b,source,choices,engine='Built-in'):
+            select(list(choices))
+            labels=d.execute_script("""
+              return [...document.querySelectorAll('#bookList input:checked')].map(e=>[e.value,e.parentElement.textContent.trim()])
+            """)
+            expected={'Opening · '+name:choices[key] for key,name in labels}
             tab=board(b,source)
             # Exercise the unmodified ZIP. A legitimate 20% bypass calls for a
             # fresh analysis. Never accept a coincidental engine move as proof.
@@ -85,24 +89,44 @@ def run(env,suite):
                     d.execute_async_script("const done=arguments[0];browser.runtime.sendMessage({type:'RESET'}).then(done)")
                 s=ready(b)
                 if s['strengthMethod'].startswith('Opening · '):break
-            print('BOOK',source,book,s['fen'],s['strengthMethod'],s['suggestion'],'attempt',attempt+1,flush=True)
-            assert s['strengthMethod'].startswith('Opening · ') and s['suggestion']==move
+            print('BOOK',s['engineName'],source,s['fen'],s['strengthMethod'],s['suggestion'],'attempt',attempt+1,flush=True)
+            assert engine in s['engineName'] and s['strengthMethod'] in expected,(engine,expected)
+            move=expected[s['strengthMethod']]
+            assert s['suggestion']==move
             assert s['evalFen']==s['fen'] and s.get('cp') is not None
             if com and source=='estimate':assert s['fen'].split()[2]=='-',s['fen']
             edit(automove=True);switch(tab)
             assert accepted()==move and move in position(b)[1]
             switch(popup);edit(automove=False);switch(tab);end()
+        if suite.endswith('engines'):
+            engines={'built-in':'Built-in','patricia':'Patricia','maia':'Maia','human':'Maia Hybrid',
+                     'stockfish':'Stockfish','reckless':'Reckless','rodent':'Rodent','zahak':'Zahak'}
+            for i,(key,name) in enumerate(engines.items()):
+                edit(engineType=key,think=600,skill=15)
+                if i%2:play(game('e2e4'),'estimate',{'alien':'c7c6','najdorf':'c7c5'},name)
+                else:play(game('e2e4 e7e5 g1f3 b8c6'),'estimate',{'italian':'f1c4','spanish':'f1b5'},name)
+            print('PASS all eight engines applied a checked line and played it',flush=True)
+            return
         alien=game('e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 g8f6 e4g5 h7h6')
-        play(alien,'exact','alien','g5f7')
+        play(alien,'exact',{'alien':'g5f7'})
         select(['najdorf'])
         other=game('d2d4')
         tab=board(other,'exact');s=ready(other)
         assert not s['strengthMethod'].startswith('Opening') and s['suggestion'] in position(other)[1]
         switch(tab);end()
         print('PASS fallback outside selected lines',flush=True)
-        play(game('e2e4'),'estimate','najdorf','c7c5')
+        edit(forceChess960=True)
+        b=game('e2e4');tab=board(b,'exact');s=ready(b)
+        assert s['chess960'] and not s['strengthMethod'].startswith('Opening')
+        switch(tab);end();edit(forceChess960=False)
+        select(['italian']);edit(bongcloud=True)
+        b=game('e2e4 e7e5');tab=board(b,'exact');s=ready(b)
+        assert s['isBongcloud'] and s['suggestion']=='e1e2',s['strengthMethod']
+        switch(tab);end();edit(bongcloud=False)
+        print('PASS Chess960 bypass and Bongcloud precedence',flush=True)
+        play(game('e2e4'),'estimate',{'najdorf':'c7c5'})
         transposed=game('e2e4 c7c6 d2d4 d7d5 b1d2 d5e4 d2e4 g8f6 e4g5 h7h6')
-        play(transposed,'history','alien','g5f7')
+        play(transposed,'history',{'alien':'g5f7'})
         print('PASS opening moves accepted for both colors',flush=True)
         # Recreate the add-on background, then reopen its popup from another
         # tab. The checked line must survive more than a page refresh.
