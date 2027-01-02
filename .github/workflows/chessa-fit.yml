@@ -19,7 +19,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for run in 53301219302 53301413245 53301693224; do
+          for run in 53301219302 53301413245 53301693224 53304835018; do
             for i in {1..40}; do
               status=$(gh api repos/${{ github.repository }}/actions/runs/$run --jq '.conclusion // .status')
               if [ "$status" = success ]; then break; fi
@@ -59,6 +59,14 @@ jobs:
           pattern: boards-*
           path: boards
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53304835018
+          pattern: continued-*
+          path: continued
+          merge-multiple: true
+      - run: python3 chessa/matches/merge.py
       - name: Check the score model and replay every recorded game
         run: |
           python3 chessa/matches/test_fit.py

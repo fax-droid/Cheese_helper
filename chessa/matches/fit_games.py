@@ -34,7 +34,7 @@ def clip(r):
 def display(r):
     if r<=LOW:return [LOW,-1]
     if r>=HIGH:return [HIGH,1]
-    return [int(round(r/25)*25),0]
+    return [int(clip(round(r/25)*25)),0]
 def levels(groups,ordered):
     blocks=[]
     for i,series in enumerate(groups):
@@ -70,7 +70,7 @@ def verify(row):
             assert u!='0000'
             b.push_uci(u)
         length=len(g['moves'])
-        assert 0<length<=160
+        assert 0<length<=400
         reason=g['reason']
         if reason in ('mate','draw'):
             assert ended() and (reason=='mate')==b.is_checkmate()
@@ -84,7 +84,7 @@ def verify(row):
                 assert reason=='decisive'
                 white=int(latest[-1]>0)
             else:
-                assert reason=='cap' and length==160
+                assert reason=='cap' and length==400
                 white=.5
         assert counted==len(scores)
         p=white if g['color']=='w' else 1-white
