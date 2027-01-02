@@ -42,6 +42,10 @@ async function waitingForNext(snap,tab,origin,path,press){
  const key=[path,snap.boardToken,snap.fen].join('|');
  if(n.candidate!==key){n.candidate=key;n.seen=now;}
  if(now-n.seen<100){requestFastPoll(110);return true;}
+ // A final mating move can render after the dialog closes.
+ try{
+  if(!ChessMoveCheck.legal(ChessMoveCheck.fenRead(snap.fen,snap.variant==='chess960')).length)return true;
+ }catch(_ignored){return true;}
  nextGame=null;
  resetEngine();state.fen='';state.suggestion='';playingRound=null;
  state.postGame='New game confirmed.';

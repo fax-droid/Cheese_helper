@@ -140,6 +140,34 @@ def run(env,suite):
         assert hits()==['stale','start','start'] and len(audit()['moves'])==3,(hits(),audit())
         print('PASS two starts, three legal moves, third start suppressed',hits(),audit()['moves'],flush=True)
         end();return
+    if suite=='comnavigate':
+        configure(d,'built-in','bottom',auto=False,bong=False,level=12)
+        edit(autoNewGame=True,autoNewGameLimitEnabled=True,autoNewGameLimit=1)
+        b=game('e2e4 c7c5')
+        dest=game('d2d4')
+        path=root/'game'/'live'/'2'
+        path.mkdir(parents=True,exist_ok=True)
+        args=json.dumps([fen(dest),'black',position(dest)[1]])
+        page=Path(__file__).with_name('com-fixture.html').read_text()
+        (path/'index.html').write_text(page.replace('window.loaded=true;',f'window.loadPosition(...{args});window.loaded=true;'))
+        tab=load(b,query='?pointer')
+        ready(b);edit(automove=True);switch(tab)
+        assert accepted() in position(b)[1]
+        time.sleep(1)
+        d.execute_script("""
+          window.finishGame('black');
+          const start=document.querySelector('[data-cy="rematch-button"]');
+          start.textContent='Play again';start.dataset.cy='game-over-play-again-button';
+          start.onclick=()=>location.assign('/game/live/2/?pointer');
+        """)
+        wait(lambda:'/game/live/2/' in d.current_url and d.execute_script('return !!window.loaded'))
+        move=accepted()
+        assert move in position(dest)[1]
+        switch(popup);s=status()
+        print('Navigated to game two as Black',move,s['state'].get('postGame'),s['state']['autoNewGameCount'],flush=True)
+        assert s['state']['resolvedSide']=='black' and s['prefs']['automove']
+        assert not s['prefs']['autoNewGame'] and s['state']['autoNewGameCount']==1
+        switch(tab);end();return
     if suite=='comcomputer':
         configure(d,'built-in','bottom',auto=False,bong=False,level=12)
         edit(autoNewGame=True,autoNewGameLimitEnabled=True,autoNewGameLimit=1)

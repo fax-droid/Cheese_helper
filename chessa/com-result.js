@@ -16,7 +16,7 @@ function finishedBoard(black){
   if(!el)return '';
   for(const node of [el,...el.querySelectorAll('[data-cy="game-over-header"],.game-over-modal-header-component,[data-result],h1,h2')]){
    if(!visible(node))continue;
-   const value=read(node.dataset.result)||read(node===el?node.childElementCount?'':node.textContent:node.textContent);
+   const value=read(node.dataset.result)||read(node===el&&node.childElementCount?'':node.textContent);
    if(value)return value;
   }
   return read(el.innerText);
