@@ -70,7 +70,8 @@ check = r"""
         assert(/^[≈≥≤] [0-9]+$/.test(title('practiceRating')),key+' missing rating estimate');
         assert(el('levelsTable').children.length===21,key+' missing levels');
         assert(el('engineType').selectedOptions[0].textContent.includes('L21'),key+' missing maximum');
-        assert(title('evidence').includes('Mean loss'),key+' missing measurement');
+        assert(/^[≈≥≤] [0-9]+$/.test(title('matchRating')),key+' missing match estimate');
+        assert(title('evidence').includes('90%'),key+' missing interval');
         assert(title('skillValue').includes(expected),key+' label '+title('skillValue'));
         await wait(170);
         await until(async()=>{
@@ -81,7 +82,7 @@ check = r"""
           const native=title('practiceRating');
           el('rapidScale').click();
           await until(async()=>!!(await stored()).rapidScale,'Scale did not persist');
-          assert(title('practiceRating')!==native&&title('evidence').includes('Rapid scale'),'Scale did not update strength');
+          assert(title('practiceRating')!==native&&title('ratingScope').includes('Rapid scale'),'Scale did not update strength');
           await restore(key,level);
           assert(el('rapidScale').checked,'Scale did not survive popup reopen');
           el('rapidScale').click();

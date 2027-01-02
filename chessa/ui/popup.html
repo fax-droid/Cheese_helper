@@ -9,23 +9,29 @@
  <select id="engineType" aria-describedby="engineNote">
   <option value="built-in">Built-in</option>
   <option value="patricia">Patricia 5.1 (WASM)</option>
-  <option value="stockfish">Stockfish 19 · 3805 Elo · 8 CPU</option>
+  <option value="stockfish">Stockfish 19</option>
   <option value="human">Maia Hybrid · Human style</option>
   <option value="maia">Maia · 1100–1900 training ratings</option>
-  <option value="reckless">Reckless 0.9.0 · 3811 Elo* · 8 CPU</option>
-  <option value="rodent">Rodent V 1.2 · 3544 Elo · 1 CPU</option>
-  <option value="zahak">Zahak 10.0 · 3442 Elo · 8 CPU</option>
+  <option value="reckless">Reckless 0.9.0</option>
+  <option value="rodent">Rodent V 1.2</option>
+  <option value="zahak">Zahak 10.0</option>
   <option id="customEngineOption" value="custom">Custom UCI (.exe)</option>
  </select>
  <small id="engineNote" hidden></small></div>
  <div class="analysis-fixed"><strong>Analysis</strong><span id="analysisEngine">Full engine strength · fixed</span></div>
  <div class="control"><label id="skillLabel" for="skill">Played move strength (1 = easy)</label><output id="skillValue">20</output><input type="range" id="skill" min="1" max="21" step="1"></div>
- <div class="strength-line"><span>Chess.com Rapid est. · 100 ms</span><strong id="practiceRating" aria-live="polite">Unrated</strong></div>
+ <div class="rating-head"><span>Estimated strength</span><span id="ratingScope">Standard · 100 ms</span></div>
+ <div class="rating-pair" role="group" aria-label="Select a rating for all levels">
+  <button type="button" id="showMatch" aria-pressed="true" aria-controls="ratingsPanel"><span>Match Elo</span><strong id="matchRating" aria-live="polite">Unrated</strong></button>
+  <button type="button" id="showRapid" aria-pressed="false" aria-controls="ratingsPanel"><span>Chess.com Rapid</span><strong id="practiceRating" aria-live="polite">Unrated</strong></button>
+ </div>
  <div class="toggles"><label><span><b>Rapid scale</b><small>Blend in legal mistakes at lower levels. Standard chess only. Level 21 stays native.</small></span><input id="rapidScale" type="checkbox"></label></div>
- <details class="fold" id="ratingsPanel"><summary>All levels and estimate details</summary>
+ <details class="fold" id="ratingsPanel"><summary>All levels <span id="ratingMetric">Match Elo</span></summary>
+  <small id="gameRecord"></small>
   <small id="evidence"></small>
-  <small>Compared on 168 standard positions at 100 ms per move. The ≤ and ≥ signs mark the limits of the human sample. These estimates compare move quality. They are not official ratings. Device, time and variant affect play.</small>
   <div id="levelsTable" class="rating-grid"></div>
+  <small id="ratingMethod"></small>
+  <small>Standard chess at 100 ms with opening and style options off. Device speed and search time affect strength. The ≤ and ≥ signs mark comparison limits. These estimates are unofficial.</small>
  </details>
  <div class="control"><label for="think">Analysis time</label><output id="thinkValue">1.8 s</output><input type="range" id="think" min="0" max="15000" step="50"></div>
  <div class="uci-row" id="uciRow" hidden><label for="enginePath">Engine executable (.exe)</label><input id="enginePath" type="text" placeholder="C:\Chess\stockfish.exe" autocomplete="off" spellcheck="false"><small>One-time Windows helper setup required. Supports UCI engines.</small><button type="button" id="testNative" class="helper-button">Test helper</button><small id="nativeStatus">Helper not tested</small></div>

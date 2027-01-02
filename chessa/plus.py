@@ -10,23 +10,17 @@ tiny=sys.argv[1]=='compact'
 m=json.loads((ext/'manifest.json').read_text())
 m['description']='Private Chessground practice with Chess960, Maia Hybrid, preferred openings, clock-aware analysis and daily schedules.'
 for cs in m['content_scripts']:cs['exclude_matches']=['*://*.chess.com/*']
-for asset in ('human.js','openings.js'):
-    shutil.copyfile(here/asset,ext/asset)
+shutil.copyfile(here/'openings.js',ext/'openings.js')
 # Only the relevant measurements ship, and no player data or external requests.
-def load_tables(name):
-    reference=json.loads((here/name).read_text())
-    tables={key:reference[key] for key in ('built-in','patricia','maia','rodent','zahak')}
-    for key in ('human','stockfish','reckless'):
-        tables[key]=reference[key+'-full']
-    assert len(tables)==8 and all(len(v)==21 for v in tables.values())
-    return json.dumps(tables,separators=(',',':'))
-human=ext/'human.js'
-human.write_text('globalThis.ChessACalibration='+load_tables('rapid.json')+';\n'+
-                 'globalThis.ChessAScale='+load_tables('rapid-scale.json')+';\n'+human.read_text())
+from matches.tables import scripts as rating_scripts
+human,prefix=rating_scripts()
+(ext/'human.js').write_text(human)
 scripts=m['background']['scripts']
 scripts[-1:-1]=['chessa-pack/engines/chess.js','chessa-pack/player.js','chessa-pack/search.js','human.js','openings.js']
 (ext/'manifest.json').write_text(json.dumps(m,indent=2))
 for p in (here/'ui').glob('popup.*'):shutil.copyfile(p,ext/p.name)
+popup=ext/'popup.js'
+popup.write_text(prefix+popup.read_text())
 def edit(file,old,new):
     s=file.read_text()
     if old not in s:raise RuntimeError('Missing source anchor '+old)

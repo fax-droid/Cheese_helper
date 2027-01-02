@@ -202,6 +202,11 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     d.get(url)
     popup=d.current_window_handle
     WebDriverWait(d,8).until(lambda driver:driver.execute_script("return document.getElementById('enabled')?.checked"))
+    if sys.argv[2] in ('ratings','comratings'):
+        from ratings_check import check
+        check(d)
+        server.shutdown()
+        sys.exit(0)
     entries={'built-in':20,'patricia':11,'maia':11,'human':11,'stockfish':11,'reckless':11,'rodent':11,'zahak':11}
     if sys.argv[2] in ('book','combook','bookengines','combookengines','tempo','com','com960','comsequence','nextgame','comnextgame','comrematch','comnavigate','comcomputer','compromotion','comrecovery','discovery','comengines','comextras','compuzzle'):
         from practice import run

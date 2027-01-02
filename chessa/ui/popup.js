@@ -43,7 +43,16 @@ if(globalThis.ChessAOpenings&&$('bookList')){
  }
  $('clearBook').addEventListener('click',()=>{for(const box of bookBoxes)box.checked=false;bookChange()});
 }
-let gridKey='';
+let gridKey='',matchView=true;
+for(const id of ['showMatch','showRapid'])$(id)?.addEventListener('click',()=>{
+ matchView=id==='showMatch';
+ $('ratingsPanel').open=true;
+ showValues();
+});
+function matchLabel(row){
+ if(!row)return 'Unrated';
+ return (row[1]>0?'≥ ':row[1]<0?'≤ ':'≈ ')+row[0];
+}
 function showFeatures(key,n){
  updateCount();
  const active=$('schedule')?.checked;
@@ -51,28 +60,57 @@ function showFeatures(key,n){
  for(const id of ['moveStart','moveEnd','gameStart','gameEnd'])if($(id))$(id).disabled=!active;
  if(!globalThis.ChessAHuman||!$('practiceRating'))return;
  const box=$('rapidScale');
- const unavailable=key==='custom'||show960||$('kingWalk').checked;
- box.disabled=unavailable;
- const scaled=box.checked&&!unavailable;
- const table=key+(scaled?'-scale':'');
- const label=i=>ChessAHuman.label(key,i,scaled);
- const rec=ChessAHuman.reading(key,n,scaled);
- const proof=$('evidence');
- if(proof)proof.textContent=rec?(scaled?'Rapid scale · '+(100*rec.rate).toFixed(1)+'% variation · ':'Native · ')+'Level '+n+' · Mean loss '+rec.loss.toFixed(2)+' percentage points · 90% resampling range '+rec.lo+'–'+rec.hi+' within the sample.':'Custom engine · no measurements available.';
+ box.disabled=key==='custom'||show960||$('kingWalk').checked;
+ const scaled=box.checked&&!box.disabled;
+ const games=show960?null:globalThis.ChessAMatches?.[key]?.[Number(scaled)];
+ const rec=show960?null:ChessAHuman.reading(key,n,scaled);
+ const game=games?.[n-1];
+ const metric=matchView?'Match Elo':'Chess.com Rapid';
+ const mode=scaled?'Rapid scale':'Native';
+ const extra=['kingWalk','giveBack','bongcloud'].some(id=>$(id).checked);
+ const label=i=>matchView?matchLabel(games?.[i-1]):rec?ChessAHuman.label(key,i,scaled):'Unrated';
+ $('showMatch').setAttribute('aria-pressed',String(matchView));
+ $('showRapid').setAttribute('aria-pressed',String(!matchView));
+ $('ratingMetric').textContent=metric;
+ $('ratingScope').textContent=show960?'Chess960 · unmeasured':key==='custom'?'Custom UCI':mode+(extra?' baseline · 100 ms':' · 100 ms');
+ $('matchRating').textContent=matchLabel(game);
+ $('practiceRating').textContent=rec?ChessAHuman.label(key,n,scaled):'Unrated';
+ const hint=show960?'Chess960 has no calibration.':'Custom engines have no calibration.';
+ const record=$('gameRecord'),proof=$('evidence');
+ record.textContent='';
+ if(game){
+  const [,edge,lo,hi,w,d,l,raw,rawEdge]=game;
+  const range=lo===hi?matchLabel(game):lo===1320&&hi===3190?'full test range':lo===1320?'up to '+hi:hi===3190?'from '+lo:lo+'–'+hi;
+  const direct=raw!==game[0]||rawEdge!==edge?' · Level alone '+matchLabel([raw,rawEdge]):'';
+  record.textContent=(w+d+l)+' games · '+w+' W / '+d+' D / '+l+' L';
+  if(matchView)proof.textContent=mode+' · Level '+n+' · 90% range '+range+direct;
+ }
+ if(!matchView&&rec){
+  record.textContent=mode+' · Level '+n+(scaled?' · '+(100*rec.rate).toFixed(1)+'% variation':'');
+  proof.textContent='Mean loss '+rec.loss.toFixed(2)+' pp · 90% sample range '+rec.lo+'–'+rec.hi;
+ }
+ if((matchView&&!game)||(!matchView&&!rec))proof.textContent=hint;
+ $('ratingMethod').textContent=matchView?
+  'Compared with Stockfish 19 at UCI Elo settings from 1320 to 3190, with colors reversed. The 90% ranges account for paired starts. Adjacent levels can share an estimate. Eight Stockfish controls averaged 148 points from their settings.':
+  'Average move quality on 1,008 positions compared with human Rapid groups. Loss is measured in percentage points.';
+ if(matchView&&game?.[1]===-1)$('ratingMethod').textContent+=' Try the Rapid view to compare levels below the Stockfish range.';
+ if($('kingWalk').checked&&game)$('ratingMethod').textContent+=' King walk bypasses Rapid scale. Its effect on play is unmeasured.';
  for(const option of $('engineType').options){
   if(option.dataset.playerName)continue;
-  const top=ChessAHuman.label(option.value,21);
+  const top=matchLabel(globalThis.ChessAMatches?.[option.value]?.[0]?.[20]);
   if(top==='Unrated')continue;
   option.dataset.playerName=option.textContent.split(' · ')[0];
-  option.textContent=option.dataset.playerName+' · L21 '+top+' Rapid';
+  option.textContent=option.dataset.playerName+' · L21 '+top+' Match Elo';
  }
- $('practiceRating').textContent=label(n);
+ const table=[key,scaled,matchView,show960].join('|');
  if(gridKey!==table){
   gridKey=table;$('levelsTable').replaceChildren();
   for(let i=1;i<=maxSkill(key);i++){
    const button=document.createElement('button');button.type='button';
-   button.textContent=i+' · '+label(i);
-   button.title='Level '+i+' · '+label(i)+' Rapid';
+   const value=label(i);
+   button.textContent=value==='Unrated'?'L'+i:i+' · '+value;
+   button.title='Level '+i+' · '+metric+' '+value;
+   button.setAttribute('aria-label',button.title);
    button.addEventListener('click',()=>{const el=$('skill');el.value=i;el.dispatchEvent(new Event('input',{bubbles:true}));});
    $('levelsTable').append(button);
   }
@@ -151,7 +189,7 @@ function showValues(){
  $('analysisEngine').textContent=pack?'Stockfish 19 · Full strength':'Full engine strength · fixed';
  note.hidden=!pack&&key!=='patricia';
  note.textContent=maia?'Nine Maia models trained on Lichess games. Intermediate levels mix adjacent training groups.':key==='human'?'Maia predicts human moves. Stockfish contributes more often at higher levels.':
-  key==='patricia'?'CCRL Blitz lists Patricia 5.0 at 3541 Elo on one CPU. ChessA uses 5.1.':
+  key==='patricia'?'Measured with the bundled Patricia 5.1 engine.':
   'Reference at 100 ms per position. Longer searches can change playing strength.';
  slider.disabled=false;
  if(usingFallback()){

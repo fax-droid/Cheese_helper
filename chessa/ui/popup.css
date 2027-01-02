@@ -91,8 +91,19 @@ html.android-popup .auto-new-limit{flex-wrap:wrap;padding-left:0}
 .fold summary{padding:9px 0;cursor:pointer;font-size:12px;font-weight:650}
 .fold summary span{float:right;color:#9be0cf;font-weight:500}
 .fold small{margin:0 0 6px;font-size:11px;line-height:1.42}
-.strength-line,#liveClocks,#hoursStatus{background:#1a272b;border-radius:7px;color:#b5eee2;font-size:11px;padding:7px 9px;margin:6px 0}
-.strength-line{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#liveClocks,#hoursStatus{background:#1a272b;border-radius:7px;color:#b5eee2;font-size:11px;padding:7px 9px;margin:6px 0}
+.rating-head,.rating-pair button{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.rating-head{margin:0 0 5px;color:#c4c6d0;font-size:11.5px}
+#ratingScope{font-size:10.5px;color:#aab1bf}
+.rating-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 9px}
+.rating-pair button{font:500 10.5px/1.35 system-ui;color:#bdc5d2;padding:8px;min-width:0;min-height:42px;border-radius:8px;border:1px solid #3b4151;background:#20242f;cursor:pointer;text-align:left;flex-direction:column;align-items:flex-start}
+.rating-pair strong{font:650 13px/1.3 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;color:#eff4fa}
+.rating-pair button[aria-pressed=true]{background:#163631;border-color:#59bdaa;color:#b5eee2}
+.rating-pair button[aria-pressed=true] strong{color:#d1fff6}
+.rating-pair button:focus-visible,.rating-pair button:hover{border-color:#edc77a}
+#gameRecord{color:#eac987;font-variant-numeric:tabular-nums}
+#ratingMetric{color:#a6e2d9}
+
 #hoursStatus[hidden],#liveClocks[hidden]{display:none}
 #bookList{max-height:215px;overflow:auto;scrollbar-width:thin}
 #bookList label{display:flex;align-items:center;gap:7px;line-height:1.2;font-size:12px;min-height:32px;border-top:1px solid #2c303a;cursor:pointer}
@@ -110,6 +121,6 @@ html.android-popup #bookList label,html.android-popup .fold button{min-height:40
 .rating-grid button{padding:7px 1px;min-width:0;font:600 10.5px/1.35 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rating-grid button[aria-pressed=true]{border-color:#65d5bf;background:#16453c;color:#edfffd}
 #ratingsPanel small{display:block;line-height:1.45;margin:6px 0}
-#evidence{color:#b5eee2}#practiceRating{font-size:13px;font-variant-numeric:tabular-nums}
+#evidence{color:#b5eee2}
 
 #returnInfo{padding:7px 9px;margin:6px 0;background:#192a30;color:#b5eee2;font:500 11px/1.45 system-ui;border-radius:7px;overflow-wrap:anywhere}

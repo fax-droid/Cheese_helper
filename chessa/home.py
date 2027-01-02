@@ -1,6 +1,7 @@
 """Repackage the verified local engines with one board adapter per extension."""
 import json, os, subprocess, zipfile
 import com
+from matches.tables import scripts
 from copy import copy
 
 def compact(data):
@@ -126,7 +127,7 @@ def build(source,site,domain):
     m=json.loads(source.read('manifest.json'))
     name='ChessA Home · '+domain
     m['name']=m['browser_action']['default_title']=name
-    m['version']='3.5.6'
+    m['version']='3.5.7'
     m['description']='Local chess accessibility and practice tools for a home Firefox profile.'
     m['browser_specific_settings']['gecko']['id']='chessa-home-'+site.lower()+'@local.invalid'
     m['permissions']=[p for p in m['permissions'] if '://' not in p]+matches
@@ -137,8 +138,10 @@ def build(source,site,domain):
         item.pop('exclude_matches',None)
     def read(n):return source.read(n).decode()
     bg=read('background.js')
-    ui=read('popup.js')
-    html=read('popup.html').replace('<h1>ChessA</h1>',f'<h1>ChessA · {site}</h1>')
+    human,prefix=scripts()
+    ui_path=com.here/'ui'
+    ui=prefix+(ui_path/'popup.js').read_text(encoding='utf-8')
+    html=(ui_path/'popup.html').read_text(encoding='utf-8').replace('<h1>ChessA</h1>',f'<h1>ChessA · {site}</h1>')
     if wc:
         bg=com.background(bg)
         ui=com.swap(ui," platform=s.platform||'desktop';"," practiceStatus(s);platform=s.platform||'desktop';")+'\n'+com.popup
@@ -163,7 +166,8 @@ def build(source,site,domain):
                 "ChessAOpenings.pick(state.fen,prefs.openings,false,Math.random,state.bookUnknown)")
     if os.getenv('HOME_QA'):
         subprocess.run(['node','qa-board/home-recovery.cjs',domain],input=bg.encode(),check=True)
-    changes={'openings.js':compact((com.here/'openings.js').read_bytes()),
+    changes={'human.js':human.encode(),'popup.css':(ui_path/'popup.css').read_bytes(),
+             'openings.js':compact((com.here/'openings.js').read_bytes()),
              'background.js':compact(bg.encode()),'popup.js':compact(ui.encode()),
              'manifest.json':json.dumps(m,separators=(',',':')).encode(),'popup.html':html.encode(),
              'board-watch.js':compact(com.watch.encode() if wc else source.read('board-watch.js'))}
