@@ -10,9 +10,7 @@ popup=(here/'com-popup.js').read_text(encoding='utf-8')
 def swap(src,old,new):
     if old not in src:raise ValueError(old)
     return src.replace(old,new)
-def background(s):
-    s=swap(s,"side:'black',think:1800","side:'bottom',think:1800")
-    s=swap(s,"  return result[0]?.result||{fen:'',error:'The active tab returned no game-controller data.'};","  return practiceSnapshot(id,result[0]?.result)||{fen:'',error:'No practice position returned.'};")
+def follow_tabs(s):
     s=swap(s,"  if(state.tabId!==null&&state.tabId!==sourceId)return {ok:false};","  if(state.tabId!==sourceId){await followPracticeTab(sourceId);return {ok:true};}")
     a=s.index('if(browser.tabs.onActivated)browser.tabs.onActivated.addListener')
     b=s.index('// Alarm is a low-frequency',a)
@@ -21,6 +19,14 @@ def background(s):
  followPracticeTab(tabId).catch(()=>{});
 });
 """+s[b:]
+    s=swap(s,"if(m?.type==='RESET'){resetEngine();", """if(m?.type==='RESET'){
+  await followPracticeTab((await getFocusedGameTab())?.id);
+  resetEngine();""")
+    return s+'\n'+(here/'follow.js').read_text(encoding='utf-8')+'\n'
+def background(s):
+    s=swap(s,"side:'black',think:1800","side:'bottom',think:1800")
+    s=swap(s,"  return result[0]?.result||{fen:'',error:'The active tab returned no game-controller data.'};","  return practiceSnapshot(id,result[0]?.result)||{fen:'',error:'No practice position returned.'};")
+    s=follow_tabs(s)
     s=swap(s,"  const currentPath=new URL(state.tabUrl).pathname;", """  const currentPath=new URL(state.tabUrl).pathname;
   if(snap.boardToken&&snap.placement&&!isPuzzlePage(state.tabUrl)){
    const current=inspectedTabId+'|'+snap.boardToken;

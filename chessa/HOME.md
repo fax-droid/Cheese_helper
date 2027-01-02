@@ -1,4 +1,4 @@
-# ChessA Home 3.5.2
+# ChessA Home 3.5.3
 
 Use the Lichess ZIP for `lichess.org` or `www.lichess.org` and the ChessCom ZIP for `chess.com` or `www.chess.com`. Each works on HTTP and HTTPS and uses a separate add-on ID. Both include the engines and models from the compact 3.5.1 build.
 
@@ -7,6 +7,10 @@ Use a Firefox profile connected to your isolated home system. Disable any other 
 **Engine plays** defaults to **Bottom of board**. For suggestions alone, turn off **Automove**. Use **Play suggestion** to submit one move. Inspect **Debug** for the selected board, side, move, clocks and last input result. Voice suggestions use installed local speech voices. Custom UCI requires a separately installed local native host. GG and WP depend on available chat controls.
 
 The extensions match the exact hostname without DNS checks, server probes, registration, or page markers. The same names can also resolve to public sites. Keep the profile isolated and disable the extensions before connecting it to a public service. The add-ons use board events and the site's controls. The site handles its own move and chat traffic.
+
+## Board detection and promotion
+
+Keep the board visible while choosing a game. The add-on checks again as the board loads or resizes. If a board is still loading, wait for both kings and the side to move. A visible promotion menu temporarily pauses further board moves. The ChessCom build selects the requested piece and checks the resulting board. Your own pointer input takes priority.
 
 ## Rebuild
 

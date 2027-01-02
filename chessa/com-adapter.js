@@ -5,19 +5,20 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
  const fail=error=>({...out,fen:'',error});
  if(location.origin!==origin)return fail('Board page changed.');
  /* inline practiceBoard */
- const {board,black,rect,token:boardToken}=practiceBoard();
+ const {board,root,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible Chess.com board.');
  out.boardToken=boardToken;out.page=location.href;
  out.orientation=black?'black':'white';
  if(!window.__chessAComInputActivity){
   const active=window.__chessAComInputActivity={buttons:0,at:0};
-  const up=e=>{if(e.isTrusted&&active.buttons){active.buttons=0;active.at=Date.now();}};
+  const up=e=>{if(e.isTrusted&&active.buttons&&(e.pointerId==null||e.pointerId===active.id)){active.buttons=0;active.at=Date.now();}};
   document.addEventListener('pointerdown',e=>{
-   if(e.isTrusted&&e.target?.closest?.('wc-chess-board,chess-board')){
-    active.buttons=e.buttons||1;active.at=Date.now();
+   if(e.isTrusted&&e.composedPath().some(el=>el.matches?.(boardSelector))){
+    active.id=e.pointerId;active.buttons=e.buttons||1;active.at=Date.now();
    }
   },true);
   for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,up,true);
+  document.addEventListener('pointermove',e=>{if(!e.buttons)up(e);},true);
   window.addEventListener('blur',up,true);
  }
  const activity=window.__chessAComInputActivity;
@@ -59,11 +60,12 @@ function readChessCom(origin,checkFinished=true,previousChess960=false,forcedChe
    out.gameFinished=true;out.postGameResult='puzzle';
   }
  }
- const root=board.querySelector('.piece')?board:board.shadowRoot||board;
- if(root.querySelector('.piece.dragging,.piece.animating,.piece.fading,.promotion-piece'))return fail('Board animating or promotion in progress.');
+ if(promoOptions(board,rect).length)return fail('Promotion choice in progress.');
+ if([...root.querySelectorAll('.piece.dragging,.piece.animating,.piece.fading')].some(shown))return fail('Board animating.');
  const sq=el=>String(el.getAttribute('class')||'').match(/(?:^|\s)square-([1-8])([1-8])(?:\s|$)/);
  const squares=Array(64).fill('');
  for(const el of root.querySelectorAll('.piece')){
+  if(el.closest(promoSelector)||el.matches('.dragging,.animating,.fading'))continue;
   const pair=sq(el),piece=String(el.getAttribute('class')||'').match(/(?:^|\s)([wb])([kqrbnp])(?:\s|$)/);
   if(!pair||!piece)return fail('Board is incomplete during redraw.');
   const i=(8-Number(pair[2]))*8+Number(pair[1])-1;
@@ -157,14 +159,14 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
  if(location.origin!==origin)return fail('Practice page changed.');
  if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)||!['DOM click','DOM drag'].includes(method))return fail('Invalid practice move.');
  /* inline practiceBoard */
- const {board,black,rect,token:boardToken}=practiceBoard();
+ const {board,root,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible Chess.com board.');
  const active=()=>{const a=window.__chessAComInputActivity;return a&&(a.buttons||Date.now()-a.at<400);};
  if(active())return fail('Manual board interaction in progress.',true);
  const getPlacement=()=>{
-  const root=board.querySelector('.piece')?board:board.shadowRoot||board;
   const rows=Array.from({length:8},()=>Array(8).fill('.'));
   for(const el of root.querySelectorAll('.piece')){
+   if(el.closest(promoSelector)||el.matches('.dragging,.animating,.fading')&&!shown(el))continue;
    const cls=String(el.getAttribute('class')||''),pos=cls.match(/\bsquare-([1-8])([1-8])\b/),p=cls.match(/\b([wb])([kqrbnp])\b/);
    if(!pos||!p||/\b(dragging|animating|fading)\b/.test(cls))return '';
    const row=rows[8-Number(pos[2])],file=Number(pos[1])-1;
@@ -173,6 +175,7 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
   }
   return rows.map(row=>row.join('').replace(/\.+/g,m=>String(m.length))).join('/');
  };
+ if(promoOptions(board,rect).length)return fail('A promotion choice is already open.',true);
  if(expectedFen&&getPlacement()!==expectedFen.split(' ')[0])return fail('Board changed before input.');
  const xy=s=>{
   const col='abcdefgh'.indexOf(s[0]),row=8-Number(s[1]);
@@ -180,8 +183,13 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
  };
  const own=el=>!!el&&(board.contains(el)||el.getRootNode()?.host===board);
  const at=p=>{
-  const el=document.elementFromPoint(p.x,p.y);
-  return el===board&&board.shadowRoot?.elementFromPoint?.(p.x,p.y)||el;
+  let el=document.elementFromPoint(p.x,p.y);
+  while(el?.shadowRoot){
+   const next=el.shadowRoot.elementFromPoint?.(p.x,p.y);
+   if(!next||next===el)break;
+   el=next;
+  }
+  return el;
  };
  const sameBoard=()=>{
   if(active()||!board.isConnected||expectedPage&&location.href!==expectedPage||
@@ -217,11 +225,11 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
   const actual=getPlacement();
   if(actual)return actual===before;
   // Only the moving piece may leave its original square during a drag.
-  const root=board.querySelector('.piece')?board:board.shadowRoot||board;
   const original=before.replaceAll('/','').replace(/[1-8]/g,x=>'.'.repeat(Number(x))).split('');
   const start=(8-Number(uci[1]))*8+'abcdefgh'.indexOf(uci[0]);
   let dragged=false;
   for(const piece of root.querySelectorAll('.piece')){
+   if(piece.closest(promoSelector))continue;
    const pos=piece.className.match(/\bsquare-([1-8])([1-8])\b/),p=piece.className.match(/\b([wb])([kqrbnp])\b/);
    if(!pos||!p||piece.matches('.animating,.fading'))return false;
    let i=(8-Number(pos[2]))*8+Number(pos[1])-1;
@@ -256,18 +264,33 @@ async function playChessCom(uci,method,origin,expectedFen='',expectedBoard='',ex
    begin(b);end(b);
   }
   if(uci[4]){
-   const token=(uci[3]==='8'?'w':'b')+uci[4];
-   const selector='.promotion-piece.'+token+', .promotion-window .'+token+', [data-promotion="'+uci[4]+'"]';
-   const chosen=()=>targetPlacement&&getPlacement()===targetPlacement;
-   let selected=false;
-   for(let i=0;i<32;i++){
-    if(chosen())return {ok:true,method};
-    if(!sameBoard())return fail('Practice board changed during promotion.',true);
-    const el=board.querySelector(selector)||board.shadowRoot?.querySelector(selector)||document.querySelector('.promotion-window .'+token);
-    if(el&&el.getBoundingClientRect().width>0){el.click();selected=true;break;}
-    await pause(32);
+   const color=uci[3]==='8'?'w':'b',role=uci[4],name={q:'queen',r:'rook',b:'bishop',n:'knight'}[role];
+   const matches=el=>{
+    if(el.closest('[disabled],[aria-disabled=true]'))return false;
+    const token=[...el.classList].find(c=>/^[wb][qrbn]$/.test(c));
+    if(token)return token===color+role;
+    const value=(el.dataset.promotion||el.dataset.piece||el.dataset.figure||el.dataset.type||'').toLowerCase();
+    return [role,name,color+role].includes(value)&&(!el.dataset.color||el.dataset.color[0]===color);
+   };
+   const endAt=Date.now()+4200;
+   let taps=0,next=0;
+   while(Date.now()<endAt){
+    const actual=getPlacement(),options=promoOptions(board,rect);
+    // Auto-queen, a quick reply or a game-end overlay may arrive before
+    // the menu. Leave acceptance to the host's independent position check.
+    if(!options.length&&(actual===targetPlacement||taps))break;
+    if(!sameBoard())break;
+    const el=options.find(matches);
+    if(el&&taps<3&&Date.now()>=next){
+     const r=el.getBoundingClientRect(),p={x:r.left+r.width/2,y:r.top+r.height/2};
+     const open=()=>el.isConnected&&shown(el)&&matches(el)&&sameBoard();
+     send(el,'down',p,true);
+     if(open())send(el,'up',p,false);
+     if(open()&&getPlacement()!==targetPlacement)el.click();
+     taps++;next=Date.now()+450;
+    }
+    await pause(40);
    }
-   if(!selected&&!chosen())return fail('Waiting for the promotion choice or a confirmed promoted piece.',true);
   }
   return {ok:true,method};
  }catch(e){return fail(e.message);}
@@ -276,7 +299,7 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult){
  const fail=error=>({ok:false,error});
  if(location.origin!==origin||expectedGameKey?.split('|puzzle|')[0]!==location.pathname)return fail('Practice page changed.');
  /* inline practiceBoard */
- const {board,black,rect,token:boardToken}=practiceBoard();
+ const {board,root,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible practice board.');
  const visible=el=>!!el&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&!el.disabled&&!el.closest('[hidden],[aria-disabled=true]');
  const puzzle=expectedResult==='puzzle'&&/\/puzzles?(?:\/|$)/i.test(location.pathname);
@@ -304,9 +327,9 @@ function pressChessCom(origin,action,expectedGameKey,expectedResult){
   const key=expectedGameKey.split('|puzzle|')[1]||'';
   const id=document.querySelector('[data-puzzle-id]')?.getAttribute('data-puzzle-id')||location.pathname.match(/\/(\d+)\/?$/)?.[1];
   const getPlacement=()=>{
-  const root=board.querySelector('.piece')?board:board.shadowRoot||board;
   const rows=Array.from({length:8},()=>Array(8).fill('.'));
   for(const el of root.querySelectorAll('.piece')){
+   if(el.closest(promoSelector))continue;
    const cls=String(el.getAttribute('class')||''),pos=cls.match(/\bsquare-([1-8])([1-8])\b/),p=cls.match(/\b([wb])([kqrbnp])\b/);
    if(!pos||!p||/\b(dragging|animating|fading)\b/.test(cls))return '';
    const row=rows[8-Number(pos[2])],file=Number(pos[1])-1;
@@ -330,12 +353,12 @@ function pressChessComPuzzle(origin,path,puzzleKey,step,initialPlacement){
  const fail=error=>({ok:false,error});
  if(location.origin!==origin||location.pathname!==path||!(/\/puzzles?(?:\/|$)/i.test(path))||!['view','next'].includes(step))return fail('Puzzle page changed.');
  /* inline practiceBoard */
- const {board,black,rect,token:boardToken}=practiceBoard();
+ const {board,root,black,rect,token:boardToken}=practiceBoard();
  if(!board)return fail('No visible puzzle board.');
  const getPlacement=()=>{
-  const root=board.querySelector('.piece')?board:board.shadowRoot||board;
   const rows=Array.from({length:8},()=>Array(8).fill('.'));
   for(const el of root.querySelectorAll('.piece')){
+   if(el.closest(promoSelector))continue;
    const cls=String(el.getAttribute('class')||''),pos=cls.match(/\bsquare-([1-8])([1-8])\b/),p=cls.match(/\b([wb])([kqrbnp])\b/);
    if(!pos||!p||/\b(dragging|animating|fading)\b/.test(cls))return '';
    const row=rows[8-Number(pos[2])],file=Number(pos[1])-1;
@@ -359,7 +382,7 @@ function installChessComWatch(){
  globalThis.__chessAComWatch=true;
  const watched=new WeakSet(),watchedClocks=new WeakSet(),watchedLists=new WeakSet();
  const listSelector='wc-simple-move-list,wc-move-list,.move-list,.vertical-move-list';
- const boardSelector='wc-chess-board,chess-board';
+ /* inline practiceBoard */
  const clockSelector='.clock-component,.clock-black,.clock-white,[data-player-color].clock';
  const ends='.game-over-modal-shell-container, .game-over-modal-container, .game-over-modal-content, .modal-game-over-component, [data-cy="game-over-modal-content"], [data-cy="game-over-header"],[data-cy="next-puzzle"],[data-cy="puzzle-next"]';
  const send=message=>{browser.runtime.sendMessage(message).catch(()=>{});};
@@ -371,7 +394,6 @@ function installChessComWatch(){
   if(last+32<=changedAt)post();else timer=setTimeout(post,last+32-changedAt);
  }
  function clocks(){
-  /* inline practiceBoard */
   const {board,black}=practiceBoard();
   if(!board)return;
   const event={type:'CLOCK_UPDATE',orientation:black?'black':'white',clockTop:'',clockBottom:''};
@@ -392,19 +414,23 @@ function installChessComWatch(){
   const key=event.orientation+'|'+event.clockTop+'|'+event.clockBottom;
   if(key!==lastClock){lastClock=key;send(event);}
  }
- function discover(){
-  for(const board of document.querySelectorAll(boardSelector)){
-   if(watched.has(board))continue;
-   watched.add(board);
-   const watcher=new MutationObserver(changes=>{
+ const resize=new ResizeObserver(notify);
+ function observe(board){
+  for(const target of [board,board.shadowRoot]){
+   if(!target||watched.has(target))continue;
+   watched.add(target);
+   if(target===board)resize.observe(board);
+   new MutationObserver(changes=>{
     if(changes.some(x=>x.target===board))clocks();
     notify();
-   });
-   const options={childList:true,subtree:true,attributes:true,attributeFilter:['class','fen','data-fen','orientation','data-orientation','data-variant','data-game-id','data-turn']};
-   watcher.observe(board,options);
-   if(board.shadowRoot)watcher.observe(board.shadowRoot,options);
+   }).observe(target,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','fen','data-fen','orientation','data-orientation','data-variant','data-game-id','data-turn']});
    notify();
   }
+ }
+ function discover(){
+  for(const board of document.querySelectorAll(boardSelector))observe(board);
+  const primary=practiceBoard().board;
+  if(primary)observe(primary);
   for(const list of document.querySelectorAll(listSelector)){
    if(watchedLists.has(list))continue;
    watchedLists.add(list);
@@ -423,10 +449,14 @@ function installChessComWatch(){
   const added=changes.flatMap(x=>[...x.addedNodes]).filter(n=>n.nodeType===1);
   const addedMatch=selector=>added.some(el=>el.matches(selector)||el.querySelector(selector));
   if(addedMatch(boardSelector+','+clockSelector+','+listSelector))discover();
-  if(addedMatch(ends))notify();
+  if(addedMatch(ends)||changes.some(x=>[...x.removedNodes].some(n=>n.matches?.(boardSelector)||n.querySelector?.(boardSelector))))notify();
  }).observe(document.documentElement,{childList:true,subtree:true});
  let url=location.href;
- setInterval(()=>{if(url!==location.href){url=location.href;discover();notify();}},650);
+ setInterval(()=>{
+  if(url!==location.href){url=location.href;discover();notify();return;}
+  if(document.hidden)return;
+  for(const el of document.querySelectorAll(boardSelector))if(el.shadowRoot&&!watched.has(el.shadowRoot))observe(el);
+ },650);
  window.addEventListener('pageshow',discover);
  window.addEventListener('popstate',discover);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){discover();notify();}});

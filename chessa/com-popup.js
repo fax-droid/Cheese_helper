@@ -6,6 +6,7 @@ function practiceStatus(s){
  let note='';
  if(!$('enabled').checked)note='Practice paused. Enable ChessA to resume.';
  else if(!path)note='Open your home board.';
+ else if(s.boardIssue)note=s.boardIssue;
  else if(!$('automove').checked)note='Automove is off. Suggestions only.';
  else if(s.hours?.moves===false)note='Automove is outside your scheduled hours.';
  else if(s.gameFinished)note='Practice finished.';

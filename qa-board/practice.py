@@ -96,6 +96,82 @@ def run(env,suite):
         d.execute_script('window.updateRound(arguments[0],arguments[1])',*position(b))
         print('HOURS resumed',accepted(),flush=True)
         end();return
+    if suite=='compromotion':
+        configure(d,'stockfish','bottom',auto=False,bong=False,level=21)
+        edit(think=450)
+        for fen0,expected,query in [
+          ('2k5/P7/3K4/8/8/8/8/8 w - - 0 1','a7a8q','?pointer&slow&tap&template&preview&decoy&retry'),
+          ('2k5/P7/3K4/8/8/8/8/8 w - - 0 1','a7a8q','?pointer&autoqueen'),
+          ('8/4NPBk/5K2/8/8/8/8/8 w - - 0 1','f7f8n','?pointer&later&autoqueen&tap&shadow&attr&async'),
+          ('8/8/8/8/8/5k2/4npbK/8 b - - 0 1','f2f1n','?pointer&portal&down&autoqueen&attr'),
+          ('8/1P6/k7/8/K7/8/8/8 w - - 0 1','b7b8r','?pointer&shadow&tap&autoqueen'),
+          ('1q6/P7/8/8/8/2N5/7K/k7 w - - 0 1','a7b8b','?pointer&autoqueen&down&template')]:
+            b=chess.Board(fen0)
+            tab=load(b,route='game',query=query)
+            choice=ready(b)['suggestion']
+            print('Promotion',query,expected,'chosen',choice,flush=True)
+            assert choice==expected,(choice,expected)
+            edit(automove=True);switch(tab)
+            move=accepted()
+            result=audit()
+            assert move==expected and result['requests']==1 and not result['foreign'],result
+            n=2 if 'retry' in query else 0 if query=='?pointer&autoqueen' else 1
+            assert result['taps']==[expected[-1]]*n,result
+            if expected=='b7b8r':
+                b.push_uci(move)
+                b.push(next(iter(b.legal_moves)))
+                d.execute_script('window.updatePosition(...arguments)',fen(b),position(b)[1])
+                print('After underpromotion',accepted(2),flush=True)
+            switch(popup);edit(automove=False);switch(tab);end()
+        return
+    if suite=='comrecovery':
+        configure(d,'built-in','white',auto=False,bong=False,level=12)
+        b=game('e2e4 e7e5')
+        for query in ['?pointer&wrapped&shadow','?pointer&preview&decoy&template']:
+            tab=load(b,route='analysis',query=query)
+            ready(b)
+            edit(automove=True);switch(tab)
+            print('Board found',query,accepted(),flush=True)
+            assert not audit()['foreign']
+            switch(popup);edit(automove=False);switch(tab);end()
+        tab=load(b,query='?pointer')
+        ready(b);switch(tab)
+        d.execute_script("window.savedKing=document.querySelector('.piece.wk');window.savedKing.remove()")
+        switch(popup);edit(automove=True)
+        wait(lambda:'incomplete' in status()['state'].get('lastError','').lower())
+        switch(tab)
+        assert not audit()['moves']
+        d.execute_script("document.querySelector('wc-chess-board').append(savedKing)")
+        print('Redraw recovered',accepted(),flush=True)
+        time.sleep(1)
+        assert len(audit()['moves'])==1
+        d.switch_to.new_window('tab')
+        d.get('http://www.chess.com/game?pointer&late')
+        wait(lambda:d.execute_script('return !!window.loaded'))
+        d.execute_script('window.loadPosition(...arguments)',fen(b),'white',position(b)[1])
+        time.sleep(1)
+        assert not audit()['moves']
+        d.execute_script("document.querySelector('wc-chess-board').style.removeProperty('display')")
+        print('Late board adopted',accepted(),flush=True)
+        end();switch(tab);end();return
+    if suite=='discovery':
+        configure(d,'built-in','white',auto=False,bong=False,level=12)
+        old=setup(game('e2e4'),'white',exact=True,player='white')
+        time.sleep(1.2)
+        b=game('e2e4 c7c5')
+        tab=setup(b,'white',exact=True)
+        d.execute_script("""
+          const preview=document.createElement('cg-board');
+          preview.style.cssText='display:block;width:710px;height:710px;position:absolute;left:500px;top:15px';
+          preview.innerHTML='<piece class="white pawn"></piece>';
+          document.body.append(preview);
+        """)
+        time.sleep(1.4);switch(popup)
+        ready(b);edit(automove=True);switch(tab)
+        print('Lichess active board over incomplete preview',accepted(),flush=True)
+        end();switch(old)
+        assert not audit() or not audit()['moves']
+        end();return
     if suite=='comsequence':
         assert status()['prefs']['side']=='bottom'
         assert status()['prefs']['automove']

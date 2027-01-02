@@ -27,21 +27,3 @@ function practiceSnapshot(id,snap){
  }catch(_ignored){}
  return snap;
 }
-
-let practiceTabTimer=null;
-async function followPracticeTab(id){
- const old=state.tabId;
- if(!Number.isInteger(id)||id===old||!prefs.enabled||!anyAllowed())return;
- 
- if(movePending){if(!practiceTabTimer)practiceTabTimer=setTimeout(()=>{practiceTabTimer=null;getFocusedGameTab().then(t=>followPracticeTab(t?.id)).catch(()=>{});},350);return;}
- const active=await getFocusedGameTab();
- if(active?.id!==id||!classifyGameTab(active.url).ok)return;
- const found=await snapshot(id,active);
- if(!found?.placement||found.page!==active.url)return;
- const check=await getFocusedGameTab();
- if(check?.id!==id||check.url!==active.url||state.tabId!==old||!prefs.enabled||!anyAllowed())return;
- if(movePending){if(!practiceTabTimer)practiceTabTimer=setTimeout(()=>{practiceTabTimer=null;getFocusedGameTab().then(t=>followPracticeTab(t?.id)).catch(()=>{});},350);return;}
- releaseTabProtection().catch(()=>{});resetEngine();state.tabId=id;state.tabUrl=active.url;
- state.fen='';state.suggestion='';state.live='Following the selected practice board…';
- requestFastPoll(20);
-}
