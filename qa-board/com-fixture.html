@@ -17,6 +17,10 @@
 'use strict';
 const mode=new URLSearchParams(location.search);
 const board=document.querySelector('wc-chess-board'),result=document.getElementById('result');
+if(mode.has('small')){
+ board.setAttribute('aria-hidden','true');
+ board.style.width='94px';
+}
 if(mode.has('wrapped')){
  const host=document.createElement('div');
  board.before(host);
@@ -63,7 +67,7 @@ function render(fen,orientation,variant){
  for(const color of ['white','black']){
   const clock=document.querySelector('.clock-'+color);
   clock.classList.toggle('clock-player-turn',fields[1]===color[0]);
-  if(color===orientation)board.after(clock);else board.before(clock);
+  if(!mode.has('wrapped')){if(color===orientation)board.after(clock);else board.before(clock);}
  }
 }
 window.loadPosition=(fen,orientation='white',legal={},variant='standard')=>{

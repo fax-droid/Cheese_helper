@@ -73,7 +73,8 @@ function promoOptions(board,rect){
  for(const root of new Set([board.shadowRoot,board.getRootNode(),document])){
   if(!root)continue;
   for(const el of root.querySelectorAll(promoSelector+ ',.promotion-window :is(button,.piece,[data-piece],[data-figure],[data-type],.wq,.wr,.wb,.wn,.bq,.br,.bb,.bn)')){
-   const owner=el.closest('wc-chess-board,chess-board')||el.getRootNode().host;
+   if(el.matches('.promotion-window:empty'))continue;
+   const owner=el.closest(boardSelector)||el.getRootNode().host;
    if(owner&&owner!==board||!shown(el))continue;
    if(!owner){
     const r=el.getBoundingClientRect();

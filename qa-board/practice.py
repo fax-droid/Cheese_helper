@@ -127,7 +127,7 @@ def run(env,suite):
     if suite=='comrecovery':
         configure(d,'built-in','white',auto=False,bong=False,level=12)
         b=game('e2e4 e7e5')
-        for query in ['?pointer&wrapped&shadow','?pointer&preview&decoy&template']:
+        for query in ['?pointer&wrapped&shadow','?pointer&preview&decoy&template','?pointer&small']:
             tab=load(b,route='analysis',query=query)
             ready(b)
             edit(automove=True);switch(tab)
@@ -145,6 +145,25 @@ def run(env,suite):
         print('Redraw recovered',accepted(),flush=True)
         time.sleep(1)
         assert len(audit()['moves'])==1
+        switch(popup);edit(automove=False);switch(tab)
+        b.push_uci(audit()['move']);b.push(next(iter(b.legal_moves)))
+        d.execute_script('window.updatePosition(...arguments)',fen(b),position(b)[1])
+        switch(popup);ready(b);switch(tab)
+        # Simulate a missed pointerup. Only a trusted, button-free move with the
+        # same pointer id should release the lock, followed by its normal cooldown.
+        d.execute_script("""
+          window.__chessAComInputActivity.buttons=1;
+          window.addEventListener('pointermove',e=>window.__chessAComInputActivity.id=e.pointerId,
+            {capture:true,once:true});
+        """)
+        switch(popup);edit(automove=True)
+        wait(lambda:'interaction' in status()['state'].get('lastError','').lower())
+        switch(tab)
+        assert len(audit()['moves'])==1
+        from selenium.webdriver.common.action_chains import ActionChains
+        ActionChains(d).move_to_element(d.find_element('css selector','wc-chess-board')).perform()
+        print('Lost release recovered',accepted(2),flush=True)
+        time.sleep(1)
         d.switch_to.new_window('tab')
         d.get('http://www.chess.com/game?pointer&late')
         wait(lambda:d.execute_script('return !!window.loaded'))

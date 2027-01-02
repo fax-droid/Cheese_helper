@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [compromotion,comrecovery,discovery,comsequence,com,compuzzle]
+        suite: [compromotion,comrecovery,discovery,com,comsequence,comengines,com960,comextras,compuzzle,'round prefs cutoff',tempo,'maia stockfish','patricia built-in human','reckless rodent zahak',giveback,walk,anonymous,once,results,clock,hold,drag,range,timing-on,timing-off,'960 stockfish maia human','960 patricia built-in','960 rodent reckless zahak']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,3 +71,19 @@ jobs:
         env:
           FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
           SUITE: ${{ matrix.suite }}
+  packages:
+    runs-on: ubuntu-24.04
+    needs: firefox
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: home-qa
+      - run: sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ChessA_Home_3.5.3_ChessCom.zip
+          archive: false
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ChessA_Home_3.5.3_Lichess.zip
+          archive: false
