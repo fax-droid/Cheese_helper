@@ -1,0 +1,43 @@
+name: ChessA extended endgames
+on:
+  push:
+    branches: [codex/chessa-match-ratings]
+    paths: ['chessa/matches/resume.py','.github/workflows/chessa-endgames.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  continue-games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          name: ChessA-3.5.7-rating-evidence
+          run-id: 53304017420
+          path: first
+      - uses: browser-actions/setup-firefox@v1
+        id: firefox
+      - run: |
+          curl -fsSL --retry 3 'https://github.com/fax-droid/Cheese_helper/releases/download/chessa-3.5.1/ChessA_3.5.1_compact_Universal.zip' -o base.zip
+          echo 'e910e0aa3bd67304ed4bdffeda01efef6da9fb7ca9ee6cb1470eef491251b51a  base.zip' | sha256sum -c -
+          python3 -m pip install selenium
+          python3 -u chessa/matches/resume.py "$SHARD"
+        env:
+          FIREFOX_PATH: ${{ steps.firefox.outputs.firefox-path }}
+          SHARD: ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: continued-${{ matrix.group }}
+          path: continued-*.jsonl
+          if-no-files-found: error
+          retention-days: 30
